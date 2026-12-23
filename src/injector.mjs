@@ -51,7 +51,7 @@ async function themeEntry(loadedTheme) {
  * 就拿到脚本文本（用来 Page.addScriptToEvaluateOnNewDocument），那一刻它
  * 既不知道有几个 target、也没连上任何 target。
  */
-export async function buildInjectionPayload({ loadedTheme, themes, activeId, restoreLast = false, weItems = null, warmWeCache = false, deps = {}, cdpPort = 0 }) {
+export async function buildInjectionPayload({ loadedTheme, themes, activeId, restoreLast = false, weItems = null, warmWeCache = false, deps = {}, cdpPort = 0, updateToken = null }) {
   const menuThemes = themes?.length ? themes : [loadedTheme];
   const entries = [];
   for (const theme of menuThemes) entries.push(await themeEntry(theme));
@@ -176,10 +176,12 @@ export async function buildInjectionPayload({ loadedTheme, themes, activeId, res
     activeHint,
     reportBinding: REPORT_BINDING,
     version: product.version,
+    commit: product.commit,
     repo: product.repo,
     // 一键更新的本机端点：守护开在 CDP 端口 + 1000，面板靠这个常量找到它。
     // 渲染进程读不了文件，除了"约定好的固定端口"没有别的会合点。
-    updatePort: Number.isInteger(cdpPort) && cdpPort > 0 ? cdpPort + 1000 : 0,
+    updatePort: updateToken && Number.isInteger(cdpPort) && cdpPort > 0 ? cdpPort + 1000 : 0,
+    updateToken,
   });
   return {
     expression,
@@ -235,7 +237,11 @@ export async function skinStatus({ port, deps = {} }) {
   const expression = `(() => ({
     installed: Boolean(document.getElementById(${JSON.stringify(STYLE_ID)})),
     menu: Boolean(document.getElementById(${JSON.stringify(MENU_ID)})),
-    themeId: document.documentElement.dataset.anonbuddySkin ?? null
+    themeId: document.documentElement.dataset.anonbuddySkin ?? null,
+    version: window.__anonbuddySkin?.version ?? null,
+    repo: window.__anonbuddySkin?.repo ?? null,
+    commit: window.__anonbuddySkin?.commit ?? null,
+    updateReady: Boolean(window.__anonbuddySkin?.updateReady)
   }))()`;
   const targets = await fetchTargets(port);
   return evaluateTargets(targets, expression, Session);

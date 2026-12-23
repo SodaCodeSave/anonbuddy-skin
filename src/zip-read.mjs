@@ -59,6 +59,7 @@ export function readZipEntries(buf) {
 /** 取出一个条目的**解压后**字节 */
 export function readZipFile(buf, entry) {
   const p = entry.localOffset;
+  if (!Number.isSafeInteger(entry.uncompSize)||entry.uncompSize<0||entry.uncompSize>32*1024*1024) throw new Error("ZIP entry too large");
   if (p + 30 > buf.length || buf.readUInt32LE(p) !== LFH_SIG) throw new Error(`本地文件头损坏：${entry.name}`);
   // 本地头里的名称/扩展区长度可能与中央目录不同（规范允许），所以按本地头自己的来
   const nameLen = buf.readUInt16LE(p + 26);
@@ -68,8 +69,10 @@ export function readZipFile(buf, entry) {
   if (end > buf.length) throw new Error(`数据越界：${entry.name}`);
   const raw = buf.subarray(start, end);
   // 0 = 存储，8 = deflate。其余（bzip2/lzma/…）本项目不会遇到，明确报错而不是静默出错。
-  if (entry.method === 0) return Buffer.from(raw);
-  if (entry.method === 8) return inflateRawSync(raw);
+  let result;
+  if (entry.method === 0) result=Buffer.from(raw);
+  else if (entry.method === 8) result=inflateRawSync(raw,{maxOutputLength:Math.max(1,entry.uncompSize)});
+  if(result){if(result.length!==entry.uncompSize)throw new Error("ZIP size mismatch");return result;}
   throw new Error(`不支持的压缩方式 ${entry.method}：${entry.name}`);
 }
 

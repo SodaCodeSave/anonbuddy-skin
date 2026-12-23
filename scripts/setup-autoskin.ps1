@@ -87,6 +87,12 @@ $ShortcutDirs = @(
 
 # --- helpers ---------------------------------------------------------------
 
+function Test-OwnLauncherArgs {
+  param([string]$Arguments, [string]$ExePath)
+  $m = [regex]::Match($Arguments, '(?i)^\s*"([^"]+\\autoskin-launch\.vbs)"\s+(?:--exe|-WorkBuddyExe)\s+"([^"]+)"\s+(?:--port|-Port)\s+([0-9]+)\s*$')
+  return $m.Success -and $m.Groups[2].Value -ieq $ExePath -and (Split-Path -Leaf (Split-Path -Parent $m.Groups[1].Value)) -ieq 'scripts'
+}
+
 function Get-LaunchEntries {
   param([string]$ExePath)
 
@@ -105,7 +111,7 @@ function Get-LaunchEntries {
           #      its arguments. Without case 2 a bound shortcut can never be touched
           #      again -- its TargetPath is wscript.exe, not the app -- so an
           #      outdated argument format would stay outdated forever.
-          $boundToThisExe = $sc.TargetPath -ieq $WScript -and $sc.Arguments -like '*autoskin-launch.vbs*' -and $sc.Arguments -like "*$ExePath*"
+          $boundToThisExe = $sc.TargetPath -ieq $WScript -and (Test-OwnLauncherArgs -Arguments $sc.Arguments -ExePath $ExePath)
           if ($sc.TargetPath -and ($sc.TargetPath -ieq $ExePath -or $boundToThisExe)) {
             $found.Add([pscustomobject]@{
               Kind   = 'Shortcut'
@@ -129,7 +135,9 @@ function Get-LaunchEntries {
       # match "..." quoted path, or a bare path up to the first space
       $match = [regex]::Match($value, '^\s*"([^"]+)"|^\s*([^\s]+)')
       $exe = if ($match.Groups[1].Success) { $match.Groups[1].Value } else { $match.Groups[2].Value }
-      if ($exe -and $exe -ieq $ExePath) {
+      $remaining = $value.Substring($match.Length).Trim()
+      $boundRun = $exe -ieq $WScript -and (Test-OwnLauncherArgs -Arguments $remaining -ExePath $ExePath)
+      if ($exe -and ($exe -ieq $ExePath -or $boundRun) -and $prop.Name -ine ('AnonBuddySkin.' + [IO.Path]::GetFileNameWithoutExtension($ExePath))) {
         $found.Add([pscustomobject]@{
           Kind   = 'RunKey'
           Where  = "$key\$($prop.Name)"
@@ -152,17 +160,24 @@ function Write-StateFile {
   # the rollback info of the first one: rebinding the same exe replaces only
   # that exe's record, every other record is carried over untouched.
   $kept = @()
+  $originals = @()
   $existing = Read-StateFile
   if ($existing) {
     $kept = @($existing.installs | Where-Object { $_.exe -and ($_.exe -ine $Exe) })
+    $originals = @($existing.installs | Where-Object { $_.exe -ieq $Exe } | ForEach-Object { $_.entries })
   }
 
+  # Keep first-known original rollback records across upgrades, including entries no longer enumerated.
+  $merged = @($originals)
+  foreach ($newEntry in @($Entries)) {
+    if (-not @($merged | Where-Object { $_.Where -ieq $newEntry.Where }).Count) { $merged += $newEntry }
+  }
   $record = [pscustomobject]@{
     installedAt = (Get-Date).ToString('s')
     exe         = $Exe
     port        = $P
     vbs         = $Vbs
-    entries     = $Entries
+    entries     = $merged
   }
 
   $state = [pscustomobject]@{
@@ -360,14 +375,10 @@ if ([string]$ourExisting -ne $newValue) {
 Write-Host ""
 
 foreach ($entry in $entries) {
-  # Only skip entries already bound **in the current argument format**. An entry
-  # bound with the older single-dash spelling (-WorkBuddyExe / -Port) has to be
-  # rewritten: the launcher tolerates that spelling only as a compatibility alias,
-  # but shortcuts we generate ourselves should carry the canonical form.
-  $bound = $entry.Args -like '*autoskin-launch.vbs*'
-  $currentFormat = ($entry.Args -like '*--exe*') -and ($entry.Args -like '*--port*')
-  if ($bound -and $currentFormat) {
-    Write-Host "  skip (already bound): $($entry.Where)"
+  # Skip only when the exact absolute launcher path, target exe, port and arguments match.
+  $desiredArgs = if ($entry.Kind -eq 'Shortcut') { "`"$Vbs`" $vbsArgs" } else { $newValue }
+  if ($entry.Args -ieq $desiredArgs -and ($entry.Kind -ne 'Shortcut' -or $entry.Target -ieq $WScript)) {
+    Write-Host "  skip (already bound to current launcher): $($entry.Where)"
     continue
   }
 
@@ -411,5 +422,5 @@ if ($changed.Count -gt 0 -or -not (Test-Path -LiteralPath $StatePath)) {
   Write-Host "through the shortcut; the skin will be there from the first second."
 } else {
   Write-Host ""
-  Write-Host "Everything was already bound - nothing changed."
+  Write-Host "Everything was already bound to the current launcher - nothing changed."
 }

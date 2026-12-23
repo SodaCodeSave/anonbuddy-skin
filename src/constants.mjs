@@ -32,7 +32,9 @@ export function readProductInfo() {
       .replace(/^https?:\/\/(?:www\.)?github\.com\//i, "https://github.com/")
       .replace(/\.git$/, "")
       .replace(/#.*$/, "");
-    return { version: String(pkg.version ?? "0.0.0"), repo };
+    let commit=null;
+    try{ const info=JSON.parse(readFileSync(join(PKG_ROOT,"build-info.json"),"utf8")); if(/^[0-9a-f]{40}$/.test(info.commit))commit=info.commit; }catch{}
+    return { version: String(pkg.version ?? "0.0.0"), repo,commit };
   } catch {
     return { version: "0.0.0", repo: REPO_URL };
   }

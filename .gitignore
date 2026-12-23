@@ -50,3 +50,6 @@ tools/repkg/*.pdb
 
 # ---- 打包产物（走 Releases 分发，不进仓库）----
 dist/
+
+# generated commit identity in built packages only
+/build-info.json

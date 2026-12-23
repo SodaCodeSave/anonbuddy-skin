@@ -14,7 +14,9 @@
 //
 // 退出: 收到 SIGINT/SIGTERM，或应用关掉之后连续重连失败达到上限。
 
-import { appendFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -23,7 +25,8 @@ import { defaults, prepareApply } from "../src/cli.mjs";
 import { DEFAULT_CDP_PORT, readProductInfo, resolveStudioPaths } from "../src/constants.mjs";
 import { buildInjectionPayload } from "../src/injector.mjs";
 import { SkinGuard } from "../src/skin-guard.mjs";
-import { detectEdition, editionFromPort, installedVersion, runSelfUpdate } from "../src/self-update.mjs";
+import { detectEdition, editionFromPort, installedVersion } from "../src/self-update.mjs";
+import { activationFingerprint, readInstalledCommit, runCommitUpdate } from "../src/commit-update.mjs";
 
 // 守护是被启动器 detached 拉起来的（stdio: "ignore"），stdout 直接进黑洞 ——
 // 出问题时没有任何现场可看。所以自己落一份日志：前台跑时照样打印，
@@ -78,13 +81,14 @@ async function main() {
   // 读法见 scripts/launch-and-skin.mjs 的 liveGuardPid()。
   const pidPath = join(STUDIO_PATHS.stateRoot, `guard-${args.port}.pid`);
   try {
+    mkdirSync(STUDIO_PATHS.stateRoot, {recursive:true});
     writeFileSync(pidPath, String(process.pid), "utf8");
   } catch {
     /* 记不下来不影响守护本身，最坏是启动器下次多起一个（幂等） */
   }
   const clearPid = () => {
     try {
-      rmSync(pidPath, { force: true });
+      if (readFileSync(pidPath,"utf8").trim() === String(process.pid)) rmSync(pidPath, { force: true });
     } catch {
       /* 忽略：残留的 pid 文件会被启动器按"pid 已死"清掉 */
     }
@@ -97,16 +101,18 @@ async function main() {
     deps,
     requested: args.theme,
   });
+  const updateToken=randomBytes(32).toString("hex");
   const payload = await buildInjectionPayload({
     ...prepared,
     warmWeCache: true,
     deps,
     cdpPort: args.port,
+    updateToken,
   });
 
   const guard = new SkinGuard({ port: args.port, expression: payload.expression, log });
   await guard.start();
-  log(`守护已就绪：端口 ${args.port}，主题 ${payload.themeId}，脚本 ${payload.expression.length} 字符`);
+  log(`守护已就绪：版本 ${readProductInfo().version}，PID ${process.pid}，端口 ${args.port}，主题 ${payload.themeId}，脚本 ${payload.expression.length} 字符`);
 
   // ---- 一键更新的本机端点 ----
   // 设置面板跑在渲染进程里，是个 file:// 页面，写不了文件系统；更新这件事只能由
@@ -125,10 +131,11 @@ async function main() {
     res.end(bytes);
   };
 
+  let preparedUpdate=null,updating=false;
   const updateServer = createServer(async (req, res) => {
     // 渲染进程的 Origin 是 "null"（file:// 页面），不放行就过不来
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Headers", "content-type");
+    res.setHeader("Access-Control-Allow-Headers", "content-type,x-anonbuddy-update-token");
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
     if (req.method === "OPTIONS") {
       res.writeHead(204);
@@ -150,25 +157,48 @@ async function main() {
         sendJson(res, 200, {
           ok: true,
           version: installedVersion(ROOT_DIR),
+          runningVersion: product.version,
+          pid: process.pid,
+          repo: product.repo,
+          commit: product.commit,
           edition,
           root: ROOT_DIR,
           cdpPort: args.port,
         });
         return;
       }
-      if (pathname === "/update") {
-        const force = /[?&]force=1/.test(req.url || "");
-        log(`收到一键更新请求（force=${force}，edition=${edition || "?"}）`);
-        const result = await runSelfUpdate({
-          root: ROOT_DIR,
-          repo: repoSlug,
-          edition,
-          force,
-          apply: true,
-          log: (message) => log(`[update] ${message}`),
-        });
-        log(`一键更新结束：${JSON.stringify(result)}`);
-        sendJson(res, result.ok ? 200 : 502, result);
+      if ((pathname === "/check" && req.method === "GET") || (pathname === "/update" && req.method === "POST") || (pathname === "/activate" && req.method === "POST")) {
+        if(req.headers["x-anonbuddy-update-token"]!==updateToken){sendJson(res,403,{ok:false,error:"无效更新凭据"});return;}
+        const expectedCommit=new URL(req.url,"http://127.0.0.1").searchParams.get("commit");
+        if(pathname==="/activate"){
+          const selected=preparedUpdate;
+          if(!selected || selected.to!==expectedCommit || readInstalledCommit(selected.path)!==selected.to || activationFingerprint(selected.path)!==selected.fingerprint){sendJson(res,409,{ok:false,error:"新安装未验证或文件已改变，请重新检查安装"});return;}
+          const activationLog=join(STUDIO_PATHS.stateRoot,`activate-${args.port}-${selected.to.slice(0,12)}.log`);
+          // Reply first. New launcher verifies/replaces this exact old guard as a separate process.
+          sendJson(res,200,{ok:true,stage:"activating",to:selected.to,path:selected.path,log:activationLog});
+          preparedUpdate=null;
+          setTimeout(()=>{
+            try{
+              const fd=openSync(activationLog,"a");
+              try{
+                const child=spawn(process.execPath,[join(selected.path,"scripts","launch-and-skin.mjs"),"--prefer",edition,"--port",String(args.port),"--theme","last","--setup"],{cwd:selected.path,detached:true,windowsHide:true,stdio:["ignore",fd,fd]});
+                child.on("error",err=>log("Activation spawn failed: "+err.message));
+                child.unref();
+              }finally{closeSync(fd);}
+            }catch(error){log("Activation failed: "+error.message);}
+          },300);
+          return;
+        }
+        const apply=pathname==="/update";
+        if(apply&&!/^[0-9a-f]{40}$/.test(expectedCommit||"")){sendJson(res,400,{ok:false,error:"请先检查并确认完整的提交哈希"});return;}
+        if(apply&&updating){sendJson(res,409,{ok:false,error:"更新任务正在进行"});return;}
+        if(apply)updating=true;
+        try{
+          const result=await runCommitUpdate({root:ROOT_DIR,repo:repoSlug,edition,apply,expectedCommit:apply?expectedCommit:null,log:message=>log("[update] "+message)});
+          if(result.installed)preparedUpdate=result;
+          const {fingerprint,...safeResult}=result;
+          sendJson(res,result.ok?200:502,safeResult);
+        }finally{if(apply)updating=false;}
         return;
       }
       sendJson(res, 404, { ok: false, error: "not found" });

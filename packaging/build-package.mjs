@@ -26,6 +26,7 @@
 //     node packaging/build-package.mjs --edition cn    # 只出一个
 //     node packaging/build-package.mjs --keep-stage    # 保留中间目录，便于排查
 
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,49 +63,25 @@ const ROOT_FILES = ["README.md", "package.json", "LICENSE", "SKILL.md", "apply-n
 
 // 模板里的 \{name\} 会被替换。注意 .bat 里还有 %~dp0 这类百分号语法，不受影响。
 const LAUNCH_BAT = `@echo off
-chcp 65001 >nul
-title AnonBuddy Skin - {label} WorkBuddy 换肤
+setlocal
 cd /d "%~dp0"
-
+title AnonBuddy Skin Setup
 echo.
-echo   ============================================
-echo     AnonBuddy Skin    {label} WorkBuddy 换肤
-echo   ============================================
+echo AnonBuddy Skin for {edition} WorkBuddy - {exe} / port {port}
+echo If WorkBuddy has no debug port, exit it from the tray when asked.
+echo Keep this new plugin directory. Setup will rebind older shortcuts.
 echo.
-echo   这个包是给 {label}（{site}）准备的，
-echo   会去找 {exe}、用 {port} 端口。
-echo.
-echo   皮肤是注入进渲染进程的，重启就没了，
-echo   所以要带着调试端口把它启动起来，再把皮肤注进去。
-echo.
-echo   如果 WorkBuddy 已经开着，脚本会等你先退出它 --
-echo     右键点右下角托盘的图标，选「退出」。
-echo     点窗口右上角的 X 只会缩到托盘，不算真的退出。
-echo.
-pause
-
 node "scripts\\launch-and-skin.mjs" --prefer {edition} --port {port} --theme last --timeout 300 --setup
-
-if errorlevel 1 (
-  echo.
-  echo   [失败] 上面有报错信息，把它整段发给 AI 看看。
-  echo.
-  echo   如果提示"找不到 node"，说明 PATH 里没有 Node.js。
-  echo   装一个 Node 20+ 再双击本文件即可（WorkBuddy 自带的那份只有它自己认得）。
-) else (
-  echo.
-  echo   [OK] 皮肤已经注入，右上角那颗浮动按钮点开就能换主题。
-  echo.
-  echo   桌面图标、开始菜单和开机自启也一并接好了，
-  echo   以后开机、双击图标就是自带皮肤的，不用再跑别的命令。
-  echo.
-  echo   想撤销这些改动：
-  echo     powershell -File scripts\\setup-autoskin.ps1 -Undo
-)
+if errorlevel 1 goto failed
 echo.
-echo   下次想让启动过程完全安静（不闪这个黑框），双击 一键换肤.vbs。
-echo.
+echo [OK] Plugin runtime version verified and setup finished.
 pause
+exit /b 0
+:failed
+echo.
+echo [FAILED] See the error above. Do not delete your old installation yet.
+pause
+exit /b 1
 `;
 
 // 一键换肤.bat 的静默孪生兄弟。
@@ -147,25 +124,20 @@ shell.Run cmd, 0, False
 `;
 
 const RESTORE_BAT = `@echo off
-chcp 65001 >nul
-title AnonBuddy Skin - 还原
+setlocal
 cd /d "%~dp0"
-
-echo.
-echo   正在把 WorkBuddy 还原成官方界面...
-echo.
-pause
-
+title AnonBuddy Skin Restore
+echo Restoring the renderer appearance...
 node "src\\cli.mjs" pause
-
-echo.
-echo   [OK] 已还原。
-echo.
-echo   注意：这一步只卸皮肤。桌面图标和开机自启还接着换肤流程，
-echo   下次开机、双击图标仍会带上皮肤。想连那些一起还原：
-echo     powershell -File scripts\\setup-autoskin.ps1 -Undo
-echo.
+if errorlevel 1 goto failed
+echo [OK] Renderer restored.
+echo To undo shortcut binding run scripts\\setup-autoskin.ps1 -Undo
 pause
+exit /b 0
+:failed
+echo [FAILED] Restore did not complete.
+pause
+exit /b 1
 `;
 
 const README_TXT = `========================================
@@ -263,6 +235,7 @@ const fill = (template, vars) =>
 
 /** Windows 上 .bat / .txt 用 CRLF，和 Python 版保持一致 */
 const crlf = (text) => text.replace(/\r?\n/g, "\r\n");
+const asciiBat = text => { if (/[^\x00-\x7f]/.test(text)) throw new Error("BAT must be ASCII"); return crlf(text); };
 
 /** 递归收集目录下所有文件的绝对路径 */
 function walk(dir) {
@@ -289,6 +262,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === "--version") args.version = argv[++i];
     else if (a === "--edition") args.edition = argv[++i];
+    else if (a === "--commit") args.commit = argv[++i];
     else if (a === "--keep-stage") args.keepStage = true;
     else if (a === "--help" || a === "-h") args.help = true;
     else throw new Error(`无法识别的参数：${a}`);
@@ -296,7 +270,7 @@ function parseArgs(argv) {
   return args;
 }
 
-function build(edition, version, keepStage) {
+function build(edition, version, keepStage, commit) {
   const cfg = EDITIONS[edition];
   if (!cfg) throw new Error(`未知 edition：${edition}`);
 
@@ -318,10 +292,11 @@ function build(edition, version, keepStage) {
     writeFileSync(join(stage, name), readFileSync(join(REPO, name)));
   }
 
+  if (commit) writeFileSync(join(stage,"build-info.json"),JSON.stringify({commit},null,2)+"\n","utf8");
   const vars = { edition, exe: cfg.exe, port: cfg.port, label: cfg.label, site: cfg.site };
-  writeFileSync(join(stage, "一键换肤.bat"), crlf(fill(LAUNCH_BAT, vars)), "utf8");
+  writeFileSync(join(stage, "一键换肤.bat"), asciiBat(fill(LAUNCH_BAT, vars)), "utf8");
   writeFileSync(join(stage, "一键换肤.vbs"), crlf(fill(LAUNCH_VBS, vars)), "utf8");
-  writeFileSync(join(stage, "一键还原.bat"), crlf(RESTORE_BAT), "utf8");
+  writeFileSync(join(stage, "一键还原.bat"), asciiBat(RESTORE_BAT), "utf8");
   writeFileSync(join(stage, "使用说明.txt"), crlf(fill(README_TXT, vars)), "utf8");
 
   const files = walk(stage).sort();
@@ -360,20 +335,25 @@ function main() {
   if (args.help) {
     console.log(`用法: node packaging/build-package.mjs [选项]
 
-  --version <版本>   默认读 package.json 的 version
+  --version <版本>   默认完整 commit hash（无法判断时使用 package.json）
+  --commit <40hex>   指定已验证提交，写入构建标记
   --edition <名称>   ${Object.keys(EDITIONS).join(" / ")}，默认两个都出
   --keep-stage       保留中间目录 dist/<包名>/ 便于排查
   --help             显示本帮助`);
     return;
   }
 
-  const version =
-    args.version ??
-    JSON.parse(readFileSync(join(REPO, "package.json"), "utf8").replace(/^\uFEFF/, "")).version;
-
+  let commit=args.commit;
+  if(!commit)try{
+    const status=execFileSync("git",["status","--porcelain"],{cwd:REPO,encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim();
+    if(!status)commit=execFileSync("git",["rev-parse","HEAD"],{cwd:REPO,encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim();
+  }catch{}
+  if(commit&&!/^[0-9a-f]{40}$/.test(commit))throw new Error("Invalid full commit hash");
+  const version=args.version||commit||JSON.parse(readFileSync(join(REPO,"package.json"),"utf8")).version;
+  if(!/^[0-9a-zA-Z_.-]+$/.test(version))throw new Error("Invalid package version");
   const targets = args.edition ? [args.edition] : Object.keys(EDITIONS).sort();
   for (const edition of targets) {
-    build(edition, version, args.keepStage);
+    build(edition, version, args.keepStage, commit);
     console.log();
   }
 }

@@ -14,12 +14,15 @@
 //   node scripts/launch-and-skin.mjs --no-restart    发现裸启动实例时直接报错
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, openSync, closeSync } from "node:fs";
 import { dirname, join, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { findNode, findWorkBuddyExe, portForExe, processNameFor } from "../src/platform/workbuddy-path.mjs";
-import { resolveStudioPaths } from "../src/constants.mjs";
+import { readProductInfo, resolveStudioPaths } from "../src/constants.mjs";
+
+import { skinStatus } from "../src/injector.mjs";
+import { parseGuardProcess, inspectWindowsProcess, stopVerifiedGuard, legacyRoots, guardDecision, guardStatusMatches } from "../src/guard-lifecycle.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -134,6 +137,9 @@ async function main() {
   }
   const port = args.port || portForExe(exe);
   const procName = processNameFor(exe);
+  const product=readProductInfo();
+  console.log(`Plugin    : v${product.version} (${product.repo}, commit ${product.commit||"unknown"})`);
+  console.log(`Install   : ${ROOT}`);
   console.log(`WorkBuddy : ${exe}`);
   console.log(`Process   : ${procName}.exe`);
   console.log(`CDP port  : ${port}`);
@@ -191,49 +197,73 @@ async function main() {
     console.log("渲染进程就绪。");
   }
 
-  // --- 3. 注入 ------------------------------------------------------------
-  const cli = join(ROOT, "src", "cli.mjs");
-  console.log(`应用主题 '${args.theme}' ...`);
-  execFileSync(node, [cli, "apply", "--port", String(port), "--theme", args.theme], {
-    stdio: "inherit",
-    cwd: ROOT,
-    // 父进程是被 wscript 以隐藏窗口拉起来的，但没有 windowsHide 时 Node 仍可能在
-    // 某些宿主下为子进程另开一个控制台 —— 显式关掉，启动路径上不留任何窗口。
-    windowsHide: true,
-  });
-  console.log("完成。去 WorkBuddy 右上角找那颗浮动按钮。");
-
-  // --- 4. 盯着后开的窗口 --------------------------------------------------
-  // 5.6.x 起设置是独立 renderer 窗口，在我们注入之后才创建，新窗口是没皮肤的，
-  // 设置页里也就看不到换肤入口。
-  //
-  // 默认走 skin-guard：连 browser 端点做 Target.setAutoAttach，新渲染进程一出生
-  // 就被接管 —— 首屏直接带皮肤（不再"先裸奔再换脸"）、没有 2 秒轮询延迟、
-  // 不需要反复 spawn 子进程。
-  // 找不到它就退回老的轮询版 watch-targets.mjs：两条路径职责完全相同，
-  // 只是实现不同，各自的头注释里写了取舍。
-  if (args.watch) {
-    const guard = join(ROOT, "scripts", "skin-guard.mjs");
-    const watcher = join(ROOT, "scripts", "watch-targets.mjs");
-    const script = existsSync(guard) ? guard : existsSync(watcher) ? watcher : null;
-    if (script) {
-      const name = basename(script);
-      const runningPid = liveGuardPid(port);
-      if (runningPid) {
-        console.log(`端口 ${port} 的补注入进程已经在跑了（PID ${runningPid}）。`);
-      } else {
-        const child = spawn(node, [script, String(port)], { detached: true, stdio: "ignore", windowsHide: true });
-        // 记下 pid：下次启动靠它判断"守护已经在跑"，不必再去问系统。
-        child.unref();
-        writeGuardPid(port, child.pid);
-        console.log(
-          name === "skin-guard.mjs"
-            ? "常驻守护已启动：后开的窗口一出生就带皮肤（无需等待）。"
-            : "补注入进程已启动：后开的窗口会自动带上皮肤。",
-        );
-      }
+  // --- 3. 确认旧守护身份、替换旧目录/旧版本，再注入 -------------------------
+  const unlock = await acquireGuardLock(port);
+  try {
+    const cli = join(ROOT,"src","cli.mjs"), script=join(ROOT,"scripts","skin-guard.mjs");
+    const prior=await readGuardHealth(port);
+    const pidFile=guardPidPath(port);
+    let pid=0;
+    try {pid=Number(readFileSync(pidFile,"utf8").trim());}catch{}
+    if(!pid && prior) pid=Number(prior.pid || 0);
+    if(prior && (!Number.isInteger(pid)||pid<=0)) throw new Error("Old guard is answering without an identifiable PID. Exit WorkBuddy and the old plugin guard, then retry.");
+    let identity=null;
+    if(Number.isInteger(pid)&&pid>0){
+      const processInfo=inspectWindowsProcess(pid);
+      if(processInfo && !processInfo.CommandLine) throw new Error("Cannot verify old guard command line; refusing to terminate any process.");
+      identity=parseGuardProcess(processInfo,port,legacyRoots(resolveStudioPaths().stateRoot,port,ROOT));
+      if(!identity && prior) throw new Error("Guard health endpoint is occupied by an unverified process; not terminating it.");
+      if(!identity && !prior) rmSync(pidFile,{force:true}); // stale/reused PID; never terminate
     }
-  }
+    let decision=guardDecision({identity,health:prior,root:ROOT,version:product.version,repo:product.repo,commit:product.commit});
+    if(decision==="reuse" && args.watch){
+      let ready=[];try{ready=await skinStatus({port});}catch{}
+      if(!ready.length||!ready.every(x=>x.updateReady && x.commit===product.commit && x.version===product.version))decision="replace";
+    }
+    if(identity && (decision==="replace" || !args.watch)){
+      console.log(`Replacing verified guard PID ${identity.pid}: ${identity.script}`);
+      stopVerifiedGuard(identity);
+      const until=Date.now()+10000;
+      while(Date.now()<until && inspectWindowsProcess(identity.pid)?.CommandLine===identity.commandLine) await sleep(250);
+      if(await readGuardHealth(port))throw new Error("Old guard's endpoint is still active; refusing to start a competing guard.");
+      rmSync(pidFile,{force:true});
+    }
+    if(!args.watch || decision!=="reuse"){
+      console.log(`Applying v${product.version}, theme '${args.theme}' ...`);
+      // Even if the app was already open, inject the new code before starting the new guard.
+      execFileSync(node,[cli,"apply","--port",String(port),"--theme",args.theme],{stdio:"inherit",cwd:ROOT,windowsHide:true});
+    }
+    if(args.watch){
+      if(!existsSync(script))throw new Error("Missing skin-guard.mjs: use the complete new package.");
+      let runningPid=identity?.pid;
+      if(decision!=="reuse"){
+        const child=spawn(node,[script,String(port)],{detached:true,stdio:"ignore",windowsHide:true,cwd:ROOT});
+        child.on("error",error=>console.error("Guard spawn failed: "+error.message));
+        if(!child.pid)throw new Error("Guard spawn did not return a PID");
+        child.unref();runningPid=child.pid;writeGuardPid(port,runningPid);
+      }
+      const deadline=Date.now()+90000;
+      let health=null;
+      while(Date.now()<deadline){
+        health=await readGuardHealth(port);
+        if(guardStatusMatches({health,root:ROOT,version:product.version,repo:product.repo,commit:product.commit,pid:runningPid,port}))break;
+        await sleep(500);
+      }
+      if(!guardStatusMatches({health,root:ROOT,version:product.version,repo:product.repo,commit:product.commit,pid:runningPid,port}))throw new Error("Guard version/path verification failed; inspect plugin log and retry.");
+      console.log(`Guard verified: v${health.runningVersion}, PID ${health.pid}, ${health.root}`);
+      // Reapply after reuse too, including user-requested theme; guard's matching payload cannot roll it back to an older release.
+      // Matching live guard already supplies the authenticated update payload. Avoid replacing it with CLI-only payload.
+    }
+    let renderers=[];
+    const deadline=Date.now()+15000;
+    while(Date.now()<deadline){
+      try {renderers=await skinStatus({port});}catch{}
+      if(renderers.length && renderers.every(x=>x.installed && x.menu && x.version===product.version && x.repo===product.repo && (x.commit??null)===(product.commit??null) && (!args.watch || x.updateReady)))break;
+      await sleep(500);
+    }
+    if(!renderers.length || !renderers.every(x=>x.installed && x.menu && x.version===product.version && x.repo===product.repo && (x.commit??null)===(product.commit??null) && (!args.watch || x.updateReady))) throw new Error("Renderer version verification failed: "+JSON.stringify(renderers));
+    console.log(`Renderer verified: v${product.version} commit ${product.commit||"unknown"}, ${renderers.length} window(s).`);
+  } finally {unlock();}
 
   // --- 5. 可选：把快捷方式 / 开机自启接到这套流程上 --------------------------
   // 包里的「一键换肤.bat」默认带 --setup，让用户双击一次就拿到完整体验：
@@ -243,7 +273,7 @@ async function main() {
   if (args.setup) {
     const setupScript = join(ROOT, "scripts", "setup-autoskin.ps1");
     if (!existsSync(setupScript)) {
-      console.log("找不到 scripts\\setup-autoskin.ps1，跳过快捷方式绑定。");
+      throw new Error("Missing setup-autoskin.ps1: cannot rebind shortcuts.");
     } else {
       console.log("");
       console.log("把桌面图标、开始菜单和开机自启接到这套启动流程上……");
@@ -268,7 +298,7 @@ async function main() {
         console.log("想撤销这些改动：powershell -File scripts\\setup-autoskin.ps1 -Undo");
       } else {
         console.log("");
-        console.log(`快捷方式绑定没成功（退出码 ${bound.status}），但皮肤已经生效，这次照常能用。`);
+        throw new Error(`Shortcut binding failed (exit ${bound.status}); current renderer is updated, automatic launch not verified.`);
       }
     }
   }
@@ -315,32 +345,28 @@ function writeGuardPid(port, pid) {
   }
 }
 
-/** 返回仍然活着的守护 pid，没有则返回 0（顺手清掉过期文件） */
-function liveGuardPid(port) {
-  const file = guardPidPath(port);
-  let pid = 0;
-  try {
-    pid = Number(readFileSync(file, "utf8").trim());
-  } catch {
-    return 0;
+async function readGuardHealth(port) {
+  try { const response=await fetch(`http://127.0.0.1:${port+1000}/status`,{signal:AbortSignal.timeout(1500)}); return response.ok ? await response.json():null; }
+  catch {return null;}
+}
+async function acquireGuardLock(port){
+  const stateRoot=resolveStudioPaths().stateRoot;
+  mkdirSync(stateRoot,{recursive:true});
+  const file=join(stateRoot,`guard-${port}.launch.lock`);
+  const until=Date.now()+120000;
+  while(Date.now()<until){
+    try {
+      const fd=openSync(file,"wx");
+      try {writeFileSync(fd,String(process.pid));}finally{closeSync(fd);}
+      return ()=>{try{if(readFileSync(file,"utf8").trim()===String(process.pid))rmSync(file,{force:true});}catch{}};
+    } catch(error){
+      if(error.code!=="EEXIST")throw error;
+      // If the previous launcher died, clear only its stale lock, never the process.
+      try{const owner=Number(readFileSync(file,"utf8").trim());if(Number.isInteger(owner)&&owner>0&&!inspectWindowsProcess(owner))rmSync(file,{force:true});}catch{}
+      await sleep(500);
+    }
   }
-  if (!Number.isInteger(pid) || pid <= 0) return 0;
-  try {
-    const out = execFileSync("tasklist.exe", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], {
-      encoding: "utf8",
-      timeout: 10000,
-      windowsHide: true,
-    });
-    if (out.includes(`"${pid}"`)) return pid;
-  } catch {
-    /* tasklist 失败时按"没在跑"处理：多起一个守护无害，漏起一个才是故障 */
-  }
-  try {
-    rmSync(file, { force: true });
-  } catch {
-    /* 删不掉就算了，下次照样会走"pid 已死"这条分支 */
-  }
-  return 0;
+  throw new Error("Another launcher is running or left an unverifiable lock. Retry after it completes.");
 }
 
 // ---- 开机自启值的自愈 ------------------------------------------------------

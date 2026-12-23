@@ -199,6 +199,10 @@
     return next || null;
   };
   window.__anonbuddySkin = {
+    version: data.version,
+    commit: data.commit,
+    updateReady: Boolean(data.updateToken && data.updatePort),
+    repo: data.repo,
     importFromDataUrl,
     setTheme,
     clearTheme,

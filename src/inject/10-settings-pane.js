@@ -925,224 +925,54 @@
       const updateCopy = document.createElement("div");
       updateCopy.style.cssText = "flex:1;min-width:0;";
       const updateTitle = document.createElement("div");
-      updateTitle.textContent = data.version ? "当前版本 v" + data.version : "当前版本未知";
+      updateTitle.textContent = "当前提交 " + (data.commit ? data.commit.slice(0,12) : "未知（旧包）");
+      updateTitle.title = data.commit || "";
       const updateDesc = document.createElement("div");
       updateDesc.dataset.wbUpdateDesc = "1";
-      updateDesc.textContent = "检查 GitHub 上有没有更新的版本。";
-      updateDesc.style.cssText = "font-size:12px;opacity:.55;margin-top:2px;";
-      updateCopy.append(updateTitle, updateDesc);
-      const checkBtn = mkWeBtn(data.updatePort ? "一键更新" : "检查更新", false);
-      checkBtn.dataset.wbCheckUpdate = "1";
-      checkBtn.style.cssText += "flex:none;padding:7px 12px;";
-      if (data.updatePort) checkBtn.title = "直接下载并安装最新版，全程不用离开这里";
-      updateRow.append(updateCopy, checkBtn);
-
-      // 恢复描述行的默认文案与配色（检查结束后调用）
-      const descIdle = () => {
-        updateDesc.textContent = "检查 GitHub 上有没有更新的版本。";
-        updateDesc.style.opacity = ".55";
-      };
-
-      // 版本比较。不要用字符串比大小：1.0.10 会被判成小于 1.0.9。
-      const parseVer = (value) => String(value).replace(/^v/i, "").split(/[.+-]/).map((part) => parseInt(part, 10) || 0);
-      const cmpVer = (a, b) => {
-        const pa = parseVer(a);
-        const pb = parseVer(b);
-        const n = Math.max(pa.length, pb.length);
-        for (let i = 0; i < n; i += 1) {
-          const d = (pa[i] || 0) - (pb[i] || 0);
-          if (d !== 0) return d > 0 ? 1 : -1;
-        }
-        return 0;
-      };
-
-      let checkResetTimer = null;
-      // 有新版本时，按钮变成"去下载"，点它打开 Release 页。
-      // 真正把新版本落到本地做不到 —— 那要替换正在运行的包目录，还得让用户重启应用；
-      // 插件能做的边界就是"把正确的下载页递到用户手上"，所以这里不假装能一键装完。
-      let pendingPage = null;
-
-      const resetCheckButton = () => {
-        if (checkResetTimer !== null) {
-          clearTimeout(checkResetTimer);
-          checkResetTimer = null;
-        }
-        checkBtn.textContent = "检查更新";
-        checkBtn.style.background = "";
-        checkBtn.style.borderColor = "";
-        checkBtn.style.color = "";
-        checkBtn.style.cursor = "";
-        pendingPage = null;
-        descIdle();
-      };
-
-      // 「已是最新版」的反馈动画。目标是一眼就懂，但不要弹窗、不要挡住面板：
-      //   ① 文字就地换成 ✓ 已是最新版，整块转绿
-      //   ② 按钮走一次带回弹的缩放（cubic-bezier 过冲），同时从边框扩散一圈绿色光晕
-      //   ③ 三秒后自己回到初始态
-      // 全部走 Web Animations API，**不往 <style> 里插规则**：设置弹窗里 2700+ 元素，
-      // 改样式表会触发全量重算（这个文件里已经为同样的原因绕过两次）。
-      const celebrateLatest = () => {
-        checkBtn.textContent = "\u2713 已是最新版";
-        checkBtn.style.background = "rgba(63,158,90,.14)";
-        checkBtn.style.borderColor = "rgba(63,158,90,.55)";
-        checkBtn.style.color = "#3f9e5a";
-        updateDesc.textContent = "已是最新版，无需更新。";
-        updateDesc.style.opacity = ".8";
-        try {
-          checkBtn.animate(
-            [
-              { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(63,158,90,.5)" },
-              { transform: "scale(1.12)", boxShadow: "0 0 0 9px rgba(63,158,90,0)", offset: 0.55 },
-              { transform: "scale(.97)", boxShadow: "0 0 0 0 rgba(63,158,90,0)" },
-              { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(63,158,90,0)" },
-            ],
-            { duration: 720, easing: "cubic-bezier(.34,1.56,.64,1)" },
-          );
-        } catch (error) { /* 动画不支持也不该影响结论 */ }
-        checkResetTimer = setTimeout(resetCheckButton, 3200);
-      };
-
-      const announceUpdate = (latest, page) => {
-        pendingPage = page;
-        checkBtn.textContent = "去下载 v" + latest;
-        checkBtn.style.background = "var(--wb-pane-accent,#24c9d7)";
-        checkBtn.style.borderColor = "transparent";
-        checkBtn.style.color = "#fff";
-        checkBtn.style.cursor = "pointer";
-        updateDesc.textContent = "发现新版本 v" + latest + "，点右边按钮打开下载页。";
-        updateDesc.style.opacity = ".85";
-        try {
-          checkBtn.animate(
-            [
-              { transform: "scale(1)" },
-              { transform: "scale(1.1)" },
-              { transform: "scale(1)" },
-            ],
-            { duration: 520, easing: "cubic-bezier(.34,1.56,.64,1)" },
-          );
-        } catch (error) {}
-        checkResetTimer = setTimeout(resetCheckButton, 12000);
-      };
-
-      // 一键更新：下载与安装都交给守护进程（渲染进程是 file:// 页面，写不了文件系统），
-      // 这里只负责发请求与显示结论。连不上 GitHub 时守护会自己换镜像源，那段过程在它的
-      // 日志里；面板只需要等一个最终结果 —— 所以这里不做进度条，避免显示一个假的百分比。
-      // ⚠️ 必须定义在 checkForUpdate 之前：同作用域 const 有 TDZ，反过来写会让整个
-      //    buildSettingsPane 抛错（刚踩过这个坑，症状是"面板根本建不出来"）。
-      const runOneClickUpdate = () => {
-        checkBtn.disabled = true;
-        checkBtn.style.opacity = ".6";
-        checkBtn.textContent = "更新中…";
-        updateDesc.textContent = "正在下载并安装。慢的话会自动换镜像源，请稍候。";
-        updateDesc.style.opacity = ".75";
-        fetch("http://127.0.0.1:" + data.updatePort + "/update", { method: "POST" })
-          .then((res) => res.json())
-          .then((result) => {
-            if (result && result.ok && result.applied) {
-              checkBtn.textContent = "\u2713 已更新";
-              checkBtn.style.background = "rgba(63,158,90,.14)";
-              checkBtn.style.borderColor = "rgba(63,158,90,.55)";
-              checkBtn.style.color = "#3f9e5a";
-              updateDesc.textContent = "已更新到 v" + result.to + "（原 v" + (result.from || "?") + "），重启 WorkBuddy 后生效。";
-              updateDesc.style.opacity = ".85";
-              try {
-                checkBtn.animate(
-                  [
-                    { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(63,158,90,.5)" },
-                    { transform: "scale(1.12)", boxShadow: "0 0 0 9px rgba(63,158,90,0)", offset: 0.55 },
-                    { transform: "scale(1)" },
-                  ],
-                  { duration: 720, easing: "cubic-bezier(.34,1.56,.64,1)" },
-                );
-              } catch (error) {}
-              return;   // 成功后不再把按钮复位 —— 让"已更新"留在眼前
-            }
-            if (result && result.ok && result.stage === "uptodate") {
-              celebrateLatest();
-              return;
-            }
-            checkBtn.textContent = "更新失败";
-            updateDesc.textContent = ((result && result.error) || "未知原因") + " —— 稍后再试，或点上面的项目地址手动下载。";
-            updateDesc.style.opacity = ".8";
-          })
-          .catch((error) => {
-            // 端点连不上：多半是守护没在跑（它是更新唯一能落地的地方）
-            checkBtn.textContent = "连不上更新服务";
-            updateDesc.textContent = "守护进程没在跑。用启动器（一键换肤.vbs）重开一次再试。";
-            updateDesc.style.opacity = ".8";
-          })
-          .then(() => {
-            checkBtn.disabled = false;
-            checkBtn.style.opacity = "";
-            if (checkBtn.textContent === "更新中…") checkBtn.textContent = "一键更新";
-          });
-      };
-
-      const checkForUpdate = () => {
-        // 已经在"有新版本"状态时，按钮的职责变成打开下载页
-        if (pendingPage) {
-          try { window.open(pendingPage, "_blank"); } catch (error) {}
-          return;
-        }
-        // ① 有本机端点 → 真正的一键更新（下载 + 安装都在守护里完成，不用离开这个面板）
-        if (data.updatePort) {
-          runOneClickUpdate();
-          return;
-        }
-        // ② 没有端点（例如只跑过一次 cli apply、守护没起来）→ 退回"查一下、给你下载页"
-        if (!data.repo) {
-          updateDesc.textContent = "这个包没有带仓库地址，也连不上更新服务。";
-          updateDesc.style.opacity = ".7";
-          return;
-        }
-        const repoPath = data.repo.replace(/^https:\/\/github\.com\//i, "");
-        checkBtn.disabled = true;
-        checkBtn.style.opacity = ".6";
-        checkBtn.textContent = "检查中…";
-
-        const apiHeaders = { Accept: "application/vnd.github+json" };
-        fetch("https://api.github.com/repos/" + repoPath + "/releases/latest", {
-          headers: apiHeaders,
-          signal: AbortSignal.timeout(9000),
-        })
-          .then((res) => {
-            // 没有 Release 的仓库返回 404，那就退一步读 tag 列表
-            if (res.status === 404) {
-              return fetch("https://api.github.com/repos/" + repoPath + "/tags", {
-                headers: apiHeaders,
-                signal: AbortSignal.timeout(9000),
-              }).then((tagRes) => {
-                if (!tagRes.ok) throw new Error("HTTP " + tagRes.status);
-                return tagRes.json().then((tags) => {
-                  const first = Array.isArray(tags) && tags.length ? tags[0] : null;
-                  return { tag: first && first.name ? first.name : null, page: data.repo + "/releases" };
-                });
-              });
-            }
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            return res.json().then((info) => ({
-              tag: info && info.tag_name ? info.tag_name : null,
-              page: info && info.html_url ? info.html_url : data.repo + "/releases/latest",
-            }));
-          })
-          .then((result) => {
-            const latest = result.tag ? String(result.tag).replace(/^v/i, "") : "";
-            if (!latest) throw new Error("没读到版本号");
-            if (data.version && cmpVer(latest, data.version) > 0) announceUpdate(latest, result.page);
-            else celebrateLatest();
-          })
-          .catch((error) => {
-            // 离线、被墙、API 限流都会落到这里。说清楚是"没查成"而不是"已是最新"——
-            // 把失败说成最新是最容易让人误判的一种谎。
-            updateDesc.textContent = "检查失败：" + (error && error.message ? error.message : "网络不可用") + "（可稍后再试）";
-            updateDesc.style.opacity = ".75";
-          })
-          .then(() => {
-            checkBtn.disabled = false;
-            checkBtn.style.opacity = "";
-            if (checkBtn.textContent === "检查中…") checkBtn.textContent = "检查更新";
-          });
+      updateDesc.textContent = "直接比较 GitHub main 提交，不依赖 Release。";
+      updateDesc.style.cssText = "font-size:12px;opacity:.75;margin-top:2px;overflow-wrap:anywhere;";
+      updateCopy.append(updateTitle,updateDesc);
+      const checkBtn=mkWeBtn("检查提交",false);
+      checkBtn.dataset.wbCheckUpdate="1";
+      checkBtn.style.cssText+="flex:none;padding:7px 12px;";
+      updateRow.append(updateCopy,checkBtn);
+      let pendingCommit=null,installedCommit=null;
+      const checkForUpdate=async()=>{
+        const activating=Boolean(installedCommit&&data.updatePort&&data.updateToken);
+        const updating=Boolean(!activating&&pendingCommit&&data.updatePort&&data.updateToken);
+        checkBtn.disabled=true;checkBtn.textContent=activating?"请求切换…":updating?"校验并安装中…":"检查中…";
+        try{
+          let result;
+          if(data.updatePort&&data.updateToken){
+            const url="http://127.0.0.1:"+data.updatePort+(activating?"/activate?commit="+installedCommit:updating?"/update?commit="+pendingCommit:"/check");
+            const res=await fetch(url,{method:updating||activating?"POST":"GET",headers:{"x-anonbuddy-update-token":data.updateToken}});
+            result=await res.json();
+          }else{
+            const slug=data.repo.replace(/^https:\/\/github\.com\//i,"");
+            const res=await fetch("https://api.github.com/repos/"+slug+"/git/ref/heads/main",{signal:AbortSignal.timeout(12000)});
+            if(!res.ok)throw new Error("GitHub HTTP "+res.status);
+            const info=await res.json();
+            result={ok:true,to:info.object?.sha};
+          }
+          if(!result.ok)throw new Error(result.error||"提交检查失败");
+          if(!/^[0-9a-f]{40}$/.test(result.to||""))throw new Error("远端提交哈希无效");
+          if(result.stage==="activating"){
+            pendingCommit=null;installedCommit=null;checkBtn.textContent="切换请求已提交";
+            updateDesc.textContent="正在启动新版本 "+result.to.slice(0,12)+"；以设置页新的提交哈希以及启动日志为准，尚未确认切换成功。日志："+result.log;
+          }else if(result.installed){
+            pendingCommit=null;installedCommit=result.to;
+            checkBtn.textContent="切换到新版本";
+            updateDesc.textContent="提交 "+result.to.slice(0,12)+" 已验证并安装到新目录："+result.path+"。点击切换将更换本插件守护、重新注入和绑定快捷方式，WorkBuddy 不会被强制结束；当前仍为旧版本。也可手动双击新目录一键换肤.bat。";
+          }else if(result.to===data.commit){
+            pendingCommit=null;checkBtn.textContent="检查提交";updateDesc.textContent="当前提交与远端一致："+result.to.slice(0,12);
+          }else{
+            pendingCommit=result.to;
+            updateDesc.textContent="远端提交 "+result.to.slice(0,12)+(data.updateToken?"；再次点击验证并安装指定提交。":"；请用新版启动器开启守护后安装。");
+            checkBtn.textContent=data.updateToken?"安装此提交":"检查提交";
+          }
+        }catch(error){
+          pendingCommit=null;installedCommit=null;checkBtn.textContent="检查提交";updateDesc.textContent="检查/安装失败："+(error.message||String(error))+"；旧安装与配置未覆盖。";
+        }finally{checkBtn.disabled=false;}
       };
 
       checkBtn.addEventListener("click", checkForUpdate);
