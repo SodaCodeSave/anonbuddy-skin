@@ -1049,3 +1049,54 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   --wb-glass: #f3f6f8 !important;
   --wb-accent: #7d8791 !important;
 }
+
+/* Compact Codex homepage only. Respect the native editor's intrinsic growth,
+   uploads and action row; never force a fixed editor height or shrink chat pages. */
+html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) {
+  --wb-codex-sidebar-surface: #f3f6f8;
+  --cb-vscode-titleBar-activeBackground: var(--wb-codex-sidebar-surface) !important;
+  --cb-vscode-titleBar-inactiveBackground: var(--wb-codex-sidebar-surface) !important;
+  --cb-vscode-titleBar-activeForeground: #40474d !important;
+  --cb-vscode-titleBar-inactiveForeground: #636c75 !important;
+  background-color: #f3f6f8 !important;
+}
+html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body,
+html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) :is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
+  background-color: #f3f6f8 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) :is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
+  color: #40474d !important;
+}
+html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot,
+html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
+  width: min(660px,calc(100% - 40px)) !important;
+  max-width: 660px !important;
+}
+html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) .cr-input-container {
+  height: auto !important;
+  min-height: 96px !important;
+  padding-top: 8px !important;
+  border-radius: 19px !important;
+}
+html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) .cr-input-toolbar {
+  height: auto !important;
+  min-height: 38px !important;
+  padding-block: 4px !important;
+}
+html[data-anonbuddy-skin="codex-minimal"] .wb-home-route [data-anonbuddy-permission-offset="1"] {
+  translate: var(--anonbuddy-permission-x,0px) var(--anonbuddy-permission-y,0px) !important;
+}
+@media(max-width:700px){
+  html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot,
+  html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
+    width: calc(100% - 24px) !important;
+  }
+}
+/* The general wallpaper transparency reset has two ID selectors in its
+   specificity; explicitly override it for the known titlebar direct children. */
+html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body > :not(#anonbuddy-skin-menu):not(#anonbuddy-skin-bg):not([class*="popover"]):not([class*="dropdown"]):not([class*="modal"]):not([class*="dialog"]):not([class*="context-menu"]):not([role="dialog"]):not([role="menu"]):not([role="tooltip"]):is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls),
+html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) #root > :not([class*="popover"]):not([class*="dropdown"]):not([class*="modal"]):not([class*="dialog"]):not([class*="context-menu"]):not([role="dialog"]):not([role="menu"]):not([role="tooltip"]):is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
+  background-color: #f3f6f8 !important;
+}

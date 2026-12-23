@@ -9,6 +9,37 @@
   // 必须改回去（切页、切场景、启动都会重渲染）。
   const DEFAULT_COPY = { brand:"ChihayaAnon AI", title:"探索未至之境" };
   const COPY_KEY = "anonbuddySkinCopy";
+  const LOGO_KEY="anonbuddySkinShowWorkBuddyLogo",LOGO_ATTR="data-anonbuddy-workbuddy-logo";
+  const readWorkBuddyLogoEnabled=()=>{try{return localStorage.getItem(LOGO_KEY)==="1";}catch{return false;}};
+  let workBuddyLogoEnabled=readWorkBuddyLogoEnabled(),logoSvgSerial=0;
+  const isLogoMainWindow=()=>!/[?&](?:windowKind|windowAppId)=/i.test(location.search)&&window.top===window;
+  const directBrandText=el=>[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue||"").join("").trim();
+  const setDirectBrandText=(el,text)=>{
+    const nodes=[...el.childNodes].filter(n=>n.nodeType===3);
+    if(nodes.length){
+      if(nodes[0].nodeValue!==text)nodes[0].nodeValue=text;
+      for(const node of nodes.slice(1))if(node.nodeValue!=="")node.nodeValue="";
+    }else if(text)el.insertBefore(document.createTextNode(text),el.querySelector(":scope > ["+LOGO_ATTR+"]"));
+  };
+  const buildWorkBuddyLogo=()=>{
+    const wrap=document.createElement("span");wrap.setAttribute(LOGO_ATTR,"1");wrap.setAttribute("role","img");wrap.setAttribute("aria-label","WorkBuddy");
+    wrap.style.cssText="display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;vertical-align:middle;line-height:1;white-space:nowrap;color:inherit;";
+    const addSvg=(source,width,height)=>{
+      if(typeof source!=="string"||!source)return;
+      const suffix="anonbuddy-wb-"+(++logoSvgSerial);
+      const unique=source.replace(/id="([^"]+)"/g,(_,id)=>`id="${id}-${suffix}"`).replace(/url\(#([^)]*)\)/g,(_,id)=>`url(#${id}-${suffix})`).replace(/href="#([^"]+)"/g,(_,id)=>`href="#${id}-${suffix}"`);
+      const svg=makePaletteIcon(width,unique);svg.setAttribute("height",String(height));svg.style.cssText=`display:block;flex:none;width:${width}px;height:${height}px;color:inherit;`;
+      wrap.appendChild(svg);
+    };
+    addSvg(data.nativeThemeSvg,23,23);addSvg(data.workBuddyTextSvg,54,23);
+    return wrap;
+  };
+  const setWorkBuddyLogoEnabled=value=>{
+    if(autoRestorePaused())return false;
+    const next=Boolean(value);try{localStorage.setItem(LOGO_KEY,next?"1":"0");}catch{return false;}
+    workBuddyLogoEnabled=next;applyCopy();settingsPane?.__syncPersonalization?.();return true;
+  };
+
   const cleanCopy = (value, fallback) => typeof value === "string" && value.trim() && !/[\u0000-\u001f\u007f]/.test(value) ? [...value.trim()].slice(0,80).join("") : fallback;
   const readCopy = () => {
     let saved = {};
@@ -124,18 +155,27 @@
     for (const node of savedBrand.keys()) if (!node.isConnected) savedBrand.delete(node);
     for (const node of savedTitle.keys()) if (!node.isConnected) savedTitle.delete(node);
     document.querySelectorAll(".logo-workbuddy-title").forEach((el) => {
-      const current = (el.textContent ?? "").trim();
+      const current = directBrandText(el);
       let record = savedBrand.get(el);
       if (BRAND_ORIGINALS.has(current) && current !== record?.last) {
-        record = { original:current, originalTitle:el.getAttribute("title"), last:current };
+        record = { original:current, originalTitle:record?record.originalTitle:el.getAttribute("title"), last:current };
         savedBrand.set(el, record);
       } else if (!record && current === DEFAULT_COPY.brand) {
         record = {original:"WorkBuddy AI",originalTitle:null,last:current}; savedBrand.set(el,record);
       }
-      if (!record || (current !== record.last && !BRAND_ORIGINALS.has(current))) return;
-      replaceText(el, BRAND_TEXT);
-      el.setAttribute("title", BRAND_TEXT);
-      record.last = BRAND_TEXT;
+      if (!record || (current !== record.last && !BRAND_ORIGINALS.has(current))) {el.querySelector(":scope > ["+LOGO_ATTR+"]")?.remove();return;}
+      const showLogo=workBuddyLogoEnabled&&isLogoMainWindow()&&!!el.closest('[data-view-id="sidebar"],.conversation-list-logo');
+      if(showLogo){
+        setDirectBrandText(el,"");
+        if(!el.querySelector(":scope > ["+LOGO_ATTR+"]"))el.appendChild(buildWorkBuddyLogo());
+        record.last="";
+      }else{
+        el.querySelector(":scope > ["+LOGO_ATTR+"]")?.remove();
+        setDirectBrandText(el,BRAND_TEXT);
+        record.last=BRAND_TEXT;
+      }
+      const tooltip=showLogo?"WorkBuddy":BRAND_TEXT;
+      if(el.getAttribute("title")!==tooltip)el.setAttribute("title",tooltip);
     });
     document.querySelectorAll(".wb-home-header__title").forEach((el) => {
       const current = (el.textContent ?? "").trim();
@@ -161,8 +201,11 @@
   };
   const restoreCustomCopy = () => {
     for (const [el, record] of savedBrand) {
-      if (!el.isConnected || (el.textContent ?? "").trim() !== record.last) continue;
-      replaceText(el, record.original);
+      if(!el.isConnected)continue;
+      const current=directBrandText(el);
+      el.querySelector(":scope > ["+LOGO_ATTR+"]")?.remove();
+      if(current!==record.last)continue;
+      setDirectBrandText(el,record.original);
       if (record.originalTitle === null) el.removeAttribute("title"); else el.setAttribute("title",record.originalTitle);
     }
     for (const [el, record] of savedTitle) {
@@ -183,7 +226,8 @@
   };
   const onCopyStorage = (event) => {
     if(event.key===WELCOME_KEY||event.key===null)welcomeSchedule=readWelcome();
-    if (event.key !== COPY_KEY && event.key!==WELCOME_KEY && event.key!=="anonbuddySkinRestorePaused" && event.key !== null) return;
+    if(event.key===LOGO_KEY||event.key===null)workBuddyLogoEnabled=readWorkBuddyLogoEnabled();
+    if (event.key !== COPY_KEY && event.key!==WELCOME_KEY && event.key!==LOGO_KEY && event.key!=="anonbuddySkinRestorePaused" && event.key !== null) return;
     const next = readCopy();
     BRAND_TEXT = next.brand; HERO_TITLE_TEXT = next.title;
     applyCopy(); settingsPane?.__syncPersonalization?.();
@@ -280,6 +324,7 @@
     disposeNavigationVisibility();
     disposeBuddyImage();
     disposeAutoTheme();
+    disposeComposerPermission();
     window.removeEventListener("storage",onCopyStorage);
     restoreCustomCopy();uprightCopyStyle.remove();
     // 设置面板里的注入物要一起收掉：它们是挂在 React 容器里的，

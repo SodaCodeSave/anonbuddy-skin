@@ -83,7 +83,7 @@ with sync_playwright() as p:
     check("actual new theme selected",m["theme"]=="codex-minimal",str(m))
     check("desktop sidebar 260px",abs(m["sidebar"]["width"]-260)<1)
     check("white welcome background",m["bg"]=="rgb(255, 255, 255)")
-    check("composer width 740px",abs(m["slot"]["width"]-740)<1)
+    check("composer width 660px",abs(m["slot"]["width"]-660)<1)
     check("composer center",abs(m["slot"]["x"]+m["slot"]["width"]/2-m["main"]["x"]-m["main"]["width"]/2)<1)
     check("composer bottom 14px",abs(804-m["slot"]["bottom"]-14)<2,str(m["slot"]))
     check("header centered with normal font",abs(m["header"]["x"]+m["header"]["width"]/2-m["main"]["x"]-m["main"]["width"]/2)<1 and m["titleFont"]=="normal")

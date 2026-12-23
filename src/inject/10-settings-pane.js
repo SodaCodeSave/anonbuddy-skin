@@ -400,6 +400,13 @@
       input.className="wb-p-compact-input";
       line.append(input);copyCard.append(line);copyFields[key]=input;
     }
+    const logoRow=document.createElement("label");logoRow.className="wb-p-setting-row";logoRow.setAttribute("data-wb-workbuddy-logo-row","1");
+    const logoLabel=document.createElement("span");logoLabel.textContent="显示 WorkBuddy 图文 Logo";
+    const logoCaption=document.createElement("span");logoCaption.className="wb-p-setting-caption";logoCaption.textContent="开启后在左上角使用官方图文标，关闭后恢复自定义名称。";logoLabel.append(logoCaption);
+    const logoToggle=document.createElement("input");logoToggle.type="checkbox";logoToggle.className="wb-p-switch";logoToggle.setAttribute("role","switch");logoToggle.setAttribute("data-wb-workbuddy-logo","1");
+    const logoStatus=document.createElement("span");logoStatus.className="wb-p-setting-caption";logoStatus.setAttribute("data-wb-workbuddy-logo-status","1");logoStatus.setAttribute("role","status");
+    logoToggle.onchange=()=>{if(!setWorkBuddyLogoEnabled(logoToggle.checked)){logoToggle.checked=workBuddyLogoEnabled;logoStatus.textContent=autoRestorePaused()?"暂停个性化时不可修改。":"本地保存失败。";}else logoStatus.textContent=logoToggle.checked?"图文 Logo 已开启。":"已恢复自定义名称。";};
+    logoRow.append(logoLabel,logoToggle);copyCard.append(logoRow,logoStatus);
     const copyActions=document.createElement("div");
     copyActions.className="wb-p-setting-actions";
     const copySave=mkWeBtn("保存文字",true),copyReset=mkWeBtn("恢复默认文字",false);
@@ -506,6 +513,8 @@
     const syncPersonalization=()=>{
       if(document.activeElement!==copyFields.brand)copyFields.brand.value=BRAND_TEXT;
       if(document.activeElement!==copyFields.title)copyFields.title.value=HERO_TITLE_TEXT;
+      logoToggle.checked=workBuddyLogoEnabled;logoToggle.setAttribute("aria-checked",String(workBuddyLogoEnabled));logoToggle.disabled=autoRestorePaused();
+      if(autoRestorePaused())logoStatus.textContent="暂停个性化期间恢复原生名称。";
       for(const [id,check] of navChecks)check.checked=hiddenNav.includes(id);
       syncWelcomeUi();
     };

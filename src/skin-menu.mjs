@@ -34,6 +34,7 @@ const SCRIPT_PARTS = [
   "09c-navigation.js", // 功能导航开关
   "09e-buddy-image.js", // 本地 Buddy 图片
   "09f-auto-theme.js", // 自动换肤
+  "09g-composer-layout.js", // 原生输入工具栏布局
   "10-settings-pane.js",     // 设置面板集成
   "11-settings-fallback.js", // 设置界面可读性兜底 + window.__anonbuddySkin
 ];
@@ -99,6 +100,7 @@ export function buildSkinMenuScript({ entries, activeId, styleId, menuId, cssTem
     themes: fixedThemePolicy ? themes.filter(t=>t.id==="codex-minimal") : themes,
     fixedThemePolicy: Boolean(fixedThemePolicy),
     nativeThemeSvg: readFileSync(new URL("../vendor/lobehub/workbuddy.svg",import.meta.url),"utf8"),
+    workBuddyTextSvg: readFileSync(new URL("../vendor/lobehub/workbuddy-text.svg",import.meta.url),"utf8"),
     codexThemeSvg: readFileSync(new URL("../vendor/lobehub/codex.svg",import.meta.url),"utf8"),
     cssTemplate,
     // 离线 Lucide 矢量图标

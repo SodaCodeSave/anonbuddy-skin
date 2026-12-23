@@ -18,7 +18,7 @@ export function collectHomeLayout(){
     titleWrap:'.wb-home-header__title-wrap', title:'.wb-home-header__title',
     inputSlot:'.wb-home-input-slot,.wb-home-composer__input-slot', composer:'.cr-input-container',
     composerShell:'.wb-home-composer', footer:'.wb-home-route__footer',
-    toolbar:'.cr-input-toolbar__right', menu:'.workbuddy-menubar-container'
+    toolbar:'.cr-input-toolbar', toolbarLeft:'.cr-input-toolbar__left', toolbarRight:'.cr-input-toolbar__right', permission:'[data-anonbuddy-permission-offset],button[class*=permission i],button[class*=approval i],[role=button][class*=permission i],[role=combobox][class*=permission i]', menu:'.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container'
   };
   const visible=e=>!!(e&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&getComputedStyle(e).display!=="none"&&getComputedStyle(e).visibility!=="hidden");
   const homes=[...document.querySelectorAll(selectors.route)].filter(visible);
@@ -61,7 +61,9 @@ export function collectHomeLayout(){
     }
     if(queue.length)truncated=true;
   };
-  walk(home,8,200);walk(side,4,70);
+  for(const el of home.querySelectorAll(".cr-input-toolbar"))walk(el,6,70);
+  for(const el of document.querySelectorAll(selectors.menu))walk(el,3,30);
+  walk(home,8,170);walk(side,4,50);
   const properties=("display position box-sizing width height min-width min-height max-width max-height "+
     "top right bottom left margin-top margin-right margin-bottom margin-left padding-top padding-right padding-bottom padding-left "+
     "flex-direction flex-wrap flex-basis flex-grow flex-shrink align-items align-self justify-content justify-self gap row-gap column-gap "+
@@ -73,7 +75,7 @@ export function collectHomeLayout(){
   const validValue=v=>typeof v==="string"&&v.length<=140&&/^[a-z0-9\s.,%()+-]*$/i.test(v)&&!/(url|var|attr|image|path|env)\s*\(/i.test(v);
   const styles=s=>Object.fromEntries(properties.map(k=>[k,s.getPropertyValue(k)]).filter(([,v])=>v&&validValue(v)));
   // Static framework-like class tokens only, no raw ID/data-/ARIA attributes.
-  const classes=e=>Array.from(e.classList).filter(v=>/^(?:wb-|cr-|workbuddy-|main-content|conversation-|settings-|logo-workbuddy|anonbuddy-|sidebar|layout|app-|split-|flex|grid|relative|absolute|fixed|sticky|overflow-|min-|max-|w-|h-|items-|justify-|gap-|p-|m-|box-|text-|bg-|rounded|active$|hidden$|selected$)[a-z0-9_-]{0,65}$/i.test(v)).slice(0,24);
+  const classes=e=>Array.from(e.classList).filter(v=>/^(?:wb-|cr-|workbuddy-|codebuddy-|titlebar|menubar|permission-|approval-|main-content|conversation-|settings-|logo-workbuddy|anonbuddy-|sidebar|layout|app-|split-|flex|grid|relative|absolute|fixed|sticky|overflow-|min-|max-|w-|h-|items-|justify-|gap-|p-|m-|box-|text-|bg-|rounded|active$|hidden$|selected$)[a-z0-9_-]{0,65}$/i.test(v)).slice(0,24);
   const allowedTags=/^(HTML|BODY|MAIN|ASIDE|HEADER|FOOTER|SECTION|ARTICLE|NAV|DIV|SPAN|P|H[1-6]|UL|OL|LI|BUTTON|A|INPUT|TEXTAREA|FORM|LABEL|IMG|SVG|CANVAS|VIDEO|I|B|STRONG)$/i;
   const reportNodes=nodes.map(({e,id,parent})=>{
     const s=getComputedStyle(e);
@@ -86,7 +88,12 @@ export function collectHomeLayout(){
       backgroundImage:s.backgroundImage!=="none",backdropFilter:s.backdropFilter!=="none",
       before:pseudo(before),after:pseudo(after)};
   });
-  return {viewport:{width:innerWidth,height:innerHeight,dpr:round(devicePixelRatio)},theme:document.documentElement.getAttribute("data-anonbuddy-skin")==="codex-minimal"?"codex-minimal":document.documentElement.hasAttribute("data-anonbuddy-skin")?"other":"native",anchors,nodes:reportNodes,truncated};
+  let permissionPlacement=null;
+  try{
+    const status=window.__anonbuddySkin?.settings?.composerPermissionStatus?.();
+    if(["inactive","toolbar-unavailable","ambiguous","native-control-unavailable","no-safe-space","already-adjacent","native-transform","occluded","moved"].includes(status))permissionPlacement=status;
+  }catch{}
+  return {permissionPlacement,viewport:{width:innerWidth,height:innerHeight,dpr:round(devicePixelRatio)},theme:document.documentElement.getAttribute("data-anonbuddy-skin")==="codex-minimal"?"codex-minimal":document.documentElement.hasAttribute("data-anonbuddy-skin")?"other":"native",anchors,nodes:reportNodes,truncated};
 }
 
 export const LAYOUT_EXPRESSION="("+collectHomeLayout.toString()+")()";
