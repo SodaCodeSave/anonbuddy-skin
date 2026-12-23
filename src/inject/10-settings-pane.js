@@ -12,6 +12,9 @@
 
   const pluginEntryId = data.menuId + "-settings-entry";
   const pluginPaneId = data.menuId + "-settings-pane";
+  const customEntryId = data.menuId + "-custom-entry";
+  let customEntry = null;
+  let pluginSection = "skin";
   let settingsPane = null;      // 右侧我们的面板
   let pluginEntry = null;       // 左侧导航条目
   let pluginEntryActive = false;
@@ -36,12 +39,13 @@
   };
 
   const paneSurface = () => {
-    const root = resolveSettingsRoot();
-    const content = root?.querySelector(".settings-modal__content") ?? root;
-    const bg = content ? getComputedStyle(content).backgroundColor : "";
-    const m = /rgba?\(([0-9]+), ([0-9]+), ([0-9]+)/.exec(bg || "");
-    if (m) return "#" + [1, 2, 3].map((i) => Number(m[i]).toString(16).padStart(2, "0")).join("");
-    return "#f7f7f7";
+    const modal=resolveSettingsRoot(), content=modal?.querySelector(".settings-modal__content");
+    for(const el of [content,modal,document.body]){
+      if(!el)continue;
+      const m=/rgba?\(([0-9]+),\s*([0-9]+),\s*([0-9]+)(?:,\s*([0-9.]+))?/.exec(getComputedStyle(el).backgroundColor);
+      if(m&&(m[4]===undefined||Number(m[4])>=.9))return "#"+[1,2,3].map(i=>Number(m[i]).toString(16).padStart(2,"0")).join("");
+    }
+    return document.body.getAttribute("data-vscode-theme-kind")==="dark" || getComputedStyle(document.documentElement).colorScheme.startsWith("dark")?"#242424":"#f5f5f5";
   };
 
   const currentThemeId = () => document.documentElement.dataset.anonbuddySkin ?? null;
@@ -82,13 +86,41 @@
   // ⚠️ 整段在模板字符串之外（是数组 join），所以这里可以用双引号里的 CSS 原样书写。
   const PANE_STYLE_ID = data.menuId + "-pane-style";
   const ensurePaneStyle = () => {
-    if (document.getElementById(PANE_STYLE_ID)) return;
+    const existing=document.getElementById(PANE_STYLE_ID);
+    if(existing?.dataset.wbLayout==="native-compact-v1")return;
+    existing?.remove();
     const styleEl = document.createElement("style");
     styleEl.id = PANE_STYLE_ID;
+    styleEl.dataset.wbLayout="native-compact-v1";
     styleEl.textContent = [
+      "#"+pluginPaneId+"{box-sizing:border-box;font-size:13px;line-height:1.45;}",
+      "#"+pluginPaneId+" *{box-sizing:border-box;}",
+      ".wb-p-section-label{margin:0 0 7px;font-weight:500;font-size:12px;color:var(--wb-pane-muted);}",
+      ".wb-p-setting-card{border-radius:12px!important;border:0!important;background:var(--wb-pane-card)!important;box-shadow:none!important;overflow:hidden;}",
+      ".wb-p-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;min-height:43px;font-size:13px;font-weight:500;}",
+      ".wb-p-setting-row+.wb-p-setting-row{border-top:1px solid var(--wb-pane-border);}",
+      ".wb-p-setting-caption{display:block;font-size:12px;color:var(--wb-pane-muted);font-weight:400;margin-top:2px;}",
+      ".wb-p-compact-input{min-width:0;width:min(245px,48%);border:1px solid var(--wb-pane-border);background:var(--wb-pane-input);color:inherit;border-radius:6px;padding:6px 8px;font:400 12px/1.4 system-ui;}",
+      ".wb-p-switch{appearance:none;-webkit-appearance:none;width:34px;height:20px;min-width:34px;position:relative;border:0!important;border-radius:999px;background:var(--wb-pane-switch-off);cursor:pointer;margin:0;box-shadow:none;}",
+      ".wb-p-switch:checked{background:var(--wb-pane-native-accent);}",
+      ".wb-p-switch::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:white;transition:transform .16s;}",
+      ".wb-p-switch:checked::after{transform:translateX(14px);}",
+      ".wb-p-switch:focus-visible,.wb-p-wallpaper-pick:focus-visible{outline:2px solid var(--wb-pane-native-accent);outline-offset:-2px;}",
+      ".wb-p-wallpaper-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,100px),1fr));gap:7px;padding:9px 12px;}",
+      ".wb-p-wallpaper-cell{position:relative;min-width:0;border:1px solid transparent;border-radius:9px;overflow:hidden;isolation:isolate;}",
+      ".wb-p-wallpaper-pick{display:block;width:100%;aspect-ratio:4/3;position:relative;padding:0;border:0;background:linear-gradient(135deg,#768c97,#46515f);color:white;text-align:left;cursor:pointer;overflow:hidden;}",
+      ".wb-p-wallpaper-pick>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;}",
+      ".wb-p-wallpaper-overlay{position:absolute;inset:auto 0 0;padding:20px 6px 6px;background:linear-gradient(transparent,rgba(0,0,0,.85));pointer-events:none;}",
+      ".wb-p-wallpaper-title{font:500 11px/1.35 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;}",
+      ".wb-p-wallpaper-meta{font:400 10px/1.3 system-ui;opacity:.88;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+      ".wb-p-wallpaper-status{position:absolute;top:5px;left:5px;background:rgba(0,0,0,.62);padding:2px 5px;border-radius:5px;color:white;font:600 10px/1.2 system-ui;pointer-events:none;}",
+      ".wb-p-wallpaper-cell[data-selected='1']{outline:2px solid var(--wb-pane-native-accent);outline-offset:-2px;}",
+      ".wb-p-wallpaper-cell[data-selected='1'] .wb-p-wallpaper-status{background:var(--wb-pane-native-accent);}",
+      ".wb-p-wallpaper-pin{position:absolute!important;top:4px;right:4px;background:rgba(0,0,0,.65)!important;color:white!important;border:0!important;font-size:10px!important;padding:4px 6px!important;border-radius:5px!important;}",
+      ".wb-p-setting-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;}",
       ".wb-p-slider{-webkit-appearance:none;appearance:none;width:100%;height:18px;margin:0;background:transparent;cursor:pointer;user-select:none;}",
       ".wb-p-slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--wb-pane-track,rgba(0,0,0,.12));}",
-      ".wb-p-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--wb-pane-card,#fff);border:2px solid var(--wb-pane-accent,#24c9d7);box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .12s cubic-bezier(.16,1,.3,1);}",
+      ".wb-p-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--wb-pane-card,#fff);border:2px solid var(--wb-pane-accent,#24c9d7);box-shadow:none;transition:transform .12s cubic-bezier(.16,1,.3,1);}",
       ".wb-p-slider:hover::-webkit-slider-thumb{transform:scale(1.12);}",
       ".wb-p-slider:active::-webkit-slider-thumb{transform:scale(1.2);}",
       ".wb-p-slider:focus-visible{outline:2px solid var(--wb-pane-accent,#24c9d7);outline-offset:2px;border-radius:4px;}",
@@ -104,16 +136,17 @@
     const pane = document.createElement("div");
     pane.id = pluginPaneId;
     pane.dataset.wbPluginPane = "1";
-    pane.style.cssText = "display:none;flex-direction:column;height:100%;overflow:hidden;font:400 14px/1.5 system-ui;color:var(--wb-pane-text,#1a1a1a);";
+    pane.style.cssText = "display:none;flex-direction:column;height:100%;overflow:hidden;font:400 13px/1.45 system-ui;color:var(--wb-pane-text,#1a1a1a);";
 
     // 头部：和原生 settings-modal__header 对齐
     const header = document.createElement("div");
     header.textContent = data.pluginName;
-    header.style.cssText = "flex:none;padding:16px 0 12px;font:600 16px/1.4 system-ui;";
+    header.style.cssText = "flex:none;padding:12px 18px 10px;font:600 16px/1.4 system-ui;";
+    header.dataset.wbSettingsHeader="1";
     pane.appendChild(header);
 
     const body = document.createElement("div");
-    body.style.cssText = "flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 24px;";
+    body.style.cssText = "flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 18px 18px;";
 
     // ---- 分组 1：皮肤列表 ----
     // 行的主题 id 存在 data-wb-theme-id 上，null（原生界面）编码成 "native"：
@@ -132,7 +165,7 @@
     //    深色下 --wb-pane-card 是 rgba(255,255,255,.06) 半透明，
     //    容器底色会透上来，hairline 分隔线那套会直接失效。
     const listCard = document.createElement("div");
-    listCard.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;border-radius:12px;border:1px solid var(--wb-pane-border,rgba(0,0,0,.08));background:var(--wb-pane-card,#fff);";
+    listCard.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px;padding:6px;border-radius:12px;border:1px solid var(--wb-pane-border,rgba(0,0,0,.08));background:var(--wb-pane-card,#fff);";
     listGroup.append(listLabel, listCard);
 
     // 原生界面行 + 全部内置主题 + 全部自定义主题
@@ -244,14 +277,14 @@
     switchEl.type = "button";
     switchEl.setAttribute("role", "switch");
     switchEl.dataset.wbIconToggle = "1";
-    switchEl.style.cssText = "flex:none;position:relative;width:38px;height:22px;border-radius:11px;border:none;padding:0;cursor:pointer;transition:background .18s;";
+    switchEl.style.cssText = "flex:none;position:relative;width:34px;height:20px;border-radius:10px;border:none;padding:0;cursor:pointer;transition:background .18s;";
     const knob = document.createElement("span");
-    knob.style.cssText = "position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .18s;";
+    knob.style.cssText = "position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:none;transition:transform .18s;";
     switchEl.appendChild(knob);
     const syncSwitch = () => {
       switchEl.setAttribute("aria-checked", iconHidden ? "false" : "true");
-      switchEl.style.background = iconHidden ? "rgba(0,0,0,.18)" : "var(--wb-pane-accent,#24c9d7)";
-      knob.style.transform = iconHidden ? "translateX(0)" : "translateX(16px)";
+      switchEl.style.background = iconHidden ? "var(--wb-pane-switch-off)" : "var(--wb-pane-native-accent)";
+      knob.style.transform = iconHidden ? "translateX(0)" : "translateX(14px)";
       toggleDesc.textContent = iconHidden
         ? "\u5f53\u524d\u5df2\u9690\u85cf\uff0c\u4ecd\u53ef\u4ece\u672c\u9875\u5207\u6362\u76ae\u80a4\u3002"
         : "\u5173\u95ed\u540e\u9690\u85cf\u9875\u9762\u4e0a\u7684\u60ac\u6d6e\u6309\u94ae\uff0c\u4ecd\u53ef\u4ece\u672c\u9875\u5207\u6362\u76ae\u80a4\u3002";
@@ -263,6 +296,8 @@
       syncSwitch();
     });
     toggleRow.append(toggleCopy, switchEl);
+    toggleCard.className="wb-p-setting-card";
+    toggleRow.className="wb-p-setting-row";
     toggleCard.appendChild(toggleRow);
     toggleGroup.append(toggleLabel, toggleCard);
     // 开关状态可能被别处改（例如测试重置），每次打开面板都重读一次
@@ -270,51 +305,52 @@
 
     // ---- 文字与具名入口精简 ----
     const personalGroup = document.createElement("section");
-    personalGroup.style.cssText = "margin:18px 0;";
+    personalGroup.style.cssText = "margin:0 0 14px;";
     const mkSectionTitle = label => {
       const el=document.createElement("p");
-      el.textContent=label;el.style.cssText="margin:8px 0;font:500 13px/1.4 system-ui;opacity:.7;";
+      el.textContent=label;el.className="wb-p-section-label";el.style.marginTop="12px";
       return el;
     };
     const copyCard=document.createElement("div");
-    copyCard.style.cssText="border-radius:12px;padding:12px 14px;background:var(--wb-pane-card,#fff);border:1px solid var(--wb-pane-border,#ddd);";
+    copyCard.className="wb-p-setting-card";
     const copyFields={};
     for(const [key,label] of [["brand","左上角应用名称"],["title","主页欢迎标题"]]){
       const line=document.createElement("label");
-      line.style.cssText="display:flex;flex-direction:column;gap:4px;margin-bottom:10px;";
-      line.append(document.createTextNode(label));
+      line.className="wb-p-setting-row";
+      const labelWrap=document.createElement("span");labelWrap.textContent=label;
+      const note=document.createElement("span");note.className="wb-p-setting-caption";note.textContent=key==="brand"?"显示在侧边栏顶部":"显示在新建任务的首页";labelWrap.append(note);line.append(labelWrap);
       const input=document.createElement("input");
       input.type="text";input.maxLength=160;input.dataset.wbCopy=key;
-      input.style.cssText="padding:8px;border:1px solid var(--wb-pane-border,#aaa);border-radius:8px;background:var(--wb-pane-card,#fff);color:inherit;";
+      input.className="wb-p-compact-input";
       line.append(input);copyCard.append(line);copyFields[key]=input;
     }
     const copyActions=document.createElement("div");
-    copyActions.style.cssText="display:flex;gap:8px;";
+    copyActions.className="wb-p-setting-actions";
     const copySave=mkWeBtn("保存文字",true),copyReset=mkWeBtn("恢复默认文字",false);
     copySave.dataset.wbCopySave="1";copyReset.dataset.wbCopyReset="1";
-    const copyStatus=document.createElement("p");copyStatus.setAttribute("role","status");
+    const copyStatus=document.createElement("span");copyStatus.className="wb-p-setting-caption";copyStatus.setAttribute("role","status");
     copySave.onclick=()=>{
       if(!copyFields.brand.value.trim()||!copyFields.title.value.trim()){copyStatus.textContent="名称与标题不能为空。";return;}
       copyStatus.textContent=updateCopy({brand:copyFields.brand.value,title:copyFields.title.value})?"已保存。":"本地存储写入失败。";
       syncPersonalization();
     };
     copyReset.onclick=()=>{copyStatus.textContent=updateCopy(DEFAULT_COPY)?"已恢复默认文字。":"本地存储写入失败。";syncPersonalization();};
-    copyActions.append(copySave,copyReset);copyCard.append(copyActions,copyStatus);
+    copyActions.append(copySave,copyReset,copyStatus);copyCard.append(copyActions);
     const navCard=document.createElement("div");
-    navCard.style.cssText="border-radius:12px;padding:12px 14px;background:var(--wb-pane-card,#fff);border:1px solid var(--wb-pane-border,#ddd);";
-    const navHint=document.createElement("p");navHint.textContent="独立控制各入口是否显示；未识别的版本不强制隐藏，设置及会话不受影响。";navHint.style.cssText="font-size:12px;opacity:.75;";
+    navCard.className="wb-p-setting-card";
+    const navHint=document.createElement("p");navHint.textContent="独立控制各入口是否显示；未识别的版本不强制隐藏，设置及会话不受影响。";navHint.style.cssText="font-size:12px;color:var(--wb-pane-muted);margin:0;padding:9px 12px;";
     navCard.append(navHint);
     const navChecks=new Map();
     for(const spec of NAV_SPECS){
       const line=document.createElement("label");
-      line.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;";
+      line.className="wb-p-setting-row";
       const name=document.createElement("span");name.textContent="隐藏"+spec.label;
-      const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.dataset.wbNavHidden=spec.id;
+      const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.className="wb-p-switch";checkbox.setAttribute("role","switch");checkbox.dataset.wbNavHidden=spec.id;
       checkbox.onchange=()=>{saveNavigationVisibility(checkbox.checked?[...hiddenNav,spec.id]:hiddenNav.filter(id=>id!==spec.id));syncPersonalization();};
       line.append(name,checkbox);navCard.append(line);navChecks.set(spec.id,checkbox);
     }
     const navReset=mkWeBtn("显示全部入口",false);navReset.dataset.wbNavReset="1";
-    navReset.onclick=()=>{saveNavigationVisibility([]);syncPersonalization();};navCard.append(navReset);
+    navReset.onclick=()=>{saveNavigationVisibility([]);syncPersonalization();};const navActions=document.createElement("div");navActions.className="wb-p-setting-actions";navActions.append(navReset);navCard.append(navActions);
     const syncPersonalization=()=>{
       if(document.activeElement!==copyFields.brand)copyFields.brand.value=BRAND_TEXT;
       if(document.activeElement!==copyFields.title)copyFields.title.value=HERO_TITLE_TEXT;
@@ -378,7 +414,8 @@
       renderHidden();
     };
     hiddenRow.append(hiddenInput, addHidden);
-    hiddenGroup.append(hiddenTitle, hiddenHelp, hiddenRow, hiddenStatus, hiddenList, clearHidden);
+    const hiddenCard=document.createElement("div");hiddenCard.className="wb-p-setting-card";hiddenCard.style.padding="10px 12px";
+    hiddenCard.append(hiddenHelp,hiddenRow,hiddenStatus,hiddenList,clearHidden);hiddenGroup.append(hiddenTitle,hiddenCard);
     pane.__syncHidden = renderHidden;
     renderHidden();
 
@@ -516,15 +553,15 @@
     weLabel.textContent = "Wallpaper Engine 壁纸";
     weLabel.style.cssText = "margin:0 0 8px;font:500 13px/1.4 system-ui;opacity:.6;";
     const weCard = document.createElement("div");
+    weCard.className="wb-p-setting-card";
     weCard.style.cssText = "border-radius:12px;border:1px solid var(--wb-pane-border,rgba(0,0,0,.08));background:var(--wb-pane-card,#fff);overflow:hidden;";
 
     // 「仅本机」标注：WE 主题引用的是本机绝对路径，换台机器就是死链；
     // 创意工坊内容版权归作者，不可再分发。
     const weNote = document.createElement("div");
-    weNote.textContent = "\u26a0\ufe0f 仅本机可用、不可分享";
+    weNote.textContent = "本机壁纸 · 文案与预览可见，文件不会上传";
     weNote.title = "这些壁纸引用你电脑上的本地文件路径，换机器即失效；创意工坊内容版权归作者，请不要打包分发";
-    weNote.style.cssText = "padding:9px 12px;font:500 11px/1.5 system-ui;color:#c2761a;" +
-      "background:color-mix(in srgb, #f0a63a 14%, transparent);border-bottom:1px solid var(--wb-pane-border,rgba(0,0,0,.06));";
+    weNote.style.cssText = "padding:8px 12px;font:400 12px/1.5 system-ui;color:var(--wb-pane-muted);border-bottom:1px solid var(--wb-pane-border);";
 
 
     // ---------- 声音 / 音量（对齐 dsh 的 skin-wallpaper.sound / volume）----------
@@ -537,11 +574,11 @@
     soundToggle.type = "button";
     soundToggle.dataset.wbWeSound = "1";
     soundToggle.setAttribute("role", "switch");
-    soundToggle.style.cssText = "flex:none;width:40px;height:22px;border-radius:11px;border:none;" +
+    soundToggle.style.cssText = "flex:none;width:34px;height:20px;border-radius:10px;border:none;" +
       "cursor:pointer;padding:0;position:relative;transition:background .15s;";
     const soundKnob = document.createElement("span");
-    soundKnob.style.cssText = "position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;" +
-      "background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s;";
+    soundKnob.style.cssText = "position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;" +
+      "background:#fff;box-shadow:none;transition:transform .15s;";
     soundToggle.appendChild(soundKnob);
     soundToggle.addEventListener("click", () => setWeSound(!weSound));
     // 面板里的暂停键：只在用视频壁纸时才有意义，文案与显隐由 syncWeButtons 同步
@@ -554,6 +591,7 @@
     const volumeRow = mkWeHeadRow("壁纸音量");
     const volumeInput = document.createElement("input");
     volumeInput.type = "range";
+    volumeInput.className="wb-p-slider";
     volumeInput.min = "0";
     volumeInput.max = "100";
     volumeInput.step = "1";
@@ -646,7 +684,7 @@
 
     // ---------- 卡片网格 ----------
     const weGrid = document.createElement("div");
-    weGrid.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px;";
+    weGrid.className="wb-p-wallpaper-grid";
     const weEmpty = document.createElement("div");
     weEmpty.dataset.wbWeEmpty = "1";
     weEmpty.style.cssText = "grid-column:1/-1;padding:22px 14px;text-align:center;font:400 12px/1.6 system-ui;opacity:.6;";
@@ -687,15 +725,12 @@
     syncWeList = () => {
       for (const cell of weGrid.querySelectorAll("[data-wb-we-item]")) {
         const on = cell.dataset.wbWeItem === weActiveId;
-        cell.style.borderColor = on ? "var(--wb-pane-accent,rgba(36,201,215,.6))" : "var(--wb-pane-border,rgba(0,0,0,.06))";
-        cell.style.background = on ? "var(--wb-pane-active,rgba(36,201,215,.12))" : "transparent";
-        const applyBtn = cell.querySelector("[data-wb-we-apply]");
-        if (applyBtn) {
-          applyBtn.textContent = on ? "当前激活" : "应用";
-          applyBtn.disabled = on;
-          applyBtn.style.opacity = on ? ".6" : "1";
-          applyBtn.style.cursor = on ? "default" : "pointer";
-        }
+        cell.dataset.selected=on?"1":"0";
+        const pick=cell.querySelector("[data-wb-we-pick]");
+        if(pick)pick.setAttribute("aria-pressed",String(on));
+        const status=cell.querySelector(".wb-p-wallpaper-status");
+        if(status){status.textContent=on?"当前":"";status.hidden=!on;}
+
       }
     };
 
@@ -709,51 +744,26 @@
 
       for (const item of slice) {
         const cell = document.createElement("div");
-        cell.dataset.wbWeItem = item.id;
-        cell.style.cssText = "display:flex;flex-direction:column;border-radius:10px;overflow:hidden;" +
-          "border:1px solid var(--wb-pane-border,rgba(0,0,0,.06));background:transparent;";
-
-        const thumbWrap = document.createElement("div");
-        thumbWrap.style.cssText = "position:relative;aspect-ratio:16/9;background:rgba(0,0,0,.08);overflow:hidden;";
-        if (item.previewUrl) {
-          const thumb = document.createElement("img");
-          thumb.src = item.previewUrl;
-          thumb.loading = "lazy";
-          thumb.alt = "";
-          thumb.style.cssText = "display:block;width:100%;height:100%;object-fit:cover;";
-          thumbWrap.appendChild(thumb);
+        cell.dataset.wbWeItem=item.id;cell.className="wb-p-wallpaper-cell";
+        const pick=document.createElement("button");
+        pick.type="button";pick.className="wb-p-wallpaper-pick";pick.dataset.wbWePick="1";
+        pick.setAttribute("aria-label","应用壁纸："+item.title);pick.title=item.title+(item.sizeMB?" · "+item.sizeMB+" MB":"");
+        // Reuse the existing preview URL. Never load the raw video or scene as an image.
+        if(item.previewUrl){
+          const thumb=document.createElement("img");thumb.src=item.previewUrl;thumb.alt="";thumb.loading="lazy";
+          thumb.addEventListener("error",()=>thumb.remove(),{once:true});pick.append(thumb);
         }
-        const typeTag = document.createElement("span");
-        typeTag.textContent = typeLabel(item);
-        typeTag.style.cssText = "position:absolute;top:6px;left:6px;border-radius:6px;padding:2px 6px;" +
-          "background:rgba(0,0,0,.55);color:#fff;font:500 10px/1.4 system-ui;";
-        thumbWrap.appendChild(typeTag);
-        const rating = ratingOf(item.rating);
-        const rateTag = document.createElement("span");
-        rateTag.textContent = ratingLabel(rating);
-        rateTag.style.cssText = "position:absolute;top:6px;right:6px;border-radius:6px;padding:2px 6px;" +
-          "color:#fff;font:600 10px/1.4 system-ui;background:" + ratingColor(rating) + ";";
-        thumbWrap.appendChild(rateTag);
-        cell.appendChild(thumbWrap);
-
-        const cardBody = document.createElement("div");
-        cardBody.style.cssText = "padding:7px 8px 8px;display:flex;flex-direction:column;gap:7px;flex:1;";
-        const nameEl = document.createElement("div");
-        nameEl.textContent = item.title;
-        nameEl.title = item.title + (item.sizeMB ? "（" + item.sizeMB + " MB）" : "");
-        nameEl.style.cssText = "font:400 11px/1.35 system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-
-        const btnRow = document.createElement("div");
-        btnRow.style.cssText = "display:flex;gap:6px;margin-top:auto;";
-        const applyBtn = mkWeBtn("应用", true);
-        applyBtn.dataset.wbWeApply = "1";
-        applyBtn.style.cssText += "flex:1;padding:6px 8px;";
-        applyBtn.addEventListener("click", () => { applyWeTheme(item); });
-        btnRow.appendChild(applyBtn);
+        const overlay=document.createElement("span");overlay.className="wb-p-wallpaper-overlay";
+        const nameEl=document.createElement("span");nameEl.className="wb-p-wallpaper-title";nameEl.textContent=item.title;
+        const meta=document.createElement("span");meta.className="wb-p-wallpaper-meta";meta.textContent=typeLabel(item)+" · "+ratingLabel(ratingOf(item.rating));
+        const status=document.createElement("span");status.className="wb-p-wallpaper-status";status.hidden=true;
+        overlay.append(nameEl,meta);pick.append(overlay,status);cell.append(pick);
+        pick.addEventListener("click",()=>{if(weActiveId!==item.id)applyWeTheme(item);});
 
         if (item.manual || item.pinned) {
           const sideBtn = mkWeBtn(item.pinned ? "移除" : "导入", false);
-          sideBtn.style.cssText += "flex:none;padding:6px 8px;";
+          sideBtn.className="wb-p-wallpaper-pin";
+          sideBtn.setAttribute("aria-label",(item.pinned?"移除收藏：":"导入壁纸：")+item.title);
           sideBtn.addEventListener("click", () => {
             if (item.pinned) {
               wePins = wePins.filter((x) => x.id !== item.id);
@@ -778,11 +788,9 @@
             renderWeGrid();
             syncWeUi();
           });
-          btnRow.appendChild(sideBtn);
+          cell.appendChild(sideBtn);
         }
 
-        cardBody.append(nameEl, btnRow);
-        cell.appendChild(cardBody);
         weGrid.appendChild(cell);
       }
 
@@ -796,8 +804,8 @@
     };
 
     syncWeUi = () => {
-      soundToggle.style.background = weSound ? "var(--wb-pane-accent,#24c9d7)" : "rgba(120,120,120,.35)";
-      soundKnob.style.transform = weSound ? "translateX(18px)" : "translateX(0)";
+      soundToggle.style.background = weSound ? "var(--wb-pane-native-accent)" : "var(--wb-pane-switch-off)";
+      soundKnob.style.transform = weSound ? "translateX(14px)" : "translateX(0)";
       soundToggle.setAttribute("aria-checked", weSound ? "true" : "false");
       if (volumeInput.value !== String(weVolume)) volumeInput.value = String(weVolume);
       // 静音时标明状态：声音开关是独立的一行，只拖音量滑块不会解除静音
@@ -1006,8 +1014,20 @@
       aboutGroup.append(aboutLabel, aboutCard);
     }
 
-    body.append(listGroup, addGroup, weGroup, personalGroup, toggleGroup, hiddenGroup, tuneGroup);
-    if (aboutGroup) body.append(aboutGroup);
+    const skinPage=document.createElement("section"), customPage=document.createElement("section");
+    skinPage.dataset.wbSettingsPage="skin";customPage.dataset.wbSettingsPage="custom";
+    skinPage.append(listGroup,addGroup,weGroup,tuneGroup);
+    if(aboutGroup)skinPage.append(aboutGroup);
+    customPage.append(personalGroup,toggleGroup,hiddenGroup);
+    for(const page of [skinPage,customPage])for(const group of page.children)group.style.marginBottom="14px";
+    body.append(skinPage,customPage);
+    pane.__setSection=(section)=>{
+      const custom=section==="custom";
+      header.textContent=custom?"自定义页面":"皮肤";
+      skinPage.hidden=custom;customPage.hidden=!custom;
+      body.scrollTop=0;pane.dataset.wbSection=custom?"custom":"skin";
+    };
+    pane.__setSection("skin");
     pane.append(body);
     pane.__renderList = renderList;
     pane.__syncSelection = syncPaneSelection;
@@ -1037,7 +1057,11 @@
     };
     setVar("--wb-pane-accent", accent);
     setVar("--wb-pane-text", dark ? "#f0f2f6" : "#1a1a1a");
-    setVar("--wb-pane-card", dark ? "rgba(255,255,255,.06)" : "#ffffff");
+    setVar("--wb-pane-card", dark ? "#303030" : "#ffffff");
+    setVar("--wb-pane-muted",dark?"#b0b0b0":"#757575");
+    setVar("--wb-pane-input",dark?"#3b3b3b":"#f8f8f8");
+    setVar("--wb-pane-switch-off",dark?"#606060":"#c2c2c2");
+    setVar("--wb-pane-native-accent","#159895");
     setVar("--wb-pane-border", dark ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.08)");
     setVar("--wb-pane-active", dark ? "rgba(255,255,255,.10)" : "rgba(36,201,215,.12)");
     // 悬停底色：深色面板上不能再用 rgba(0,0,0,...) 那套（黑压黑等于没有反馈）
@@ -1046,6 +1070,7 @@
     // 必须换成白色系才看得见。
     setVar("--wb-pane-track", dark ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.12)");
     setVar("--wb-pane-surface", surface);
+    settingsPane.style.backgroundColor=surface;
     // 卡片底色由变量给，这里兜一个显式值，避免变量在极端情况下没生效就变透明
     const wantColor = dark ? "#f0f2f6" : "#1a1a1a";
     if (settingsPane.style.color !== wantColor) settingsPane.style.color = wantColor;

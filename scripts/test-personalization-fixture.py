@@ -45,14 +45,15 @@ with sync_playwright() as p:
         entry=child.locator("#anonbuddy-skin-menu-settings-entry")
         check(prefix+"独立设置分组名与皮肤入口",entry.inner_text()=="皮肤" and child.locator("#anonbuddy-skin-menu-settings-group .settings-navigation__group-title").inner_text()=="外观设置")
         check(prefix+"悬浮与导航图标均为 SVG", main.locator("#anonbuddy-skin-menu>button svg>path").count()==1 and entry.locator("svg>path").count()==1 and main.locator("#anonbuddy-skin-menu>button").first.evaluate("e=>getComputedStyle(e).backgroundImage")=="none")
-        entry.click()
+        child.locator("#anonbuddy-skin-menu-custom-entry").click()
         child.locator("[data-wb-copy=brand]").fill("主人 AI")
         child.locator("[data-wb-copy=title]").fill("<星匣> Hello")
         child.locator("[data-wb-copy-save]").click()
         main.wait_for_function("document.querySelector('.logo-workbuddy-title').textContent==='主人 AI'")
         check(prefix+"设置页文字同步且纯文本显示",main.locator(".wb-home-header__title").inner_text()=="<星匣> Hello" and main.locator(".wb-home-header__title > span > i").count()==10 and main.locator("#chat-body h2").inner_text()=="WorkBuddy AI")
         for key in ids:
-            child.locator("[data-wb-nav-hidden="+key+"]").check()
+            control="expert-tools" if key in ["expert","skills","connectors"] else key
+            child.locator("[data-wb-nav-hidden="+control+"]").check()
             main.wait_for_function(f"getComputedStyle(document.querySelector('#nav-{key}')).display==='none'")
             check(prefix+"隐藏 "+key,not main.locator("#nav-"+key).is_visible())
         check(prefix+"独立发现应用入口、路由图标及非目标区域",not main.locator("#home-discover").is_visible() and not main.locator("#route-icon").is_visible() and main.locator("#chat-body button").is_visible() and main.locator("#chat-matching").is_visible() and main.locator("#similar").is_visible() and main.locator("#new").is_visible())

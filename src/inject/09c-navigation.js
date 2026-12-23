@@ -3,19 +3,20 @@
   const NAV_MARK = "data-anonbuddy-nav-hidden";
   const NAV_SPECS = [
     {id:"assistant",label:"助理",names:["助理","助理Beta","助理 Beta","Assistant","Assistant Beta"],routes:["assistant","claw"]},
-    {id:"expert",label:"专家",names:["专家","Experts","Expert"],routes:["expert","experts"]},
-    {id:"skills",label:"技能",names:["技能","Skills","Skill"],routes:["skill","skills"]},
-    {id:"connectors",label:"连接器",names:["连接器","Connectors","Connector"],routes:["connector","connectors"]},
+    {id:"expert-tools",label:"专家技能连接器",names:["专家技能连接器","专家 技能 连接器","专家、技能、连接器","专家 / 技能 / 连接器","专家/技能/连接器","专家 · 技能 · 连接器","专家、技能和连接器","专家、技能与连接器","Experts, Skills & Connectors","Expert, Skills & Connectors","Experts Skills Connectors","Expert Skills Connectors","Experts / Skills / Connectors","Experts, Skills and Connectors","Expert, Skills and Connectors","专家","Experts","Expert","技能","Skills","Skill","连接器","Connectors","Connector"],routes:["expert-tools","experts-skills-connectors","expert-skills-connectors","expert","experts","skill","skills","connector","connectors"]},
     {id:"library",label:"资料库",names:["资料库","Library","Knowledge Base","Knowledge Library"],routes:["library","knowledge-base","knowledge-library"]},
     {id:"discover",label:"发现",names:["发现","Discover","Discovery","Explore"],routes:["discover","discovery","explore"]},
     {id:"scheduled",label:"定时任务",names:["定时任务","自动化","Scheduled Tasks","Scheduled Task","Automation","Automations"],routes:["automation","automations","scheduled-tasks","scheduled-task"]},
     {id:"discover-apps",label:"发现应用",names:["发现应用","Discover Apps","Discover Applications","Explore Apps"],routes:["discover-apps","discover-applications","explore-apps"]},
   ];
   const NAV_IDS = new Set(NAV_SPECS.map(s=>s.id));
+  const normalizeNavigationList=list=>Array.isArray(list)?[...new Set(list.map(id=>["expert","skills","connectors"].includes(id)?"expert-tools":id).filter(id=>NAV_IDS.has(id)))]:[];
   const readNavigationVisibility = () => {
     try {
       const list=JSON.parse(localStorage.getItem(NAV_HIDDEN_KEY)||"[]");
-      return Array.isArray(list) ? [...new Set(list.filter(id=>NAV_IDS.has(id)))] : [];
+      const normalized=normalizeNavigationList(list);
+      if(JSON.stringify(normalized)!==JSON.stringify(list))try{localStorage.setItem(NAV_HIDDEN_KEY,JSON.stringify(normalized));}catch{}
+      return normalized;
     } catch { return []; }
   };
   let hiddenNav = readNavigationVisibility();
@@ -35,7 +36,8 @@
     const routes = ["data-route","data-nav-id","data-tab-id","data-action","href"].map(attr=>el.getAttribute(attr))
       .filter(Boolean).map(value=>value.replace(/^#?\/?/,"").replace(/\/$/,"").toLowerCase());
     const options = NAV_SPECS.filter(spec=>!homeOnly || spec.id==="discover-apps");
-    const exact=options.find(spec=>labels.some(label=>spec.names.some(name=>normalizedNavLabel(name)===label)));
+    const compactCombined = value => normalizedNavLabel(value).replace(/[、，,／/·・|＆&+\s]/g,"").replace(/and(?=connectors?$)/g,"").replace(/[与和](?=连接器$)/g,"");
+    const exact=options.find(spec=>labels.some(label=>spec.names.some(name=>normalizedNavLabel(name)===label || (spec.id==="expert-tools" && ["专家技能连接器","expertsskillsconnectors","expertskillsconnectors"].includes(compactCombined(label))))));
     if (exact) return exact;
     // 有可读标签但没有精确命中，不通过路由猜测其他功能；只允许纯图标导航项回退。
     if (labels.length) return null;
@@ -71,7 +73,7 @@
   };
   const saveNavigationVisibility = (next) => {
     if (!Array.isArray(next)) return false;
-    next=[...new Set(next.filter(id=>NAV_IDS.has(id)))];
+    next=normalizeNavigationList(next);
     try {localStorage.setItem(NAV_HIDDEN_KEY,JSON.stringify(next));} catch {return false;}
     hiddenNav=next; applyNavigationVisibility(); return true;
   };

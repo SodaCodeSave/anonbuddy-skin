@@ -98,6 +98,7 @@ export function buildSkinMenuScript({ entries, activeId, styleId, menuId, cssTem
     cssTemplate,
     // 离线 Lucide 矢量图标
     paletteSvg: readFileSync(new URL("../vendor/lucide/palette.svg", import.meta.url), "utf8"),
+    slidersSvg: readFileSync(new URL("../vendor/lucide/sliders-horizontal.svg", import.meta.url), "utf8"),
     sentinels: CSS_SENTINELS,
     // Wallpaper Engine 壁纸目录（本机路径，方案 A：file:// 直读）。
     // 只含 id/标题/类型/体积/两个 file:// URL，几 KB —— 不传媒体字节。

@@ -48,7 +48,7 @@ with sync_playwright() as p:
     child.evaluate("window.__anonbuddySkin.setTheme('fixture')")
     check("子窗口不铺背景且不加偏移", child.locator("#anonbuddy-skin-bg").count()==0 and child.locator("#root").bounding_box()["y"]==0)
     check("子窗口悬浮球不显示", not child.locator("#anonbuddy-skin-menu").is_visible())
-    child.locator("#anonbuddy-skin-menu-settings-entry").click()
+    child.locator("#anonbuddy-skin-menu-custom-entry").click()
     check("隐藏球后设置入口可用", child.locator("#anonbuddy-skin-menu-settings-pane").is_visible())
     child.locator('[data-wb-icon-toggle]').click()
     main.wait_for_function("!window.__anonbuddySkin.icon.visible()")

@@ -24,8 +24,8 @@
   button.type = "button";
   button.title = "AnonBuddy Skin\uff08\u53ef\u62d6\u52a8\uff09";
   // Lucide 0.468.0 palette，离线内联矢量图，不加载远程字体、图片或 CDN。
-  const makePaletteIcon = (size) => {
-    const svg = new DOMParser().parseFromString(data.paletteSvg, "image/svg+xml").documentElement;
+  const makePaletteIcon = (size, source=data.paletteSvg) => {
+    const svg = new DOMParser().parseFromString(source, "image/svg+xml").documentElement;
     const icon = document.importNode(svg, true);
     icon.setAttribute("width", String(size));
     icon.setAttribute("height", String(size));

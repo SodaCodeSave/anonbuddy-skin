@@ -341,7 +341,7 @@ try {
       visible: sk.icon.visible(),
       hidden: sk.icon.isHidden(),
       stored: localStorage.getItem(sk.icon.key),
-      aria: (() => { const b = sk.settings.pane()?.querySelector('[data-wb-icon-toggle]'); return b ? b.getAttribute("aria-checked") : null; })(),
+      aria: (() => { const b = (sk.settings.open('custom'), sk.settings.pane()?.querySelector('[data-wb-icon-toggle]')); return b ? b.getAttribute("aria-checked") : null; })(),
     };
   })()`);
   check("开关关闭后悬浮图标隐藏", hidden.visible === false, JSON.stringify(hidden));
@@ -360,7 +360,7 @@ try {
   const clickedSwitch = await evaluate(`(() => {
     const sk = window.__anonbuddySkin;
     sk.icon.setHidden(false);
-    const b = sk.settings.pane()?.querySelector('[data-wb-icon-toggle]');
+    const b = (sk.settings.open('custom'), sk.settings.pane()?.querySelector('[data-wb-icon-toggle]'));
     if (!b) return { err: "no switch" };
     b.click();
     const afterFirst = sk.icon.isHidden();

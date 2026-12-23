@@ -7,6 +7,16 @@
   // 对策：只在检测到"弹窗没有实底"时，给弹窗铺一层与内容区一致的实底，
   // 并且不覆盖原生已有的底色（原生有就不动，避免画蛇添足）。
   const SOLID_ONLY_WHEN_TRANSPARENT = true;
+  const surfaceOriginals=new Map();
+  const restoreSurface = el=>{
+    const old=surfaceOriginals.get(el);
+    if(old){if(el.style.backgroundColor===old.applied){if(old.value)el.style.setProperty("background-color",old.value,old.priority);else el.style.removeProperty("background-color");}surfaceOriginals.delete(el);}
+    delete el.dataset.wbPaneSurface;
+  };
+  const setFallbackSurface=(el,surface)=>{
+    if(!surfaceOriginals.has(el))surfaceOriginals.set(el,{value:el.style.getPropertyValue("background-color"),priority:el.style.getPropertyPriority("background-color")});
+    el.style.backgroundColor=surface;surfaceOriginals.get(el).applied=el.style.backgroundColor;el.dataset.wbPaneSurface="1";
+  };
   const ensureModalSurface = () => {
     const modal = resolveSettingsRoot();
     const content = modal?.querySelector(".settings-modal__content");
@@ -18,22 +28,19 @@
     // 内容区已有足够实底 → 原生自己能处理，别插手
     const contentBg = getComputedStyle(content).backgroundColor;
     if (alphaOf(contentBg) >= 0.9) {
-      if (content.dataset.wbPaneSurface === "1") {
-        content.style.removeProperty("background-color");
-        delete content.dataset.wbPaneSurface;
-      }
+      const original=surfaceOriginals.get(content);
+      if(original&&content.style.backgroundColor===original.applied)return true;
+      if(original)restoreSurface(content);
       return false;
     }
     if (!SOLID_ONLY_WHEN_TRANSPARENT) return false;
     // 只在我们自己加的那层上生效；用 dataset 标记，避免覆盖原生内联样式
     if (content.dataset.wbPaneSurface === "1") return true;
     const surface = paneSurface();
-    content.style.backgroundColor = surface;
-    content.dataset.wbPaneSurface = "1";
+    setFallbackSurface(content,surface);
     const nav = modal.querySelector(".settings-navigation");
     if (nav && alphaOf(getComputedStyle(nav).backgroundColor) < 0.9) {
-      nav.style.backgroundColor = surface;
-      nav.dataset.wbPaneSurface = "1";
+      setFallbackSurface(nav,surface);
     }
     return true;
   };
@@ -50,123 +57,106 @@
     // "原生自己有实底"从而把覆盖撤掉，来回抖动。
     const modal = resolveSettingsRoot();
     const content = modal?.querySelector(".settings-modal__content");
-    if (content?.dataset.wbPaneSurface === "1") {
-      content.style.removeProperty("background-color");
-      delete content.dataset.wbPaneSurface;
-      ensureModalSurface();
-    }
+    if(surfaceOriginals.size){for(const el of surfaceOriginals.keys())restoreSurface(el);ensureModalSurface();}
     syncPaneThemeVars();
   };
 
-  // 点我们的导航条目：显示自己的面板、藏掉原生面板
-  const openPluginPane = () => {
-    const modal = resolveSettingsRoot();
-    if (!modal) return false;
-    const content = modal.querySelector(".settings-modal__content");
-    if (!content) return false;
-    if (!settingsPane) settingsPane = buildSettingsPane();
-    if (settingsPane.parentElement !== content) content.appendChild(settingsPane);
-    // 原生面板与头部：保留 DOM（React 要管），只是不显示
-    settingsPane.__renderList();
-    ensureModalSurface();
-    syncPaneThemeVars();
-    settingsPane.__syncSwitch();
-    settingsPane.__syncHidden();
-    settingsPane.__syncPersonalization();
-    settingsPane.__syncTunables();
-    settingsPane.style.display = "flex";
-    content.querySelectorAll(":scope > .settings-modal__header, :scope > .settings-modal__panel").forEach((el) => {
-      el.style.display = "none";
-    });
-    modal.querySelectorAll(".settings-navigation__item").forEach((el) => el.classList.remove("settings-navigation__item--active"));
-    pluginEntry?.classList.add("settings-navigation__item--active");
-    pluginEntryActive = true;
+  // Keep the exact original inline display and active state, including React-remounted panels.
+  const nativeDisplay = new Map();
+  const nativeActive = new Set();
+  const ownEntry = el => el===pluginEntry||el===customEntry;
+  const hideNativePane = (modal,content) => {
+    for(const [old,previous] of nativeDisplay)if(!old.isConnected){if(old.style.display==="none")old.style.display=previous;nativeDisplay.delete(old);}
+    for(const el of content.querySelectorAll(":scope > .settings-modal__header, :scope > .settings-modal__panel")){
+      if(!nativeDisplay.has(el)||el.style.display!=="none")nativeDisplay.set(el,el.style.display);
+      if(el.style.display!=="none")el.style.display="none";
+    }
+    for(const el of modal.querySelectorAll(".settings-navigation__item--active")){
+      if(ownEntry(el))continue;
+      nativeActive.add(el);el.classList.remove("settings-navigation__item--active");
+    }
+    pluginEntry?.classList.toggle("settings-navigation__item--active",pluginSection==="skin");
+    customEntry?.classList.toggle("settings-navigation__item--active",pluginSection==="custom");
+  };
+  const openPluginPane = (section="skin") => {
+    const modal=resolveSettingsRoot();
+    const content=modal?.querySelector(".settings-modal__content");
+    if(!content)return false;
+    if(!settingsPane)settingsPane=buildSettingsPane();
+    if(settingsPane.parentElement!==content)content.appendChild(settingsPane);
+    const next=section==="custom"?"custom":"skin";
+    if(!pluginEntryActive||pluginSection!==next)settingsPane.__setSection(next);
+    pluginSection=next;pluginEntryActive=true;
+    settingsPane.__renderList();ensureModalSurface();syncPaneThemeVars();
+    settingsPane.__syncSwitch();settingsPane.__syncHidden();settingsPane.__syncPersonalization();settingsPane.__syncTunables();
+    settingsPane.style.display="flex";
+    hideNativePane(modal,content);
     return true;
   };
-
-  // 原生面板回来（用户点了别的 tab / 面板重渲染）
   const closePluginPane = () => {
-    if (!pluginEntryActive) return;
-    pluginEntryActive = false;
-    if (settingsPane) settingsPane.style.display = "none";
-    const modal = resolveSettingsRoot();
-    const content = modal?.querySelector(".settings-modal__content");
-    content?.querySelectorAll(":scope > .settings-modal__header, :scope > .settings-modal__panel").forEach((el) => {
-      el.style.display = "";
-    });
+    if(!pluginEntryActive)return;
+    pluginEntryActive=false;
+    if(settingsPane)settingsPane.style.display="none";
+    for(const [el,previous] of nativeDisplay)if(el.style.display==="none")el.style.display=previous;
+    nativeDisplay.clear();
+    pluginEntry?.classList.remove("settings-navigation__item--active");
+    customEntry?.classList.remove("settings-navigation__item--active");
+    const modal=resolveSettingsRoot();
+    if(!modal?.querySelector(".settings-navigation__item--active"))for(const el of nativeActive)if(el.isConnected)el.classList.add("settings-navigation__item--active");
+    nativeActive.clear();
+    for(const el of surfaceOriginals.keys())restoreSurface(el);
   };
-
-  // 把我们的条目补进「功能」分组（幂等）
+  let listenerNav=null;
+  const removeSettingsNavigationListener=()=>{
+    if(listenerNav?.__wbPluginClickHandler){listenerNav.removeEventListener("click",listenerNav.__wbPluginClickHandler,true);delete listenerNav.__wbPluginClickHandler;}
+    listenerNav=null;
+  };
   const ensureSettingsEntry = () => {
-    if (stopped) return;
-    const overlay = resolveSettingsRoot();
-    if (!overlay) {
-      // 面板关掉了：清掉引用，下次打开重建
-      if (settingsPane) { settingsPane.remove(); settingsPane = null; }
-      pluginEntry = null;
-      pluginEntryActive = false;
+    if(stopped)return;
+    const overlay=resolveSettingsRoot();
+    if(!overlay){
+      closePluginPane();removeSettingsNavigationListener();settingsPane?.remove();settingsPane=null;pluginEntry=null;customEntry=null;
       return;
     }
-    const nav = overlay.querySelector(".settings-navigation");
-    if (!nav) return;
-
-    // 防御性去重：只按「我们自己的变量」清理不够 —— 旧版本脚本 / 异常中断留下的
-    // 孤儿节点不在任何变量里，会和新插入的叠成两份。这里按 id 全量扫一遍，
-    // 只保留当前实例的那一个，其余直接摘掉。
-    const staleEntries = [...document.querySelectorAll('[id="' + pluginEntryId + '"]')].filter((el) => el !== pluginEntry);
-    for (const el of staleEntries) el.remove();
-    const stalePanes = [...document.querySelectorAll('[id="' + pluginPaneId + '"]')].filter((el) => el !== settingsPane);
-    for (const el of stalePanes) el.remove();
-    // 字体/卡片层也按标记扫一次（面板被 React 重建后可能留下游离的列表容器）
-    for (const el of document.querySelectorAll('[data-wb-plugin-pane="1"]')) {
-      if (el !== settingsPane) el.remove();
+    const nav=overlay.querySelector(".settings-navigation");
+    if(!nav)return;
+    const groupId=data.menuId+"-settings-group";
+    for(const id of [pluginEntryId,customEntryId,pluginPaneId]){
+      const live=id===pluginEntryId?pluginEntry:id===customEntryId?customEntry:settingsPane;
+      for(const el of document.querySelectorAll('[id="'+id+'"]'))if(el!==live)el.remove();
     }
-
-    // 已经补过且还挂在树上就什么都不做
-    if (pluginEntry?.isConnected) {
-      if (pluginEntryActive) {
-        // 面板可能被 React 重建，确认我们的面板还在
-        if (!settingsPane?.isConnected || settingsPane.style.display === "none") openPluginPane();
+    for(const el of document.querySelectorAll('[data-wb-plugin-pane="1"]'))if(el!==settingsPane)el.remove();
+    if(pluginEntry?.isConnected&&customEntry?.isConnected&&nav.contains(pluginEntry)&&nav.contains(customEntry)){
+      if(pluginEntryActive){
+        const content=overlay.querySelector(".settings-modal__content");
+        if(!content)return;
+        if(!settingsPane?.isConnected||settingsPane.parentElement!==content||settingsPane.style.display==="none")openPluginPane(pluginSection);
+        else hideNativePane(overlay,content);
       }
       return;
     }
-
-    // 自建独立的外观设置分组，不修改宿主「功能」分组。
-    const groupId = data.menuId + "-settings-group";
     document.getElementById(groupId)?.remove();
-    const featureGroup = document.createElement("div");
-    featureGroup.id = groupId;
-    featureGroup.className = "settings-navigation__group";
-    const groupTitle = document.createElement("div");
-    groupTitle.className = "settings-navigation__group-title";
-    groupTitle.textContent = data.settingsNavGroup;
-    featureGroup.appendChild(groupTitle);
-    nav.appendChild(featureGroup);
-
-    const entry = document.createElement("button");
-    entry.type = "button";
-    entry.id = pluginEntryId;
-    entry.className = "settings-navigation__item";
-    const icon = document.createElement("span");
-    icon.className = "settings-navigation__icon";
-    icon.appendChild(makePaletteIcon(16));
-    const label = document.createElement("span");
-    label.textContent = data.pluginName;
-    entry.append(icon, label);
-    entry.addEventListener("click", (event) => {
-      event.stopPropagation();
-      openPluginPane();
-    });
-    featureGroup.appendChild(entry);
-    pluginEntry = entry;
-
-    // 用户点了别的导航项 → 收起我们的面板
-    if (nav.__wbPluginClickHandler) nav.removeEventListener("click",nav.__wbPluginClickHandler,true);
-    nav.__wbPluginClickHandler = event => {
-      if (event.target.closest?.("#" + pluginEntryId)) return;
+    const group=document.createElement("div");
+    group.id=groupId;group.className="settings-navigation__group";
+    const title=document.createElement("div");title.className="settings-navigation__group-title";title.textContent=data.settingsNavGroup;group.append(title);
+    const createEntry=(id,label,section)=>{
+      const entry=document.createElement("button");entry.type="button";entry.id=id;entry.className="settings-navigation__item";
+      const icon=document.createElement("span");icon.className="settings-navigation__icon";icon.appendChild(makePaletteIcon(16,section==="custom"?data.slidersSvg:data.paletteSvg));
+      const text=document.createElement("span");text.textContent=label;entry.append(icon,text);
+      entry.addEventListener("click",event=>{event.stopPropagation();openPluginPane(section);});
+      return entry;
+    };
+    pluginEntry=createEntry(pluginEntryId,data.pluginName,"skin");
+    customEntry=createEntry(customEntryId,"自定义页面","custom");
+    group.append(pluginEntry,customEntry);nav.appendChild(group);
+    if(listenerNav!==nav)removeSettingsNavigationListener();
+    if(nav.__wbPluginClickHandler)nav.removeEventListener("click",nav.__wbPluginClickHandler,true);
+    nav.__wbPluginClickHandler=event=>{
+      if(event.target.closest?.("#"+pluginEntryId+",#"+customEntryId))return;
       closePluginPane();
     };
-    nav.addEventListener("click",nav.__wbPluginClickHandler,true);
+    nav.addEventListener("click",nav.__wbPluginClickHandler,true);listenerNav=nav;
+    if(pluginEntryActive)openPluginPane(pluginSection);
   };
   ensureSettingsEntry();
 
@@ -214,6 +204,8 @@
       // 面板名 / 选择器常量，测试用来定位
       name: data.pluginName,
       entryId: pluginEntryId,
+      customEntryId,
+      section:()=>pluginSection,
       paneId: pluginPaneId,
       overlaySelector: data.settingsOverlaySelector,
       navGroup: data.settingsNavGroup,
@@ -226,6 +218,7 @@
       close: closePluginPane,
       isOpen: () => pluginEntryActive,
       entry: () => document.getElementById(pluginEntryId),
+      customEntry:()=>document.getElementById(customEntryId),
       pane: () => document.getElementById(pluginPaneId),
       // 面板里列出/点选的条目
       rows: () => [...(document.getElementById(pluginPaneId)?.querySelectorAll("[data-wb-theme-id]") ?? [])].map((el) => ({
