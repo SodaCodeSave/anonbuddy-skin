@@ -219,6 +219,8 @@
     hiddenElements: { list: () => [...hiddenElements], add: addHiddenElement, restore: (selector) => saveHiddenElements(hiddenElements.filter(x => x !== selector)), clear: () => saveHiddenElements([]) },
     // Wallpaper Engine 壁纸（本机、file:// 直读）—— 供测试与脚本化调用
     we: {
+      clear:()=>{if(manualThemeOverride())return clearWallpaperKeepLayout();return false;},
+      baseTheme:()=>readBaseTheme(),
       // ⚠️ 别在这里裁剪字段：面板内部用的是原始 weItems（带 heroUrl/canExtract），
       //    这里漏字段会让测试断言看不到它们（踩过：误判成 payload 没传）。
       items: () => weItems.map((x) => ({ ...x })),

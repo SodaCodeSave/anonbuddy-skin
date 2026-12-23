@@ -32,7 +32,7 @@
     return null;
   };
 
-  const currentThemeId = () => document.documentElement.dataset.anonbuddySkin ?? null;
+  const currentThemeId = () => data.fixedThemePolicy?(isCodexLayout()?"codex-minimal":null):document.documentElement.dataset.anonbuddySkin??null;
 
   // 面板行：和悬浮菜单的 row 同源（复用 row()），只是容器不同、点击后不关面板
   const paneRow = (label, dotColor, onPick, options = {}) => row(label, dotColor, onPick, options);
@@ -725,7 +725,7 @@
     // 「仅本机」标注：WE 主题引用的是本机绝对路径，换台机器就是死链；
     // 创意工坊内容版权归作者，不可再分发。
     const weNote = document.createElement("div");
-    weNote.textContent = "本机壁纸 · 文案与预览可见，文件不会上传";
+    weNote.textContent = data.fixedThemePolicy?"本机壁纸 · 与 Codex 布局独立叠加，不上传文件":"本机壁纸 · 文案与预览可见，文件不会上传";
     weNote.title = "这些壁纸引用你电脑上的本地文件路径，换机器即失效；创意工坊内容版权归作者，请不要打包分发";
     weNote.style.cssText = "padding:8px 12px;font:400 12px/1.5 system-ui;color:var(--wb-pane-muted);border-bottom:1px solid var(--wb-pane-border);";
 
@@ -755,6 +755,11 @@
     wePaneToggle.addEventListener("click", () => setWePaused(!wePaused));
     soundRow.append(wePaneToggle, soundToggle);
 
+    if(data.fixedThemePolicy){
+      const offRow=mkWeHeadRow("当前壁纸");
+      const offButton=mkWeBtn("关闭壁纸",false);offButton.dataset.wbWallpaperClear="1";
+      offButton.style.marginLeft="auto";offButton.onclick=()=>{if(manualThemeOverride())clearWallpaperKeepLayout();};offRow.append(offButton);weHead.append(offRow);
+    }
     const volumeRow = mkWeHeadRow("壁纸音量");
     const volumeInput = document.createElement("input");
     volumeInput.type = "range";
@@ -1319,7 +1324,7 @@
     devtoolsCard.append(devtoolsRow,diagRow);devtoolsGroup.append(devtoolsTitle,devtoolsCard);
     // Small independent tab groups: no host UI classes or component state.
     const tabsByPage={
-      skin:[["theme","主题",listGroup,...(data.fixedThemePolicy?[]:[addGroup]),autoThemeGroup],["wallpaper","壁纸",weGroup],["appearance","外观性能",playbackGroup,tuneGroup,restoreGroup],["update","更新工具",...(aboutGroup?[aboutGroup]:[]),devtoolsGroup]],
+      skin:[["theme","主题",listGroup,...(data.fixedThemePolicy?[]:[addGroup]),autoThemeGroup],["wallpaper","壁纸",weGroup],["appearance","外观性能",playbackGroup,...(data.fixedThemePolicy?[]:[tuneGroup]),restoreGroup],["update","更新工具",...(aboutGroup?[aboutGroup]:[]),devtoolsGroup]],
       custom:[["home","主页",personalGroup],["interface","界面",navGroup,toggleGroup,hiddenGroup]],
     };
     const tabBar=document.createElement("div");tabBar.className="wb-p-tabs";tabBar.setAttribute("role","tablist");tabBar.setAttribute("aria-label","设置分类");

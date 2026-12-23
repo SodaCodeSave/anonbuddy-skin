@@ -105,7 +105,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.documentElement.dataset.anonbuddySkin==='codex-minimal'")
     page.evaluate("""()=>{document.querySelector('[data-view-id=main-content]').innerHTML='<section class="conversation-shell"><div class="chat-message-list">示例会话内容</div><div class="chat-composer"><div class="cr-input-container"><textarea id="chat-prompt"></textarea><div class="cr-input-toolbar__right"><button id="chat-send">发送</button></div></div></div></section>'}""")
     check("chat composer remains normal",page.locator(".chat-composer").evaluate("e=>getComputedStyle(e).position")=="static")
-    check("off-home wallpaper layer stays available",page.locator("#anonbuddy-skin-bg").evaluate("e=>getComputedStyle(e).display")!="none")
+    check("chat uses clear white Codex surface",page.locator(".conversation-shell").evaluate("e=>getComputedStyle(e).backgroundColor")=="rgb(255, 255, 255)" and page.locator("#anonbuddy-skin-bg").evaluate("e=>getComputedStyle(e).display")=="none")
     page.locator("#chat-prompt").fill("local fixture")
     check("chat input works",page.locator("#chat-prompt").input_value()=="local fixture")
     page.evaluate("window.__anonbuddySkin.clearTheme()")

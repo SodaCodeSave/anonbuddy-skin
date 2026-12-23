@@ -33,6 +33,7 @@
     weFps=readWeFps();syncWwglFps();syncWeUi();
   };
   window.addEventListener("storage",onFpsStorage);
+  const CODEX_WE_COLORS={accent:"#3B6FCA",secondary:"#74839A",surface:"#F6F8FA",text:"#20242B"};
   const WE_FALLBACK_COLORS = { accent: "#24c9d7", secondary: "#ef8fd3", surface: "#f7fbff", text: "#17344f" };
   // 1×1 透明 GIF：视频条目没有预览图时给 CSS 占位（视频会盖在上面）
   const WE_BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
@@ -388,7 +389,8 @@
     // 降级链（自上而下）：① WebWallGL 实时渲染 ② 解出来的静态 4K 贴图 ③ 工坊预览图
     // ④ 主题取色渐变兜底。前三档都可能拿不到，第四档保证用户看到的绝不是黑屏。
     const heroSource = item.heroUrl || item.previewUrl || null;
-    const colors = await paletteFromUrl(heroSource);
+    const codexLayout=data.fixedThemePolicy&&readBaseTheme()==="codex-minimal";
+    const colors = await (codexLayout?Promise.resolve(CODEX_WE_COLORS):paletteFromUrl(heroSource));
     if(stopped||epoch!==themeRequestEpoch||autoRestorePaused()){
       if(epoch===pendingWeEpoch)pendingWeId=null;
       return false;
@@ -398,6 +400,8 @@
     skinOwned = true;
     style.textContent = buildCustomCss(hero, colors, id);
     document.documentElement.dataset.anonbuddySkin = id;
+    setLayoutMarker(codexLayout);
+    document.documentElement.dataset.anonbuddyWallpaperActive="1";
     applyMode(colors.surface);
     applyWeGradient(colors, !heroSource);
     // ⚠️ weActiveId 必须在 setBackgroundMedia 之前落好：renderScene 靠它做"是否已被切走"
@@ -406,6 +410,7 @@
     setBackgroundMedia(item);
     writeWeTheme(item.id);
     paint(id);
+    settingsPane?.__syncSelection?.();
     writeLastTheme(id);
     syncWeList();
     syncWeButtons();
@@ -418,6 +423,7 @@
   // 否则视频会在后台一直解码，而 GL 会连着渲染循环一起活着（幂等红线）
   const leaveWeTheme = (retain=false) => {
     pendingWeId=null;
+    delete document.documentElement.dataset.anonbuddyWallpaperActive;
     releaseBgVideo();
     releaseWebWallGL();
     if (weGradientEl) { try { weGradientEl.remove(); } catch (error) {} weGradientEl = null; }
@@ -426,7 +432,15 @@
     syncWeButtons();
   };
 
+  const clearWallpaperKeepLayout=()=>{
+    if(autoRestorePaused())return false;
+    themeRequestEpoch++;leaveWeTheme();writeWeTheme(null);
+    if(data.fixedThemePolicy&&readBaseTheme()==="codex-minimal")setTheme("codex-minimal");
+    else clearTheme();
+    return true;
+  };
   const suspendWallpaperMedia=()=>{
+    delete document.documentElement.dataset.anonbuddyWallpaperActive;
     wallpaperRestoreEpoch++;releaseBgVideo();releaseWebWallGL();
     if(weGradientEl){weGradientEl.remove();weGradientEl=null;}
     weActiveId=null;syncWeList();syncWeButtons();syncWeUi();

@@ -3,6 +3,7 @@
   const ctxMenu = document.createElement("div");
   ctxMenu.id = data.menuId + "-row-menu";
   ctxMenu.style.cssText = "display:none;position:fixed;left:-9999px;top:-9999px;z-index:2;min-width:112px;padding:4px;border-radius:10px;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.97);backdrop-filter:blur(16px);box-shadow:0 8px 24px rgba(0,0,0,.2);";
+  if(data.fixedThemePolicy){ctxMenu.style.backdropFilter="none";ctxMenu.style.background="#fff";}
   let ctxConfirmTimer = 0;
   let ctxTarget = null;
 

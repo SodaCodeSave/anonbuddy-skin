@@ -42,6 +42,24 @@
   };
   const LAST_KEY = "anonbuddySkinLastTheme";
   const NATIVE_MARK = "__native__";
+  const BASE_THEME_KEY="anonbuddySkinBaseTheme";
+  const readBaseTheme=()=>{
+    try{
+      const value=localStorage.getItem(BASE_THEME_KEY);
+      if(value==="codex-minimal"||value===NATIVE_MARK)return value;
+      return localStorage.getItem(LAST_KEY)==="codex-minimal"? "codex-minimal":NATIVE_MARK;
+    }catch{return NATIVE_MARK;}
+  };
+  const setBaseTheme=value=>{
+    if(!data.fixedThemePolicy)return;
+    try{if(localStorage.getItem(BASE_THEME_KEY)!==value)localStorage.setItem(BASE_THEME_KEY,value);}catch{}
+  };
+  const setLayoutMarker=enabled=>{
+    const root=document.documentElement;
+    if(enabled)root.dataset.anonbuddyLayout="codex-minimal";else delete root.dataset.anonbuddyLayout;
+  };
+  const isCodexLayout=()=>document.documentElement.dataset.anonbuddySkin==="codex-minimal"||document.documentElement.dataset.anonbuddyLayout==="codex-minimal";
+
   const readLastTheme = () => {
     try { return fixedThemeId(localStorage.getItem(LAST_KEY)); } catch { return null; }
   };
@@ -89,6 +107,7 @@
       skinId: document.documentElement.dataset.anonbuddySkin ?? null,
       owned: skinOwned,
       surface: activeSurface,
+      codexLayout: isCodexLayout(),
     };
     const applySkinId = (id) => {
       if (id === null) delete document.documentElement.dataset.anonbuddySkin;
@@ -97,6 +116,7 @@
     try {
       style.textContent = next.css;
       applySkinId(next.skinId);
+      setLayoutMarker(next.skinId==="codex-minimal");
       skinOwned = next.owned;
       applyMode(next.surface);
       paint(next.skinId);
@@ -108,6 +128,7 @@
         // 顺序和上面落地时相反，中途失败也不会叠出更坏的状态。
         style.textContent = before.css;
         applySkinId(before.skinId);
+        setLayoutMarker(before.codexLayout);
         skinOwned = before.owned;
         applyMode(before.surface);
         paint(before.skinId);
@@ -126,16 +147,26 @@
     if (custom) { applyCustomTheme(custom); return; }
     const theme = data.themes.find((candidate) => candidate.id === id);
     if (!theme) return;
+    if(data.fixedThemePolicy&&id==="codex-minimal"){
+      setBaseTheme("codex-minimal");
+      // In the supported two-theme policy, selecting Codex changes layout,
+      // not the already selected local wallpaper.
+      const choice=readWeTheme()||pendingWeId;
+      const wallpaper=weItems.find(item=>item.id===choice);
+      if(wallpaper){if(weActiveId===wallpaper.id&&isCodexLayout())return;applyWeTheme(wallpaper);return;}
+    }
     onLeaveWeTheme();
     commitTheme({ css: theme.css, skinId: theme.id, owned: true, surface: theme.surface, storageValue: theme.id });
   };
   const clearTheme = () => {
     themeRequestEpoch++;
+    setBaseTheme(NATIVE_MARK);
     // 交还给 WorkBuddy 自带外观：撤掉 data-skin（让原生 ThemeManager 恢复自理）、
     // 解开外观护栏，并把外观状态恢复成用户上次在原生面板里选的那个。
     // 护栏解开后若事务失败，回滚路径里 skinOwned 回到 true、applyMode 会重新 syncAppearance
     // 把代管权拿回来 —— 不需要给 releaseAppearanceOwnership 写一个反函数。
     onLeaveWeTheme();
+    if(data.fixedThemePolicy)writeWeTheme(null);
     releaseAppearanceOwnership();
     commitTheme({ css: "", skinId: null, owned: false, surface: "#ffffff", storageValue: NATIVE_MARK });
   };
@@ -182,6 +213,13 @@
       return;
     }
 
+    if(data.fixedThemePolicy&&event.key===BASE_THEME_KEY){
+      if(event.newValue==="codex-minimal"&&readWeTheme()){
+        const item=weItems.find(candidate=>candidate.id===readWeTheme());
+        if(item&&!isCodexLayout())applyWeTheme(item);
+      }
+      return;
+    }
     if (event.key === WE_THEME_KEY) {
       syncWeFromStorage();
       return;

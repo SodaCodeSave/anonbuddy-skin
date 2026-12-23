@@ -784,23 +784,23 @@ body[data-application-name=workbuddy] [data-view-id=sidebar] {
 
 /* Codex 简约：仅重排 WorkBuddy 的新建任务首页。所有能力仍由原生 DOM 提供。
    条件包含当前主题 ID + 首页 route；不会改助理/会话/任务详情布局。 */
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) #anonbuddy-skin-bg {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) #anonbuddy-skin-bg {
   display: none !important;
 }
 
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .main-content--welcome,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) [data-view-id="main-content"]:has(.wb-home-route),
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route__body,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-page,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-page__main-content,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .main-content--welcome,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) [data-view-id="main-content"]:has(.wb-home-route),
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route__body,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-page,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-page__main-content,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header {
   background: #fff !important;
 }
 
 @media (min-width: 701px) {
-  html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) [data-view-id="sidebar"]:not(.layout-window-frame__nav):not([aria-hidden="true"]):not([data-state="collapsed"]) {
+  html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) [data-view-id="sidebar"]:not(.layout-window-frame__nav):not([aria-hidden="true"]):not([data-state="collapsed"]) {
     flex: 0 0 260px !important;
     width: 260px !important;
     min-width: 260px !important;
@@ -814,21 +814,21 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   }
 }
 
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route {
   position: relative !important;
   min-height: 100% !important;
 }
 
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route__body,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-page,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-page__main-content {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route__body,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-page,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-page__main-content {
   position: relative !important;
   min-height: 100% !important;
   height: 100% !important;
   background-image: none !important;
 }
 
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header {
   position: absolute !important;
   top: 42% !important;
   left: 50% !important;
@@ -841,7 +841,7 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   text-align: center !important;
   z-index: 1 !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title-wrap {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title-wrap {
   position: relative !important;
   display: flex !important;
   flex-direction: column !important;
@@ -851,7 +851,7 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   text-align: center !important;
 }
 /* LobeHub WorkBuddy monochrome SVG, MIT (vendor/lobehub); offline gray mask. */
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title-wrap::before {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title-wrap::before {
   content: "" !important;
   position: static !important;
   display: block !important;
@@ -866,9 +866,9 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   pointer-events: none !important;
 }
 
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title > span,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title > span > i {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title > span,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title > span > i {
   color: #20242b !important;
   background: none !important;
   background-image: none !important;
@@ -881,7 +881,7 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   padding-right: 0 !important;
 }
 
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot {
   position: absolute !important;
   top: auto !important;
   right: auto !important;
@@ -894,7 +894,7 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   background: transparent !important;
   z-index: 2 !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot .cr-input-container {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot .cr-input-container {
   width: 100% !important;
   min-width: 0 !important;
   background: #fff !important;
@@ -905,48 +905,48 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot .cr-input-toolbar__right {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot .cr-input-toolbar__right {
   background: transparent !important;
 }
 @media (max-width: 700px) {
-  html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header {
+  html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header {
     top: 40% !important;
     width: calc(100% - 24px) !important;
     padding: 0 12px !important;
   }
-  html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot {
+  html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot {
     bottom: 10px !important;
     width: calc(100% - 24px) !important;
   }
 }
 @media (max-height: 540px) {
-  html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header {
+  html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header {
     top: 25% !important;
   }
 }
 
 
 /* Keep native navigation controls, with a quieter neutral color scheme on the home route. */
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body[data-application-name="workbuddy"] {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body[data-application-name="workbuddy"] {
   --wb-todo-menu-bg-hover: #edf0f2 !important;
   --wb-todo-menu-bg-active: #e6eaed !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) [data-view-id="sidebar"] .logo-workbuddy-title {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) [data-view-id="sidebar"] .logo-workbuddy-title {
   color: #40474d !important;
   font-weight: 600 !important;
   letter-spacing: normal !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .workbuddy-menubar-container {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .workbuddy-menubar-container {
   background: #f3f6f8 !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .conversation-list-tab-button.active {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .conversation-list-tab-button.active {
   background: #e6eaed !important;
 }
 
 /* WorkBuddy 5.13+: layout-window-frame owns the left/right offsets independently.
    Do NOT override its sidebar width; doing so makes its inner 298px children spill
    across a 260px painted surface while the main pane stays at x=298. */
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .layout-window-frame__nav[data-view-id="sidebar"] {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .layout-window-frame__nav[data-view-id="sidebar"] {
   border: 0 !important;
   box-shadow: none !important;
   background: #f3f6f8 !important;
@@ -957,17 +957,17 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
    Keep them in normal flow. Auto block margins center the greeting in the space
    above the real composer; if the input grows or the window shrinks, the header
    moves/scrolls naturally instead of overlapping it. */
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) {
   min-height: 0 !important;
   height: 100% !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-route__body {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-route__body {
   flex: 1 1 0% !important;
   min-height: 0 !important;
   height: auto !important;
   overflow: auto !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-page {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-page {
   width: 100% !important;
   max-width: none !important;
   height: auto !important;
@@ -976,7 +976,7 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   padding: 0 !important;
   overflow: visible !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-page__main-content {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-page__main-content {
   display: flex !important;
   flex: 1 1 auto !important;
   flex-direction: column !important;
@@ -989,7 +989,7 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   box-sizing: border-box !important;
   overflow: visible !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-header {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-header {
   position: relative !important;
   inset: auto !important;
   transform: none !important;
@@ -999,7 +999,7 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   padding: 20px 0 92px !important;
   box-sizing: border-box !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
   position: relative !important;
   flex: 0 0 auto !important;
   width: min(740px, calc(100% - 40px)) !important;
@@ -1010,16 +1010,16 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   box-shadow: none !important;
   z-index: 2 !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) :is(.wb-home-recommend-transition,.wb-home-composer__below-input) {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) :is(.wb-home-recommend-transition,.wb-home-composer__below-input) {
   display: none !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer__input-slot {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer__input-slot {
   width: 100% !important;
   margin: 0 !important;
   transform: none !important;
   background: transparent !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer .cr-input-container {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer .cr-input-container {
   width: 100% !important;
   min-width: 0 !important;
   background: #fff !important;
@@ -1030,29 +1030,29 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   -webkit-backdrop-filter: none !important;
 }
 /* Host conversation lists/header are not selection highlights. */
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .layout-window-frame__nav .conversation-list {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .layout-window-frame__nav .conversation-list {
   background: #f3f6f8 !important;
 }
 @media(max-height: 600px) {
-  html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-header {
+  html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-header {
     padding-bottom: 84px !important;
   }
 }
 @media(max-width: 700px) {
-  html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
+  html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
     width: calc(100% - 24px) !important;
   }
 }
 
 /* Neutral sidebar hierarchy: sticky group labels stay opaque, not blue panels. */
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) [data-view-id="sidebar"] {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) [data-view-id="sidebar"] {
   --wb-glass: #f3f6f8 !important;
   --wb-accent: #7d8791 !important;
 }
 
 /* Compact Codex homepage only. Respect the native editor's intrinsic growth,
    uploads and action row; never force a fixed editor height or shrink chat pages. */
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) {
   --wb-codex-sidebar-surface: #f3f6f8;
   --cb-vscode-titleBar-activeBackground: var(--wb-codex-sidebar-surface) !important;
   --cb-vscode-titleBar-inactiveBackground: var(--wb-codex-sidebar-surface) !important;
@@ -1060,60 +1060,60 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
   --cb-vscode-titleBar-inactiveForeground: #636c75 !important;
   background-color: #f3f6f8 !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) :is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) :is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
   background-color: #f3f6f8 !important;
   background-image: none !important;
   box-shadow: none !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) :is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) :is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
   color: #40474d !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot,
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot,
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
   width: min(740px,calc(100% - 40px)) !important;
   max-width: 740px !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) .cr-input-container {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) .cr-input-container {
   height: auto !important;
   min-height: 88px !important;
   padding-top: 6px !important;
   padding-bottom: 0 !important;
   border-radius: 19px !important;
 }
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) .cr-input-toolbar {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) .cr-input-toolbar {
   height: auto !important;
   min-height: 48px !important;
   padding-block: 5px !important;
 }
-html[data-anonbuddy-skin="codex-minimal"] .wb-home-route [data-anonbuddy-permission-offset="1"] {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) .wb-home-route [data-anonbuddy-permission-offset="1"] {
   translate: var(--anonbuddy-permission-x,0px) var(--anonbuddy-permission-y,0px) !important;
 }
 @media(max-width:700px){
-  html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot,
-  html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
+  html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot,
+  html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
     width: calc(100% - 24px) !important;
   }
 }
 /* The general wallpaper transparency reset has two ID selectors in its
    specificity; explicitly override it for the known titlebar direct children. */
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body > :not(#anonbuddy-skin-menu):not(#anonbuddy-skin-bg):not([class*="popover"]):not([class*="dropdown"]):not([class*="modal"]):not([class*="dialog"]):not([class*="context-menu"]):not([role="dialog"]):not([role="menu"]):not([role="tooltip"]):is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls),
-html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) #root > :not([class*="popover"]):not([class*="dropdown"]):not([class*="modal"]):not([class*="dialog"]):not([class*="context-menu"]):not([role="dialog"]):not([role="menu"]):not([role="tooltip"]):is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body > :not(#anonbuddy-skin-menu):not(#anonbuddy-skin-bg):not([class*="popover"]):not([class*="dropdown"]):not([class*="modal"]):not([class*="dialog"]):not([class*="context-menu"]):not([role="dialog"]):not([role="menu"]):not([role="tooltip"]):is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls),
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) #root > :not([class*="popover"]):not([class*="dropdown"]):not([class*="modal"]):not([class*="dialog"]):not([class*="context-menu"]):not([role="dialog"]):not([role="menu"]):not([role="tooltip"]):is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
   background-color: #f3f6f8 !important;
 }
 
 /* Restore deliberate breathing room between action controls, even in compact mode. */
-html[data-anonbuddy-skin="codex-minimal"] .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) :is(.cr-input-toolbar__left,.cr-input-toolbar__right) {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) :is(.cr-input-toolbar__left,.cr-input-toolbar__right) {
   column-gap: 12px !important;
   align-items: center !important;
 }
 @media(max-width:600px){
-  html[data-anonbuddy-skin="codex-minimal"] .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) :is(.cr-input-toolbar__left,.cr-input-toolbar__right) {column-gap: 8px !important;}
+  html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) :is(.cr-input-toolbar__left,.cr-input-toolbar__right) {column-gap: 8px !important;}
 }
 
 /* 5.13 native footer permission button overlays the same input toolbar using
    its real DOM and event handlers. Remove its old slot from footer flow. */
-html[data-anonbuddy-skin="codex-minimal"] .wb-home-route .cr-input-footer button.cr-permission-setting[data-anonbuddy-permission-footer="1"] {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) .wb-home-route .cr-input-footer button.cr-permission-setting[data-anonbuddy-permission-footer="1"] {
   position: absolute !important;
   inset: 0 auto auto 0 !important;
   z-index: 30 !important;
@@ -1122,12 +1122,143 @@ html[data-anonbuddy-skin="codex-minimal"] .wb-home-route .cr-input-footer button
 
 /* Only the live draft editor's vertical area is compacted. Long drafts,
    attachments and IME composition remove the markers and retain host sizing. */
-html[data-anonbuddy-skin="codex-minimal"] .wb-home-route .cr-input-container [data-anonbuddy-compact-editor="1"] {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) .wb-home-route .cr-input-container [data-anonbuddy-compact-editor="1"] {
   box-sizing: border-box !important;
   height: 36px !important;
   min-height: 36px !important;
 }
-html[data-anonbuddy-skin="codex-minimal"] .wb-home-route .cr-input-container [data-anonbuddy-compact-wrapper="1"] {
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) .wb-home-route .cr-input-container [data-anonbuddy-compact-wrapper="1"] {
   height: auto !important;
   min-height: 0 !important;
+}
+
+/* Flat production appearance: no frosted surfaces, liquid-glass sheen,
+   translucent border highlights, or blur/color filters on wallpaper media. */
+html[data-anonbuddy-flat="1"] body[data-application-name="workbuddy"],
+html[data-anonbuddy-flat="1"] body[data-wb-child-window="1"] {
+  --wb-glass: var(--wb-surface) !important;
+  --wb-glass-base: var(--wb-surface) !important;
+}
+html[data-anonbuddy-flat="1"] body[data-application-name="workbuddy"] :is([data-view-id="sidebar"],.cr-input-container,[data-view-id="detail-panel"]),
+html[data-anonbuddy-flat="1"] body[data-wb-child-window="1"] :is(.settings-navigation,.settings-modal__content),
+html[data-anonbuddy-flat="1"] :is(.settings-modal,.wb-popover,.user-menu-popover,[class*="-context-menu"],[class*="-dropdown-menu"]) {
+  background-color: var(--wb-surface) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+html[data-anonbuddy-flat="1"] #anonbuddy-skin-bg {
+  filter: none !important;
+  inset: 0 !important;
+  background-image: url({{hero}}) !important;
+  background-size: cover !important;
+}
+html[data-anonbuddy-flat="1"] #anonbuddy-skin-bg [data-wb-we-scrim] {display:none!important;}
+html[data-anonbuddy-flat="1"] .wb-home-page__main-content {background-image:none!important;}
+html[data-anonbuddy-flat="1"] .wb-home-header__title-wrap::before {filter:none!important;}
+/* Codex's layout is independent of the active Wallpaper Engine id. */
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"])[data-anonbuddy-flat="1"] body[data-application-name="workbuddy"] [data-view-id="sidebar"] {
+  background:#f3f6f8!important;
+  border-color:#e3e7eb!important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"])[data-anonbuddy-flat="1"] body[data-application-name="workbuddy"] .cr-input-container {
+  background:#fff!important;
+  border-color:#e5e8ec!important;
+  box-shadow:0 3px 16px rgba(32,36,43,.07)!important;
+}
+html[data-anonbuddy-layout="codex-minimal"][data-anonbuddy-wallpaper-active="1"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) #anonbuddy-skin-bg {
+  display:block!important;
+}
+html[data-anonbuddy-layout="codex-minimal"][data-anonbuddy-wallpaper-active="1"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body,
+html[data-anonbuddy-layout="codex-minimal"][data-anonbuddy-wallpaper-active="1"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) :is(.main-content--welcome,[data-view-id="main-content"],.wb-home-route,.wb-home-route__body,.wb-home-page,.wb-home-page__main-content,.wb-home-header) {
+  background:transparent!important;
+}
+html[data-anonbuddy-layout="codex-minimal"][data-anonbuddy-wallpaper-active="1"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title-wrap::before {
+  background:#e5e7eb!important;
+  filter:drop-shadow(0 1px 3px #0009)!important;
+}
+html[data-anonbuddy-layout="codex-minimal"][data-anonbuddy-wallpaper-active="1"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title,
+html[data-anonbuddy-layout="codex-minimal"][data-anonbuddy-wallpaper-active="1"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title > span,
+html[data-anonbuddy-layout="codex-minimal"][data-anonbuddy-wallpaper-active="1"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-header__title > span > i {
+  color:white!important;
+  -webkit-text-fill-color:currentColor!important;
+  text-shadow:0 1px 3px #000b,0 1px 12px #0008!important;
+}
+
+/* Codex's chrome is shared by welcome, chat and other routes; only the
+   welcome-specific centering and composer geometry are scoped to home. */
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) {
+  --cb-vscode-titleBar-activeBackground: #f3f6f8 !important;
+  --cb-vscode-titleBar-inactiveBackground: #f3f6f8 !important;
+  --cb-vscode-titleBar-activeForeground: #40474d !important;
+  --cb-vscode-titleBar-inactiveForeground: #636c75 !important;
+  background-color: #f3f6f8 !important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) body[data-application-name="workbuddy"] {
+  --wb-todo-menu-bg-hover:#edf0f2!important;
+  --wb-todo-menu-bg-active:#e6eaed!important;
+  --cb-vscode-list-hoverBackground:#edf0f2!important;
+  --cb-vscode-list-activeSelectionBackground:#e6eaed!important;
+  --cb-vscode-list-inactiveSelectionBackground:#e6eaed!important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) :is([data-view-id="sidebar"],.layout-window-frame__nav,.conversation-sidebar,.conversation-list) {
+  background:#f3f6f8!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) [data-view-id="sidebar"] {
+  --wb-glass:#f3f6f8!important;
+  --wb-accent:#7d8791!important;
+  border-color:#e3e7eb!important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) [data-view-id="sidebar"] .logo-workbuddy-title {
+  color:#40474d!important;
+  font-weight:600!important;
+  letter-spacing:normal!important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) [data-view-id="sidebar"] :is(.conversation-section-label,[class*="_headerTopPadding_"]) {
+  background-color:#f3f6f8!important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) [data-view-id="sidebar"] :is(.conversation-list-tab-button.active,.conversation-list-tab-button-box.active,.conversation-list-tab-row.active,.cb-agent-card[class*="_selected_"],.cb-agent-card[class*="_active_"]) {
+  background:#e6eaed!important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) :is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
+  background-color:#f3f6f8!important;
+  background-image:none!important;
+  color:#40474d!important;
+  box-shadow:none!important;
+}
+/* Do not use home composer rules for conversations: preserve native chat
+   width/scroll, while giving the same white flat surface and neutral code. */
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):not(:has(.wb-home-route:not([hidden]):not([aria-hidden="true"]))) :is(.layout-window-frame__body,[data-view-id="main-content"],.conversation-shell,.conversation-timeline,.main-content) {
+  background:#fff!important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) :is(.conversation-shell,.conversation-timeline) :is(.cr-inline-code,.cr-widget-card,.cr-code-like-box,.cr-widget-header,.cr-code-like-box__header) {
+  background:#f3f4f6!important;
+  color:#272a30!important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) .cr-self-bubble {
+  background:#f3f4f6!important;
+}
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):not(:has(.wb-home-route:not([hidden]):not([aria-hidden="true"]))) #anonbuddy-skin-bg {
+  display:none!important;
+}
+/* The native top-level titlebar is a fixed full-width wrapper around
+   codebuddy-menubar (no stable parent class). Target precisely that child. */
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) body > :not(#anonbuddy-skin-menu):not(#anonbuddy-skin-bg):not([class*="popover"]):not([class*="dropdown"]):not([class*="modal"]):not([class*="dialog"]):not([class*="context-menu"]):not([role="dialog"]):not([role="menu"]):not([role="tooltip"]):has(> .codebuddy-menubar),
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) body > :not(#anonbuddy-skin-menu):not(#anonbuddy-skin-bg):not([class*="popover"]):not([class*="dropdown"]):not([class*="modal"]):not([class*="dialog"]):not([class*="context-menu"]):not([role="dialog"]):not([role="menu"]):not([role="tooltip"]):is(.workbuddy-menubar-container,.codebuddy-menubar) {
+  background-color:#f3f6f8!important;
+}
+
+/* Even if a host keeps a hidden home route mounted, an actual chat shell
+   must remain a clean, opaque Codex reading surface. */
+html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]) :is(.conversation-shell,.conversation-timeline) {
+  background:#fff!important;
+}
+
+html[data-anonbuddy-layout="codex-minimal"][data-anonbuddy-wallpaper-active="1"] .wb-homepage-disclaimer {
+  color:#fff!important;
+  text-shadow:0 1px 3px #000c!important;
 }

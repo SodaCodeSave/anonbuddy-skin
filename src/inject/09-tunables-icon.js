@@ -90,7 +90,7 @@
     glassInlineOriginals.clear();
   };
   const applyGlassBlur = () => {
-    if(isRestorePaused()){restoreGlassInline();return;}
+    if(isRestorePaused()||data.fixedThemePolicy){restoreGlassInline();return;}
     const want = "blur(" + (tunables.glassBlur * 0.3).toFixed(2) + "px)" + GLASS_FILTER_TAIL;
     for (const selector of GLASS_SURFACES) {
       const el = document.querySelector(selector);
@@ -124,7 +124,7 @@
   };
   const writeGlassVars = () => {
     glassVarFrame = 0;
-    if(isRestorePaused()){restoreGlassVars();return;}
+    if(isRestorePaused()||data.fixedThemePolicy){restoreGlassVars();return;}
     const root = document.documentElement;
     const setVar = (name, value) => {
       if (root.style.getPropertyValue(name) !== value) {
@@ -146,6 +146,12 @@
   const applyTunables = () => {
     if(bgLayer)bgLayer.style.display=isRestorePaused()?"none":"";
     if(isRestorePaused()){restoreGlassInline();restoreGlassVars();return;}
+    if(data.fixedThemePolicy){
+      restoreGlassInline();restoreGlassVars();
+      if(bgLayer){bgLayer.style.filter="";bgLayer.style.inset="0";}
+      if(weScrimEl)weScrimEl.style.background="transparent";
+      return;
+    }
     // ① 壁纸模糊：内联 filter —— 唯一一个必须"零延迟跟手"的参数
     const blurPx = tunables.bgBlur * 0.3;
     if (bgLayer) {

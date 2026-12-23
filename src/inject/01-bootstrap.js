@@ -7,6 +7,7 @@
   try { window.__anonbuddySkin?.copy?.stop?.(); } catch {}
   try { window.__anonbuddySkin?.dispose?.(); } catch {}
   delete window.__anonbuddySkin;
+  if(data.fixedThemePolicy)document.documentElement.dataset.anonbuddyFlat="1";else delete document.documentElement.dataset.anonbuddyFlat;
 
   // 用户主动选择暂停全部个性化：只记录开关，不清除任何用户配置。
   const RESTORE_PAUSED_KEY="anonbuddySkinRestorePaused";
@@ -44,8 +45,10 @@
   const panel = document.createElement("div");
   panel.style.cssText = "display:none;position:absolute;top:46px;right:0;min-width:200px;max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:12px;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.94);backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(0,0,0,.18);color:#17344f;";
 
+  if(data.fixedThemePolicy){panel.style.backdropFilter="none";panel.style.background="#fff";}
   const rows = new Map();
   const paint = (id) => {
+    if(data.fixedThemePolicy)id=(document.documentElement.dataset.anonbuddySkin==="codex-minimal"||document.documentElement.dataset.anonbuddyLayout==="codex-minimal")?"codex-minimal":null;
     for (const [rowId, row] of rows) {
       row.style.background = rowId === id ? "rgba(36,201,215,.16)" : "transparent";
       row.style.fontWeight = rowId === id ? "700" : "500";
