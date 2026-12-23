@@ -179,13 +179,12 @@
 
   const syncRestoreState=(resume=false)=>{
     if(isRestorePaused()){
-      const pick=readBuddyPick();if(pick?.phase==="request")finishBuddyPick("cancel",pick.id);
       suspendWallpaperMedia();
       // Theme pipeline supplied by automatic theme handler. Preserve all theme keys.
       suspendTheme();
     }else if(resume){resumeTheme();}
     applyTunables();applyIconVisibility();
-    applyCopy();applyHiddenElements();applyNavigationVisibility();applyBuddyImage();syncBuddyPicker();
+    applyCopy();applyHiddenElements();applyNavigationVisibility();applyBuddyImage();
     settingsPane?.__syncRestore?.();settingsPane?.__syncSelection?.();syncWeList();syncWeButtons();syncWeUi();
   };
   const setRestorePaused=paused=>{
@@ -457,6 +456,6 @@
     setBootTheme: (id) => { writeBootTheme(id); return readBootTheme(); },
   };
   if(isRestorePaused())syncRestoreState();
-  else {applyBuddyImage();syncBuddyPicker();}
+  else {applyBuddyImage();}
   startAutoTheme();
   return true;

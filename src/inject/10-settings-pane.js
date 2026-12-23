@@ -424,59 +424,48 @@
     const buddyLabel=nativeRole(document.createElement("span"),"title");buddyLabel.textContent="输入框 Buddy 形象";
     const buddyCaption=document.createElement("span");buddyCaption.className="wb-p-setting-caption";buddyCaption.textContent="本地图片，等比缩放不裁切，透明背景保留。仅替换已识别的输入框 Buddy。";
     buddyLabel.append(buddyCaption);
-    const buddyPreview=document.createElement("img");buddyPreview.dataset.wbBuddyPreview="1";buddyPreview.alt="Buddy 图片预览";buddyPreview.style.cssText="width:76px;height:56px;object-fit:contain;flex:none;border-radius:6px;";
+    const buddyPreview=document.createElement("img");buddyPreview.dataset.wbBuddyPreview="1";buddyPreview.alt="当前 Buddy 图片";buddyPreview.style.cssText="width:76px;height:56px;object-fit:contain;flex:none;border-radius:6px;";
     buddyRow.append(buddyLabel,buddyPreview);
     const buddyActions=document.createElement("div");buddyActions.className="wb-p-setting-actions";buddyActions.style.flexWrap="wrap";
     const buddyInput=document.createElement("input");buddyInput.type="file";buddyInput.accept="image/png,image/jpeg,image/webp";buddyInput.hidden=true;buddyInput.dataset.wbBuddyFile="1";
-    const buddyChoose=mkWeBtn("导入图片",false),buddyApply=mkWeBtn("应用图片",true),buddyReset=mkWeBtn("恢复默认 Buddy",false);
-    buddyChoose.dataset.wbBuddyChoose="1";buddyApply.dataset.wbBuddyApply="1";buddyReset.dataset.wbBuddyReset="1";
+    const buddyChoose=mkWeBtn("导入图片",true),buddyReset=mkWeBtn("恢复默认 Buddy",false);
+    buddyChoose.dataset.wbBuddyChoose="1";buddyReset.dataset.wbBuddyReset="1";
     const buddyStatus=document.createElement("span");buddyStatus.dataset.wbBuddyStatus="1";buddyStatus.className="wb-p-setting-caption";buddyStatus.setAttribute("role","status");
-    const buddyLocate=mkWeBtn("定位 Buddy",false),buddyClear=mkWeBtn("清除定位",false),buddyCancel=mkWeBtn("取消定位",false);
-    buddyLocate.dataset.wbBuddyLocate="1";buddyClear.dataset.wbBuddyClearLocation="1";buddyCancel.dataset.wbBuddyCancelLocation="1";
-    const buddyLocateStatus=document.createElement("span");buddyLocateStatus.dataset.wbBuddyLocateStatus="1";buddyLocateStatus.className="wb-p-setting-caption";buddyLocateStatus.setAttribute("role","status");
-    const buddyLocationActions=document.createElement("div");buddyLocationActions.className="wb-p-setting-actions";buddyLocationActions.style.flexWrap="wrap";
-    let draftBuddy=null, fileTicket=0;
+    const buddyResult=document.createElement("span");buddyResult.dataset.wbBuddyResult="1";buddyResult.className="wb-p-setting-caption";buddyResult.setAttribute("role","status");
+    let fileTicket=0,importingBuddy=false;
     const syncBuddy=()=>{
-      const value=draftBuddy?.value||buddyImage;
+      const value=buddyImage;
       buddyPreview.hidden=!value;
       if(value&&buddyPreview.getAttribute("src")!==value)buddyPreview.src=value;
       if(!value)buddyPreview.removeAttribute("src");
-      buddyApply.disabled=!draftBuddy;buddyReset.disabled=!buddyImage&&!draftBuddy;
-      const request=readBuddyPick(),pending=request?.phase==="request"&&request.expires>Date.now();
-      buddyLocate.disabled=!!pending;buddyCancel.disabled=!pending;buddyClear.disabled=!buddyLocation;
-      const message=pending?"请切回主页，点击右上角 Buddy 蓝框并确认（60秒内）。":request?.phase==="failed"?"定位无法安全应用，原定位保持不变。":buddyLocation?"已保存手动定位；找不到原位置时不会误替其他元素。":request?.phase==="expired"?"定位已超时，可以重新开始。":request?.phase==="cancel"?"定位已取消。":request?.phase==="failed"?"定位保存失败。":"自动定位未命中时可手动定位。";
-      if(buddyLocateStatus.textContent!==message)buddyLocateStatus.textContent=message;
+      buddyChoose.disabled=importingBuddy||isRestorePaused();buddyReset.disabled=!buddyImage&&!importingBuddy;
+      const report=readBuddyReport();
+      const message=isRestorePaused()?"个性化已暂停。":!value?"使用原生 Buddy。":report?.state==="applied"?"已应用到主页 Buddy。":report?.state==="ambiguous"?"图片已保存；主页有多个可能目标，保留原生 Buddy。":report?.state==="layout"?"图片已保存；替换可能改变原布局，保留原生 Buddy。":report?.state==="unmatched"?"图片已保存；未找到安全匹配，保留原生 Buddy。":"图片已保存，回到主页后自动应用。";
+      if(buddyResult.textContent!==message)buddyResult.textContent=message;
     };
     pane.__syncBuddy=syncBuddy;
-    buddyLocate.onclick=()=>{if(!startBuddyPick())buddyLocateStatus.textContent="本地存储失败，无法开始定位。";syncBuddy();};
-    buddyCancel.onclick=()=>{const request=readBuddyPick();if(request)finishBuddyPick("cancel",request.id);syncBuddy();};
-    buddyClear.onclick=()=>{clearBuddyLocation();syncBuddy();};
     buddyChoose.onclick=()=>buddyInput.click();
     buddyInput.onchange=async()=>{
       const file=buddyInput.files?.[0];buddyInput.value="";
       if(!file)return;
-      const ticket=++fileTicket,epoch=buddyEpoch;
-      draftBuddy=null;syncBuddy();buddyStatus.textContent="正在处理图片…";
+      const ticket=++fileTicket,globalTicket=++buddyImportTicket,epoch=buddyEpoch;
+      importingBuddy=true;syncBuddy();buddyStatus.textContent="正在处理图片…";
       try{
         const decoded=await decodeBuddyFile(file);
-        if(stopped||ticket!==fileTicket||epoch!==buddyEpoch||!pane.isConnected)return;
-        draftBuddy=decoded;syncBuddy();buddyStatus.textContent=decoded.width+" × "+decoded.height+" 像素 · 预览，请点击应用";
+        if(stopped||ticket!==fileTicket||globalTicket!==buddyImportTicket||epoch!==buddyEpoch)return;
+        if(!saveBuddyImage(decoded.value)){buddyStatus.textContent="无法保存图片，原设置保持不变。";return;}
+        buddyStatus.textContent=decoded.width+" × "+decoded.height+" 像素 · 已保存";
       }catch(error){if(ticket===fileTicket&&!stopped)buddyStatus.textContent=error.message;}
-    };
-    buddyApply.onclick=()=>{
-      if(!draftBuddy)return;
-      if(!saveBuddyImage(draftBuddy.value)){buddyStatus.textContent="本地存储空间不足，原设置保持不变。";return;}
-      draftBuddy=null;syncBuddy();buddyStatus.textContent="已保存，打开支持的输入框查看效果。";
+      finally{if(ticket===fileTicket&&!stopped){importingBuddy=false;syncBuddy();}}
     };
     buddyReset.onclick=()=>{
-      fileTicket++;draftBuddy=null;
-      buddyStatus.textContent=saveBuddyImage(null)?"已恢复默认 Buddy。":"本地存储写入失败。";syncBuddy();
+      fileTicket++;buddyImportTicket++;importingBuddy=false;
+      buddyStatus.textContent=clearBuddyImage()?"已恢复默认 Buddy。":"本地存储写入失败。";syncBuddy();
     };
     const buddyHint=document.createElement("p");buddyHint.className="wb-p-setting-caption";
-    buddyHint.style.cssText="padding:0 12px 9px;margin:0;";buddyHint.textContent="支持 PNG、JPEG、WebP（≤8 MB）。若主窗口没有变化，请提供 Buddy 样式诊断：主窗口开发者控制台运行 window.__anonbuddySkin.settings.buddyDiagnostic()，仅返回匹配数量和候选视觉类名。";
-    buddyActions.append(buddyChoose,buddyApply,buddyReset,buddyStatus,buddyInput);
-    buddyLocationActions.append(buddyLocate,buddyCancel,buddyClear,buddyLocateStatus);
-    buddyCard.append(buddyRow,buddyActions,buddyLocationActions,buddyHint);syncBuddy();
+    buddyHint.style.cssText="padding:0 12px 9px;margin:0;";buddyHint.textContent="支持 PNG、JPEG、WebP（≤8 MB）。导入后立即保存并自动替换主页输入框右上角 Buddy，无需定位或确认。无法识别时可在主页面开发控制台运行 window.__anonbuddySkin.settings.buddyDiagnostic() 查看脱敏兼容诊断。";
+    buddyActions.append(buddyChoose,buddyReset,buddyStatus,buddyResult,buddyInput);
+    buddyCard.append(buddyRow,buddyActions,buddyHint);syncBuddy();
     const navCard=document.createElement("div");
     navCard.className="wb-p-setting-card";
     const navHint=document.createElement("p");navHint.textContent="独立控制各入口是否显示；未识别的版本不强制隐藏，设置及会话不受影响。";navHint.style.cssText="font-size:12px;color:var(--wb-pane-muted);margin:0;padding:9px 12px;";
