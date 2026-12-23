@@ -1276,7 +1276,25 @@
       finally{devtoolsButton.disabled=false;}
     };
     devtoolsInfo.append(devtoolsName,devtoolsStatus);devtoolsRow.append(devtoolsInfo,devtoolsButton);
-    devtoolsCard.append(devtoolsRow);devtoolsGroup.append(devtoolsTitle,devtoolsCard);
+    const diagRow=document.createElement("div");diagRow.className="wb-p-setting-row";
+    const diagInfo=document.createElement("div");diagInfo.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere;";
+    const diagName=document.createElement("div");diagName.textContent="主页布局诊断";
+    const diagStatus=document.createElement("div");diagStatus.className="wb-p-setting-caption";diagStatus.style.userSelect="text";diagStatus.dataset.wbLayoutDiagnosisStatus="1";
+    diagStatus.textContent="先回到新建任务主页再打开设置。本地导出布局结构、尺寸、计算样式，不收集聊天文字、输入内容、图片、账号或存储。不会自动上传。";
+    const diagButton=mkWeBtn("导出布局诊断",false);diagButton.dataset.wbLayoutDiagnosis="1";
+    diagButton.onclick=async()=>{
+      if(!data.updateToken||![10333,10334].includes(data.updatePort)){diagStatus.textContent="请通过新版一键换肤启动器开启本机守护后重试。";return;}
+      diagButton.disabled=true;diagStatus.textContent="正在生成本地报告…";
+      try{
+        const res=await fetch("http://127.0.0.1:"+data.updatePort+"/layout-diagnostics",{method:"POST",headers:{"x-anonbuddy-update-token":data.updateToken},signal:AbortSignal.timeout(15000)});
+        const result=await res.json();if(!res.ok||!result.ok)throw Error(result.error||"导出失败");
+        if(typeof result.file!=="string"||!Number.isInteger(result.nodes))throw Error("报告无效");
+        diagStatus.textContent="已导出 "+result.nodes+" 个控件"+(result.truncated?"（已限制报告大小）":"")+"。在文件资源管理器中打开 Downloads / AnonBuddySkin-Diagnostics，检查后发送 JSON。完整路径："+result.file;
+      }catch(error){diagStatus.textContent="导出失败："+(error.message||"请检查主页面和守护程序");}
+      finally{diagButton.disabled=false;}
+    };
+    diagInfo.append(diagName,diagStatus);diagRow.append(diagInfo,diagButton);
+    devtoolsCard.append(devtoolsRow,diagRow);devtoolsGroup.append(devtoolsTitle,devtoolsCard);
     // Small independent tab groups: no host UI classes or component state.
     const tabsByPage={
       skin:[["theme","主题",listGroup,addGroup,autoThemeGroup],["wallpaper","壁纸",weGroup],["appearance","外观性能",playbackGroup,tuneGroup,restoreGroup],["update","更新工具",...(aboutGroup?[aboutGroup]:[]),devtoolsGroup]],

@@ -26,6 +26,7 @@ import { DEFAULT_CDP_PORT, readProductInfo, resolveStudioPaths } from "../src/co
 import { buildInjectionPayload } from "../src/injector.mjs";
 import { SkinGuard } from "../src/skin-guard.mjs";
 import { detectEdition, editionFromPort, installedVersion } from "../src/self-update.mjs";
+import { exportMainLayout } from "../src/layout-diagnostics.mjs";
 import { requestMainDevtools } from "../src/main-devtools.mjs";
 import { activationFingerprint, readInstalledCommit, runCommitUpdate } from "../src/commit-update.mjs";
 
@@ -132,7 +133,7 @@ async function main() {
     res.end(bytes);
   };
 
-  let preparedUpdate=null,updating=false;
+  let preparedUpdate=null,updating=false,diagnosing=false;
   const updateServer = createServer(async (req, res) => {
     // 渲染进程的 Origin 是 "null"（file:// 页面），不放行就过不来
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -166,6 +167,16 @@ async function main() {
           root: ROOT_DIR,
           cdpPort: args.port,
         });
+        return;
+      }
+      if(pathname==="/layout-diagnostics"&&req.method==="POST"){
+        if(req.headers["x-anonbuddy-update-token"]!==updateToken){sendJson(res,403,{ok:false,error:"无效开发工具凭据"});return;}
+        if(req.url!=="/layout-diagnostics"){sendJson(res,400,{ok:false,error:"不接受自定义诊断参数"});return;}
+        if(diagnosing){sendJson(res,409,{ok:false,error:"正在导出布局报告"});return;}
+        diagnosing=true;
+        try{const result=await exportMainLayout(args.port,{commit:product.commit});sendJson(res,200,{ok:true,...result});}
+        catch(error){sendJson(res,502,{ok:false,error:error.message==="请先回到新建任务主页，再打开设置导出"?error.message:"布局导出失败，请确认主页面处于打开状态且本机守护已启动。"});}
+        finally{diagnosing=false;}
         return;
       }
       if(pathname==="/main-devtools"&&req.method==="POST"){

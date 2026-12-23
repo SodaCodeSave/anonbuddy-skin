@@ -28,11 +28,17 @@ with sync_playwright() as p:
  ctx.route("http://fixture.test/**",lambda route:route.fulfill(status=200,content_type="text/html; charset=utf-8",body=markup))
  calls=[]
  devtools_calls=[]
+ diag_calls=[]
  def respond(route):
   req=route.request
   head={"access-control-allow-origin":"*","access-control-allow-headers":"x-anonbuddy-update-token,x-anonbuddy-update-proxy,x-anonbuddy-update-mirror,content-type","access-control-allow-methods":"GET,POST,OPTIONS"}
   if req.method=="OPTIONS":route.fulfill(status=204,headers=head);return
   assert req.headers.get("x-anonbuddy-update-token")=="f"*64
+  if req.url.endswith("/layout-diagnostics"):
+   assert req.method=="POST" and req.post_data is None
+   diag_calls.append(req.url)
+   body={"ok":True,"file":"C:/Users/demo/Downloads/AnonBuddySkin-Diagnostics/report.json","nodes":42,"truncated":False} if len(diag_calls)==1 else {"ok":False,"error":"请先回到新建任务主页，再打开设置导出"}
+   route.fulfill(status=200 if body["ok"] else 502,headers=head,content_type="application/json",body=json.dumps(body));return
   if req.url.endswith("/main-devtools"):
    assert req.method=="POST"
    devtools_calls.append(req.url)
@@ -86,5 +92,9 @@ with sync_playwright() as p:
  check("主页面开发工具按钮请求认证固定入口且提示未验证打开", "127.0.0.1:9334" in page.locator("[data-wb-main-devtools-status]").inner_text())
  page.locator("[data-wb-main-devtools]").click();page.wait_for_function("document.querySelector('[data-wb-main-devtools-status]').textContent.includes('DEVTOOLS_MAIN_NOT_FOUND')")
  check("无目标时开发工具提示具体失败",len(devtools_calls)==2)
+ page.locator("[data-wb-layout-diagnosis]").click();page.wait_for_function("document.querySelector('[data-wb-layout-diagnosis-status]').textContent.includes('report.json')")
+ check("诊断按钮仅固定认证 POST 并展示实际路径",len(diag_calls)==1 and "42" in page.locator("[data-wb-layout-diagnosis-status]").inner_text())
+ page.locator("[data-wb-layout-diagnosis]").click();page.wait_for_function("document.querySelector('[data-wb-layout-diagnosis-status]').textContent.includes('导出失败')")
+ check("诊断失败不伪造成功",len(diag_calls)==2)
  check("无注入运行错误",not errors)
  browser.close()
