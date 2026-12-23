@@ -1438,10 +1438,23 @@
     };
     diagInfo.append(diagName,diagStatus);diagRow.append(diagInfo,diagButton);
     devtoolsCard.append(devtoolsRow,diagRow);devtoolsGroup.append(devtoolsTitle,devtoolsCard);
+    const featureGroup=document.createElement("section"),featureCard=document.createElement("div");featureCard.className="wb-p-setting-card";
+    const claimCheck=document.createElement("input");claimCheck.type="checkbox";claimCheck.className="wb-p-switch";claimCheck.dataset.wbDailyClaim="1";claimCheck.setAttribute("role","switch");
+    const claimRow=makeSurfaceRow("自动领取 Buddy 加油站免费积分","仅在主窗口显示唯一可领取的每日免费活动时尝试原生按钮，每个本地日最多一次；不会确认其他弹窗。",claimCheck);
+    const claimNote=document.createElement("div");claimNote.className="wb-p-setting-caption";claimNote.style.cssText="padding:0 12px 10px;";claimNote.dataset.wbDailyClaimStatus="1";
+    const syncDailyClaim=()=>{claimCheck.checked=buddyStationClaim.enabled();claimCheck.setAttribute("aria-checked",String(claimCheck.checked));claimCheck.disabled=isRestorePaused();const v=buddyStationClaim.status();if(claimNote.textContent!==v)claimNote.textContent=v;};
+    claimCheck.onchange=()=>{buddyStationClaim.setEnabled(claimCheck.checked);syncDailyClaim();};
+    pane.__syncBuddyStationClaim=syncDailyClaim;
+    const replyCheck=document.createElement("input");replyCheck.type="checkbox";replyCheck.className="wb-p-switch";replyCheck.dataset.wbReplyModelAuthor="1";replyCheck.setAttribute("role","switch");
+    const replyRow=makeSurfaceRow("回复作者显示模型名与图标","只使用此回复自己的模型信息；不确定的历史消息保留 WorkBuddy。",replyCheck);
+    const syncReplyAuthor=()=>{replyCheck.checked=replyModelAuthorEnabled();replyCheck.setAttribute("aria-checked",String(replyCheck.checked));replyCheck.disabled=isRestorePaused();};
+    replyCheck.onchange=()=>{setReplyModelAuthorEnabled(replyCheck.checked);syncReplyAuthor();};
+    pane.__syncReplyAuthor=syncReplyAuthor;
+    featureCard.append(replyRow,claimRow,claimNote);featureGroup.append(mkSectionTitle("功能"),featureCard);syncReplyAuthor();syncDailyClaim();
     // Small independent tab groups: no host UI classes or component state.
     const tabsByPage={
       skin:[["theme","主题",listGroup,...(data.fixedThemePolicy?[]:[addGroup]),autoThemeGroup],["wallpaper","壁纸",weGroup],["appearance","外观性能",...(data.fixedThemePolicy?[surfaceGroup]:[]),playbackGroup,...(data.fixedThemePolicy?[]:[tuneGroup]),restoreGroup],["update","更新工具",...(aboutGroup?[aboutGroup]:[]),devtoolsGroup]],
-      custom:[["home","主页",personalGroup],["interface","界面",navGroup,toggleGroup,hiddenGroup]],
+      custom:[["home","主页",personalGroup],["interface","界面",navGroup,toggleGroup,hiddenGroup],["features","功能",featureGroup]],
     };
     const tabBar=document.createElement("div");tabBar.className="wb-p-tabs";tabBar.setAttribute("role","tablist");tabBar.setAttribute("aria-label","设置分类");
     const hint=document.createElement("div");hint.className="wb-p-note";hint.dataset.wbAutoManualHint="1";

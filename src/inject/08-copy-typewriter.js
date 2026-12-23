@@ -352,6 +352,9 @@
     disposeBuddyImage();
     disposeAutoTheme();
     disposeComposerPermission();
+    disposeChatFade();
+    disposeReplyModelAuthors();
+    buddyStationClaim.dispose();
     disposeSurfaceProfile();
     window.removeEventListener("storage",onCopyStorage);
     restoreCustomCopy();uprightCopyStyle.remove();

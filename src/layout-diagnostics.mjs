@@ -18,17 +18,20 @@ export function collectHomeLayout(){
     titleWrap:'.wb-home-header__title-wrap', title:'.wb-home-header__title',
     inputSlot:'.wb-home-input-slot,.wb-home-composer__input-slot', composer:'.cr-input-container',
     composerShell:'.wb-home-composer', footer:'.wb-home-route__footer', inputFooter:'.cr-input-footer', editor:'.cr-input-container textarea,.cr-input-container [contenteditable=true]',
-    chatShell:'.conversation-shell', chatTimeline:'.conversation-timeline', chatHeader:'.conversation-header,.conversation-title-bar,.conversation-toolbar',
+    chatShell:'.conversation-shell', chatTimeline:'.conversation-timeline', chatHeader:'.layout-window-frame__titlebar,.titlebar-row.workbuddy-topbar,.conversation-header,.conversation-title-bar,.conversation-toolbar',
     chatFooter:'.conversation-footer,.conversation-input-wrapper,.conversation-input-area,.conversation-input-shell,.conversation-composer,.conversation-bottom',
     chatGradient:'[class*="conversation-"][class*="gradient"],[class*="conversation-"][class*="fade"],[class*="cr-"][class*="bottom-gradient"]',
-    chatTag:'.cr-tag,.cr-message-tag,.cr-inline-code,.conversation-tag', placeholder:'.cr-input-container [data-placeholder],.cr-input-container [class*=placeholder i]', modelIcon:'.cr-model-selector__trigger-icon',
+    chatAgent:'.conversation-timeline .cr-agent', chatAgentChrome:'.conversation-timeline [class*=cr-agent__header],.conversation-timeline [class*=cr-agent__name],.conversation-timeline [class*=cr-agent__status],.conversation-timeline [class*=cr-agent__footer],.conversation-timeline [class*=cr-agent__meta]', chatModel:'.conversation-timeline .cr-agent [class*=model i],.conversation-timeline [class*=cr-model i]',
+    chatFade:'[data-anonbuddy-chat-fade],[data-anonbuddy-chat-fade-before],[data-anonbuddy-chat-fade-after],.cr-message-list-viewport,.cr-message-list', chatTag:'.cr-tag,.cr-message-tag,.cr-inline-code,.conversation-tag', placeholder:'.cr-input-container [data-placeholder],.cr-input-container [class*=placeholder i]', modelIcon:'.cr-model-selector__trigger-icon',
     toolbar:'.cr-input-toolbar', toolbarLeft:'.cr-input-toolbar__left', toolbarRight:'.cr-input-toolbar__right', permission:'[data-anonbuddy-permission-offset],button[class*=permission i],button[class*=approval i],[role=button][class*=permission i],[role=combobox][class*=permission i]', menu:'.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container'
   };
   const visible=e=>!!(e&&!e.closest("[hidden],[aria-hidden=true]")&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&getComputedStyle(e).display!=="none"&&getComputedStyle(e).visibility!=="hidden");
   const homes=[...document.querySelectorAll(selectors.route)].filter(visible);
-  const chats=[...document.querySelectorAll(".conversation-shell,.conversation-timeline")].filter(e=>visible(e)&&e.closest('[data-view-id="main-content"],.layout-window-frame__body'));
+  const mainChat=e=>visible(e)&&e.closest('[data-view-id="main-content"],.layout-window-frame__body');
+  const shells=[...document.querySelectorAll(".conversation-shell")].filter(mainChat);
+  const chats=shells.length?shells:[...document.querySelectorAll(".conversation-timeline")].filter(mainChat);
   const roots=chats.filter(e=>!chats.some(other=>other!==e&&other.contains(e)));
-  const page=roots.length===1?"chat":homes.length===1?"home":null;
+  const page=homes.length===1?"home":homes.length===0&&roots.length===1?"chat":null;
   if(!page)return {error:"LAYOUT_NOT_VISIBLE"};
   const home=page==="chat"?(roots[0].closest('[data-view-id="main-content"],.layout-window-frame__body')||roots[0]):homes[0];
   const side=document.querySelector(selectors.sidebar);
@@ -43,10 +46,12 @@ export function collectHomeLayout(){
     if(refs.has(e))return refs.get(e);
     const id=nodes.length;refs.set(e,id);nodes.push({e,id,parent});return id;
   };
+  const inViewport=e=>{const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;};
   for(const [key,selector] of Object.entries(selectors)){
     const candidates=[...document.querySelectorAll(selector)].filter(e=>
       (key==="sidebar"||key==="sidebarTitle"||key==="brandBlock"||key==="brandVersion"||key==="menu"||home.contains(e)||e.contains(home))&&visible(e));
-    anchors[key]=candidates.slice(0,10).map(add).filter(n=>n!==null);
+    const ordered=page==="chat"?candidates.sort((a,b)=>Number(inViewport(b))-Number(inViewport(a))):candidates;
+    anchors[key]=ordered.slice(0,10).map(add).filter(n=>n!==null);
   }
   // Breadth-first: all important ancestors first, then nearby children, bounded
   // depth/size. Sidebar gets a shallow view, avoiding repeated conversation rows.
@@ -74,7 +79,10 @@ export function collectHomeLayout(){
   // On chat routes, anchors identify the reading surface and decorations.
   // Do not walk entire user message subtrees (e.g. code blocks or attachments).
   if(page==="chat"){
-    for(const shell of roots)walk(shell,2,45);
+    for(const shell of roots)walk(shell,3,45);
+    // Sample agent chrome and footer branches even when the virtual list has
+    // heavily scrolled. Never traverse actual Markdown/message content here.
+    for(const el of [...home.querySelectorAll(selectors.chatAgentChrome+","+selectors.chatModel+","+selectors.chatHeader)].filter(e=>inViewport(e)&&!e.closest(".cr-markdown,.cr-text-block")).slice(0,15))walk(el,3,12);
     for(const el of home.querySelectorAll(selectors.chatFooter))walk(el,3,35);
     walk(home,4,65);
   }else walk(home,8,170);

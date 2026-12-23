@@ -37,7 +37,7 @@
     if(!pluginEntryActive||pluginSection!==next)settingsPane.__setSection(next);
     pluginSection=next;pluginEntryActive=true;
     settingsPane.__renderList();
-    settingsPane.__syncSwitch();settingsPane.__syncHidden();settingsPane.__syncPersonalization();settingsPane.__syncAutoTheme();settingsPane.__syncBuddy();settingsPane.__syncTunables();
+    settingsPane.__syncSwitch();settingsPane.__syncHidden();settingsPane.__syncPersonalization();settingsPane.__syncAutoTheme();settingsPane.__syncBuddy();settingsPane.__syncTunables();settingsPane.__syncBuddyStationClaim?.();settingsPane.__syncReplyAuthor?.();
     settingsPane.style.display="flex";
     hideNativePane(modal,content);
     return true;
@@ -119,7 +119,9 @@
     }else if(resume){resumeTheme();}
     applyTunables();applyIconVisibility();
     applyCopy();applyHiddenElements();applyNavigationVisibility();applyBuddyImage();
-    settingsPane?.__syncRestore?.();settingsPane?.__syncSelection?.();settingsPane?.__syncSurfaceProfile?.();syncWeList();syncWeButtons();syncWeUi();
+    replyModelAuthors.sync();
+    buddyStationClaim.scan();
+    settingsPane?.__syncRestore?.();settingsPane?.__syncBuddyStationClaim?.();settingsPane?.__syncReplyAuthor?.();settingsPane?.__syncSelection?.();settingsPane?.__syncSurfaceProfile?.();syncWeList();syncWeButtons();syncWeUi();
   };
   const setRestorePaused=paused=>{
     try{if(paused)localStorage.setItem(RESTORE_PAUSED_KEY,"1");else localStorage.removeItem(RESTORE_PAUSED_KEY);}
@@ -161,6 +163,8 @@
     setTheme:id=>{if((!data.fixedThemePolicy||canApplyTheme(id))&&manualThemeOverride())setTheme(id);},
     clearTheme:()=>{if(manualThemeOverride())clearTheme();},
     restorePersonalization:{paused:isRestorePaused,setPaused:setRestorePaused},
+    replyModelAuthor:{enabled:replyModelAuthorEnabled,setEnabled:setReplyModelAuthorEnabled},
+    buddyStationClaim,
     resetPosition,
     renameTheme,
     deleteCustomTheme,

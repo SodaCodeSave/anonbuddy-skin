@@ -1722,3 +1722,62 @@ html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbudd
   color:var(--anonbuddy-chat-ink,#f8fafc)!important;
   background-color:transparent!important;
 }
+
+/* Exact WorkBuddy 5.13 conversation chrome and assistant wrappers, identified
+   from a geometry-only diagnostic. The titlebar is a sibling of the shell. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .layout-window-frame__body:has(.conversation-timeline) :is(.layout-window-frame__titlebar,.titlebar-row.workbuddy-topbar,.titlebar-row__content,.workbuddy-topbar-options) {
+  --wb-text:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-text-primary:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-vscode-foreground:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .layout-window-frame__body:has(.conversation-timeline) .layout-window-frame__titlebar :is(div,span,button,h1,h2,h3,a,svg):not(:is([role="dialog"],[role="menu"],[role="tooltip"],.wb-popover,[class*="-dropdown-menu"],[class*="-context-menu"]) *) {
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .layout-window-frame__body:has(.conversation-timeline) .titlebar-row.workbuddy-topbar::before,
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .layout-window-frame__body:has(.conversation-timeline) .titlebar-row.workbuddy-topbar::after {
+  background:transparent!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline :is(.cr-frame__content,.cr-agent,.cr-agent__body-row,.cr-agent__body,.cr-agent__content,.cr-text-block,[class^="cr-agent__"],[class*=" cr-agent__"]):not(:is([class*="error"],[class*="warning"],[class*="success"],pre,.cr-markdown) *) {
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-text-primary:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-text-secondary:var(--anonbuddy-chat-muted,#d6dce5)!important;
+  --wb-text:var(--anonbuddy-chat-ink,#f8fafc)!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline :is([class*="cr-agent__header"],[class*="cr-agent__author"],[class*="cr-agent__name"],[class*="cr-agent__status"],[class*="cr-agent__duration"],[class*="cr-agent__meta"],[class*="cr-agent__footer"]) :is(span,div,button,a):not(:is([role="dialog"],[role="menu"],[role="tooltip"],.wb-popover,[class*="-dropdown-menu"],[class*="-context-menu"]) *) {
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline :is([class*="cr-agent__status"],[class*="cr-agent__duration"],[class*="cr-agent__meta"],[class*="cr-agent__footer"]) {
+  color:var(--anonbuddy-chat-muted,#d6dce5)!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.cr-message-list-viewport,.cr-message-list,.cr-message-list__content) {
+  background:transparent!important;
+  box-shadow:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.cr-message-list-viewport,.cr-message-list,.cr-message-list__content)::before,
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.cr-message-list-viewport,.cr-message-list,.cr-message-list__content)::after,
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root [data-anonbuddy-chat-fade="1"],
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root [data-anonbuddy-chat-fade-before="1"]::before,
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root [data-anonbuddy-chat-fade-after="1"]::after {
+  background:transparent!important;
+  box-shadow:none!important;
+}
+/* Per-reply model mark follows the readable chat ink without recoloring
+   brand-colored artwork or touching raster images. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline svg[data-anonbuddy-reply-model="icon"] {
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline svg[data-anonbuddy-reply-model="icon"]:not([fill]),
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline svg[data-anonbuddy-reply-model="icon"] :is(path,circle,ellipse,rect,polygon,polyline,line):is([fill="#000" i],[fill="#000000" i],[fill="black" i]) {
+  fill:currentColor!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline svg[data-anonbuddy-reply-model="icon"] :is(path,circle,ellipse,rect,polygon,polyline,line):is([stroke="#000" i],[stroke="#000000" i],[stroke="black" i]) {
+  stroke:currentColor!important;
+}

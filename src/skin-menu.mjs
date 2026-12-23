@@ -36,6 +36,9 @@ const SCRIPT_PARTS = [
   "09e-buddy-image.js", // 本地 Buddy 图片
   "09f-auto-theme.js", // 自动换肤
   "09g-composer-layout.js", // 原生输入工具栏布局
+  "09h-chat-polish.js", // Native chat chrome corrections
+  "09i-reply-model-author.js", // Per-message model author
+  "09j-buddy-station-claim.js", // Optional native free reward
   "10-settings-pane.js",     // 设置面板集成
   "11-settings-fallback.js", // 设置界面可读性兜底 + window.__anonbuddySkin
 ];

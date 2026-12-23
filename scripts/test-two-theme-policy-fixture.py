@@ -77,4 +77,13 @@ with sync_playwright() as p:
  assert page.evaluate("!document.documentElement.dataset.anonbuddySkin")
  assert page.evaluate("localStorage.getItem('workbuddyCustomThemes')")==original
  print("PASS production menu has native + Codex only, 4:3 SVG cards, migrates old selection, blocks old themes, retains saved data")
+ page.locator("#"+page.evaluate("window.__anonbuddySkin.settings.customEntryId")).click()
+ page.locator("[data-wb-settings-tab=features]").click()
+ daily=page.locator("[data-wb-daily-claim]");author=page.locator("[data-wb-reply-model-author]")
+ assert not daily.is_checked() and author.is_checked()
+ daily.check();assert page.evaluate("window.__anonbuddySkin.buddyStationClaim.enabled()")
+ daily.uncheck();assert not page.evaluate("window.__anonbuddySkin.buddyStationClaim.enabled()")
+ author.uncheck();assert not page.evaluate("window.__anonbuddySkin.replyModelAuthor.enabled()")
+ author.check();assert page.evaluate("window.__anonbuddySkin.replyModelAuthor.enabled()")
+ print("PASS real feature settings switch daily reward and model author")
  browser.close()
