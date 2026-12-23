@@ -43,7 +43,7 @@ with sync_playwright() as p:
         check(prefix+"默认原生各入口保留",all(main.locator("#nav-"+key).is_visible() for key in ids))
         check(prefix+"默认名称欢迎文字与逐字动画",main.locator(".logo-workbuddy-title").inner_text()=="ChihayaAnon AI" and main.locator(".wb-home-header__title > span > i").count()==6)
         entry=child.locator("#anonbuddy-skin-menu-settings-entry")
-        check(prefix+"独立设置分组名与皮肤入口",entry.inner_text()=="皮肤" and child.locator("#anonbuddy-skin-menu-settings-group .settings-navigation__group-title").inner_text()=="外观设置")
+        check(prefix+"独立设置分组名与皮肤入口",entry.inner_text()=="皮肤" and child.locator("#anonbuddy-skin-menu-settings-group .wb-p-nav-title").inner_text()=="外观设置")
         check(prefix+"悬浮与导航图标均为 SVG", main.locator("#anonbuddy-skin-menu>button svg>path").count()==1 and entry.locator("svg>path").count()==1 and main.locator("#anonbuddy-skin-menu>button").first.evaluate("e=>getComputedStyle(e).backgroundImage")=="none")
         child.locator("#anonbuddy-skin-menu-custom-entry").click()
         child.locator("[data-wb-copy=brand]").fill("主人 AI")
@@ -51,6 +51,7 @@ with sync_playwright() as p:
         child.locator("[data-wb-copy-save]").click()
         main.wait_for_function("document.querySelector('.logo-workbuddy-title').textContent==='主人 AI'")
         check(prefix+"设置页文字同步且纯文本显示",main.locator(".wb-home-header__title").inner_text()=="<星匣> Hello" and main.locator(".wb-home-header__title > span > i").count()==10 and main.locator("#chat-body h2").inner_text()=="WorkBuddy AI")
+        child.locator("[data-wb-settings-tab=interface]").click()
         for key in ids:
             control="expert-tools" if key in ["expert","skills","connectors"] else key
             child.locator("[data-wb-nav-hidden="+control+"]").check()
@@ -71,6 +72,7 @@ with sync_playwright() as p:
         child.locator("[data-wb-nav-reset]").click()
         main.wait_for_function("getComputedStyle(document.querySelector('#nav-assistant')).display!=='none'")
         check(prefix+"全部功能入口恢复",all(main.locator("#nav-"+key).is_visible() for key in ids))
+        child.locator("[data-wb-settings-tab=home]").click()
         child.locator("[data-wb-copy-reset]").click()
         main.wait_for_function("document.querySelector('.logo-workbuddy-title').textContent==='ChihayaAnon AI'")
         check(prefix+"恢复默认文字",main.locator(".wb-home-header__title").inner_text()=="探索未至之境")

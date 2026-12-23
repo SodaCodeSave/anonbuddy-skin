@@ -19,13 +19,7 @@
   let pluginEntry = null;       // 左侧导航条目
   let pluginEntryActive = false;
 
-  // 面板配色必须跟着「设置弹窗自身的底色」走，而不是跟着皮肤主题走。
-  // 踩过的坑：设置弹窗是 WorkBuddy 原生的白色/深色实底，皮肤并没有把它染色
-  // （皮肤只覆盖主页视图，弹窗保持原生）。如果按皮肤主题取色，选中深色皮肤时
-  // 会把文字设成浅色 —— 白色弹窗上就成了白字白底，整个面板"看起来是空的"。
-  // 所以这里直接读内容区的实际计算背景色来判断深浅。
-  // 注意：这段代码整体在模板字符串里，正则里的反斜杠会被模板字面量吃掉一层，
-  // 所以字面量要写成双反斜杠（同文件 file.name.replace 那处的做法）。
+  // 插件设置使用独立样式与系统深浅色；宿主仅提供挂载容器。
   // 设置弹窗根容器解析：按候选列表逐个试，不依赖单一类名，也不依赖任何顺序。
   // 旧版（5.5.x）：设置是主窗口内的弹层，根是 .settings-modal-overlay。
   // 新版（5.6.x）：设置跑在独立 renderer 窗口里，没有 overlay 包装，根是 .settings-modal--window。
@@ -36,16 +30,6 @@
       if (el) return el;
     }
     return null;
-  };
-
-  const paneSurface = () => {
-    const modal=resolveSettingsRoot(), content=modal?.querySelector(".settings-modal__content");
-    for(const el of [content,modal,document.body]){
-      if(!el)continue;
-      const m=/rgba?\(([0-9]+),\s*([0-9]+),\s*([0-9]+)(?:,\s*([0-9.]+))?/.exec(getComputedStyle(el).backgroundColor);
-      if(m&&(m[4]===undefined||Number(m[4])>=.9))return "#"+[1,2,3].map(i=>Number(m[i]).toString(16).padStart(2,"0")).join("");
-    }
-    return document.body.getAttribute("data-vscode-theme-kind")==="dark" || getComputedStyle(document.documentElement).colorScheme.startsWith("dark")?"#242424":"#f5f5f5";
   };
 
   const currentThemeId = () => document.documentElement.dataset.anonbuddySkin ?? null;
@@ -60,21 +44,20 @@
   const mkWeBtn = (text, primary) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    nativeRole(btn,primary?"primary":"button");
     btn.textContent = text;
     btn.style.cssText = "border-radius:8px;cursor:pointer;font:500 12px/1 system-ui;padding:7px 11px;" +
       (primary
-        ? "border:1px solid var(--wb-pane-accent,#24c9d7);background:var(--wb-pane-accent,#24c9d7);color:#fff;"
+        ? "border:1px solid var(--wb-pane-accent,#24c9d7);background:var(--wb-pane-accent,#24c9d7);color:var(--wb-pane-on-accent,#fff);"
         : "border:1px solid var(--wb-pane-border,rgba(0,0,0,.14));background:transparent;color:inherit;");
     return btn;
   };
   const mkWeHeadRow = (labelText) => {
     const rowEl = document.createElement("div");
-    rowEl.style.cssText = "display:flex;align-items:center;gap:10px;";
-    nativeRole(rowEl,"row");
+    rowEl.className="wb-p-control-row";rowEl.style.cssText = "display:flex;align-items:center;gap:10px;";
+
     const labelEl = document.createElement("span");
     labelEl.textContent = labelText;
-    nativeRole(labelEl,"title");
+
     labelEl.style.cssText = "flex:none;font:400 12px/1.4 system-ui;opacity:.8;";
     rowEl.appendChild(labelEl);
     return rowEl;
@@ -90,25 +73,48 @@
   const PANE_STYLE_ID = data.menuId + "-pane-style";
   const ensurePaneStyle = () => {
     const existing=document.getElementById(PANE_STYLE_ID);
-    if(existing?.dataset.wbLayout==="native-compact-v1")return;
+    if(existing?.dataset.wbLayout==="self-contained-v2")return;
     existing?.remove();
     const styleEl = document.createElement("style");
     styleEl.id = PANE_STYLE_ID;
-    styleEl.dataset.wbLayout="native-compact-v1";
+    styleEl.dataset.wbLayout="self-contained-v2";
     styleEl.textContent = [
-      "#"+pluginPaneId+"{box-sizing:border-box;font-size:13px;line-height:1.45;}",
+      "#"+pluginPaneId+",.wb-p-nav-group{--wb-pane-surface:#f7f6fa;--wb-pane-card:#ffffff;--wb-pane-text:#23212a;--wb-pane-muted:#676373;--wb-pane-input:#f3f1f7;--wb-pane-border:#e3dfea;--wb-pane-accent:#6354b5;--wb-pane-on-accent:#fff;--wb-pane-active:#e9e3ff;--wb-pane-hover:#eeebf5;--wb-pane-switch-off:#a7a2b2;--wb-pane-track:#dfd9e9;--wb-p-switch-width:36px;--wb-p-switch-height:22px;--wb-p-switch-thumb:16px;color-scheme:light;}",
+      "@media(prefers-color-scheme:dark){#"+pluginPaneId+",.wb-p-nav-group{--wb-pane-surface:#201f26;--wb-pane-card:#292731;--wb-pane-text:#f0edf6;--wb-pane-muted:#b8b1c7;--wb-pane-input:#35323f;--wb-pane-border:#454050;--wb-pane-accent:#c4b5ff;--wb-pane-on-accent:#2a1d66;--wb-pane-active:#403568;--wb-pane-hover:#383444;--wb-pane-switch-off:#6e687b;--wb-pane-track:#544d62;color-scheme:dark;}}",
+      "#"+pluginPaneId+"{box-sizing:border-box;font-size:13px;line-height:1.45;min-width:0;background:var(--wb-pane-surface)!important;color:var(--wb-pane-text)!important;container-type:inline-size;}",
+      ".wb-p-nav-group{margin:10px 4px 0;padding:6px;border:1px solid var(--wb-pane-border);border-radius:12px;background:var(--wb-pane-surface);color:var(--wb-pane-text);font:500 13px/1.4 system-ui;}",
+      ".wb-p-nav-title{padding:4px 8px;font-size:11px;font-weight:650;color:var(--wb-pane-muted);}",
+      ".wb-p-nav-entry{display:flex;width:100%;align-items:center;gap:8px;border:0;border-radius:8px;padding:8px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;}",
+      ".wb-p-nav-entry span:last-child{min-width:0;overflow-wrap:anywhere;white-space:normal;}",
+      ".wb-p-nav-entry:hover{background:var(--wb-pane-hover);}.wb-p-nav-entry[aria-current=page]{background:var(--wb-pane-active);color:var(--wb-pane-accent);font-weight:650;}",
+      ".settings-navigation[data-wb-plugin-nav-active] .settings-navigation__item--active{background:transparent!important;font-weight:400!important;color:inherit!important;box-shadow:none!important;}",
+      ".wb-p-nav-entry:focus-visible,#"+pluginPaneId+" :is(button,input,select,[tabindex]):focus-visible{outline:2px solid var(--wb-pane-accent);outline-offset:2px;}",
+      ".wb-p-header{flex:none;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:13px 16px 8px;}",
+      ".wb-p-heading{margin:0;font:650 20px/1.3 system-ui;letter-spacing:-.025em;}",
+      ".wb-p-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;flex:none;margin:0 16px 6px;padding:4px;border:1px solid var(--wb-pane-border);border-radius:12px;background:var(--wb-pane-input);}",
+      ".wb-p-tab{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:8px;background:transparent;color:var(--wb-pane-muted);font:600 12px/1.35 system-ui;padding:9px 10px;cursor:pointer;white-space:nowrap;}",
+      ".wb-p-tab[aria-selected=true]{background:var(--wb-pane-active);color:var(--wb-pane-text);box-shadow:0 1px 2px #0001;}.wb-p-tab:hover{color:var(--wb-pane-text);}",
+      ".wb-p-note{margin:0 16px 6px;padding:7px 10px;color:var(--wb-pane-muted);background:var(--wb-pane-card);border:1px solid var(--wb-pane-border);border-radius:8px;font-size:11px;}",
+      ".wb-p-panel-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 16px 18px;scrollbar-width:thin;}",
+      ".wb-p-tab-panel{min-width:0;}.wb-p-tab-panel>*{margin-bottom:12px!important;}",
+      "#"+pluginPaneId+" [hidden]{display:none!important;}",
+      "#"+pluginPaneId+" button:disabled{opacity:.45;cursor:not-allowed;}",
+      "#"+pluginPaneId+" .wb-p-setting-row>span:first-child{min-width:0;}",
+      "#"+pluginPaneId+" .wb-p-setting-row>*{min-width:0;}",
+      "@container (max-width:330px){.wb-p-header{padding:10px 10px 7px}.wb-p-heading{font-size:17px}.wb-p-tabs{margin:0 10px 5px}.wb-p-tab{padding:8px 7px;font-size:11px;gap:4px}.wb-p-note{margin:0 10px 5px}.wb-p-panel-body{padding:4px 10px 12px}.wb-p-setting-row{flex-wrap:wrap;gap:7px}.wb-p-compact-input{width:100%!important;max-width:100%;}.wb-p-setting-row .wb-p-switch{margin-left:auto!important}.wb-p-setting-actions{gap:5px}.wb-p-control-row{flex-wrap:wrap;min-width:0}.wb-p-control-row>span{overflow-wrap:anywhere;max-width:100%}.wb-p-control-stack{width:100%;justify-content:flex-start!important}.wb-p-header button{font-size:11px;padding:7px 8px!important}}",
+
       "#"+pluginPaneId+" *{box-sizing:border-box;}",
-      ".wb-p-section-label{margin:0 0 7px;font-weight:500;font-size:12px;color:var(--wb-pane-muted);}",
-      ".wb-p-setting-card{border-radius:12px!important;border:0!important;background:var(--wb-pane-card)!important;box-shadow:none!important;overflow:hidden;}",
-      ".wb-p-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;min-height:43px;font-size:13px;font-weight:500;}",
+      ".wb-p-section-label{margin:0 0 7px;font-weight:650!important;font-size:12px!important;color:var(--wb-pane-muted)!important;opacity:1!important;}",
+      ".wb-p-setting-card{border-radius:12px!important;border:1px solid var(--wb-pane-border)!important;background:var(--wb-pane-card)!important;box-shadow:none!important;overflow:hidden;}",
+      ".wb-p-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;min-height:40px;font-size:13px;font-weight:550;}",
       ".wb-p-setting-row+.wb-p-setting-row{border-top:1px solid var(--wb-pane-border);}",
       ".wb-p-setting-caption{display:block;font-size:12px;color:var(--wb-pane-muted);font-weight:400;margin-top:2px;}",
-      ".wb-p-compact-input{min-width:0;width:min(245px,48%);border:1px solid var(--wb-pane-border);background:var(--wb-pane-input);color:inherit;border-radius:6px;padding:6px 8px;font:400 12px/1.4 system-ui;}",
-      ".wb-p-switch{appearance:none;-webkit-appearance:none;width:var(--wb-native-switch-width,34px);height:var(--wb-native-switch-height,20px);min-width:var(--wb-native-switch-width,34px);position:relative;border:0!important;border-radius:999px;background:var(--wb-native-switch-off,var(--wb-pane-switch-off));cursor:pointer;margin:0;box-shadow:none;}",
-      ".wb-p-switch:checked{background:var(--wb-native-switch-on,var(--wb-pane-native-accent));}",
-      ".wb-p-switch::after{content:'';position:absolute;top:calc((var(--wb-native-switch-height,20px) - var(--wb-native-switch-thumb,16px))/2);left:2px;width:var(--wb-native-switch-thumb,16px);height:var(--wb-native-switch-thumb,16px);border-radius:50%;background:var(--wb-native-switch-thumb-bg,white);transition:transform .16s;}",
-      ".wb-p-switch:checked::after{transform:translateX(calc(var(--wb-native-switch-width,34px) - var(--wb-native-switch-thumb,16px) - 4px));}",
-      ".wb-p-switch:focus-visible,.wb-p-wallpaper-pick:focus-visible{outline:2px solid var(--wb-pane-native-accent);outline-offset:-2px;}",
+      ".wb-p-compact-input{min-width:0;width:min(245px,48%);border:1px solid var(--wb-pane-border);background:var(--wb-pane-input);color:inherit;border-radius:8px;padding:7px 9px;font:400 12px/1.4 system-ui;}",
+      ".wb-p-switch{appearance:none;-webkit-appearance:none;width:var(--wb-p-switch-width,34px);height:var(--wb-p-switch-height,20px);min-width:var(--wb-p-switch-width,34px);position:relative;border:0!important;border-radius:999px;background:var(--wb-p-switch-off,var(--wb-pane-switch-off));cursor:pointer;margin:0;box-shadow:none;}",
+      ".wb-p-switch:checked{background:var(--wb-p-switch-on,var(--wb-pane-accent));}",
+      ".wb-p-switch::after{content:'';position:absolute;top:calc((var(--wb-p-switch-height,20px) - var(--wb-p-switch-thumb,16px))/2);left:2px;width:var(--wb-p-switch-thumb,16px);height:var(--wb-p-switch-thumb,16px);border-radius:50%;background:var(--wb-p-switch-thumb-bg,white);transition:transform .16s;}",
+      ".wb-p-switch:checked::after{transform:translateX(calc(var(--wb-p-switch-width,34px) - var(--wb-p-switch-thumb,16px) - 4px));}",
+      ".wb-p-switch:focus-visible,.wb-p-wallpaper-pick:focus-visible{outline:2px solid var(--wb-pane-accent);outline-offset:-2px;}",
       ".wb-p-wallpaper-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,100px),1fr));gap:7px;padding:9px 12px;}",
       ".wb-p-wallpaper-cell{position:relative;min-width:0;border:1px solid transparent;border-radius:9px;overflow:hidden;isolation:isolate;}",
       ".wb-p-wallpaper-pick{display:block;width:100%;aspect-ratio:4/3;position:relative;padding:0;border:0;background:linear-gradient(135deg,#768c97,#46515f);color:white;text-align:left;cursor:pointer;overflow:hidden;}",
@@ -117,20 +123,20 @@
       ".wb-p-wallpaper-title{font:500 11px/1.35 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;}",
       ".wb-p-wallpaper-meta{font:400 10px/1.3 system-ui;opacity:.88;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
       ".wb-p-wallpaper-status{position:absolute;top:5px;left:5px;background:rgba(0,0,0,.62);padding:2px 5px;border-radius:5px;color:white;font:600 10px/1.2 system-ui;pointer-events:none;}",
-      ".wb-p-wallpaper-cell[data-selected='1']{outline:2px solid var(--wb-pane-native-accent);outline-offset:-2px;}",
-      ".wb-p-wallpaper-cell[data-selected='1'] .wb-p-wallpaper-status{background:var(--wb-pane-native-accent);}",
+      ".wb-p-wallpaper-cell[data-selected='1']{outline:2px solid var(--wb-pane-accent);outline-offset:-2px;}",
+      ".wb-p-wallpaper-cell[data-selected='1'] .wb-p-wallpaper-status{background:var(--wb-pane-accent);}",
       ".wb-p-wallpaper-pin{position:absolute!important;top:4px;right:4px;background:rgba(0,0,0,.65)!important;color:white!important;border:0!important;font-size:10px!important;padding:4px 6px!important;border-radius:5px!important;}",
       ".wb-p-setting-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;}",
       ".wb-p-slider{width:100%;min-width:0;}",
-      ".wb-p-slider:not([data-wb-native-match=range]){-webkit-appearance:none;appearance:none;height:18px;margin:0;background:transparent;cursor:pointer;user-select:none;}",
-      ".wb-p-slider:not([data-wb-native-match=range])::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--wb-pane-track,rgba(0,0,0,.12));}",
-      ".wb-p-slider:not([data-wb-native-match=range])::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--wb-pane-card,#fff);border:2px solid var(--wb-pane-accent,#24c9d7);box-shadow:none;transition:transform .12s cubic-bezier(.16,1,.3,1);}",
-      ".wb-p-slider:not([data-wb-native-match=range]):hover::-webkit-slider-thumb{transform:scale(1.12);}",
-      ".wb-p-slider:not([data-wb-native-match=range]):active::-webkit-slider-thumb{transform:scale(1.2);}",
+      ".wb-p-slider{-webkit-appearance:none;appearance:none;height:18px;margin:0;background:transparent;cursor:pointer;user-select:none;}",
+      ".wb-p-slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--wb-pane-track,rgba(0,0,0,.12));}",
+      ".wb-p-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--wb-pane-card,#fff);border:2px solid var(--wb-pane-accent,#24c9d7);box-shadow:none;transition:transform .12s cubic-bezier(.16,1,.3,1);}",
+      ".wb-p-slider:hover::-webkit-slider-thumb{transform:scale(1.12);}",
+      ".wb-p-slider:active::-webkit-slider-thumb{transform:scale(1.2);}",
       ".wb-p-slider:focus-visible{outline:2px solid var(--wb-pane-accent,#24c9d7);outline-offset:2px;border-radius:4px;}",
       ".wb-p-value{flex:none;min-width:48px;padding:2px 8px;border-radius:999px;font:500 12px/1.4 ui-monospace,monospace;text-align:center;opacity:.9;background:var(--wb-pane-active,rgba(0,0,0,.06));}",
       ".wb-p-row{display:flex;align-items:center;gap:10px;min-height:32px;}",
-      "@media (prefers-reduced-motion: reduce){.wb-p-slider:not([data-wb-native-match=range])::-webkit-slider-thumb{transition:none;}}",
+      "@media (prefers-reduced-motion: reduce){.wb-p-slider::-webkit-slider-thumb{transition:none;}}",
     ].join("");
     document.head.appendChild(styleEl);
   };
@@ -145,15 +151,16 @@
     pane.style.cssText = "display:none;flex-direction:column;height:100%;overflow:hidden;font:400 13px/1.45 system-ui;color:var(--wb-pane-text,#1a1a1a);";
 
     // 头部：和原生 settings-modal__header 对齐
-    const header = document.createElement("div");
+    const headerBar=document.createElement("div");headerBar.className="wb-p-header";
+    const header = document.createElement("h2");header.className="wb-p-heading";
     header.textContent = data.pluginName;
-    header.style.cssText = "flex:none;padding:12px 18px 10px;font:600 16px/1.4 system-ui;";
-    header.dataset.wbSettingsHeader="1";
-    nativeRole(header,"header");
-    pane.appendChild(header);
 
-    const body = nativeRole(document.createElement("div"),"panel");
-    body.style.cssText = "flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 18px 18px;";
+    header.dataset.wbSettingsHeader="1";
+
+    headerBar.append(header);pane.append(headerBar);
+
+    const body = document.createElement("div");
+    body.className="wb-p-panel-body";
 
     // ---- 分组 1：皮肤列表 ----
     // 行的主题 id 存在 data-wb-theme-id 上，null（原生界面）编码成 "native"：
@@ -173,7 +180,7 @@
     //    容器底色会透上来，hairline 分隔线那套会直接失效。
     const listCard = document.createElement("div");
     listCard.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px;padding:6px;border-radius:12px;border:1px solid var(--wb-pane-border,rgba(0,0,0,.08));background:var(--wb-pane-card,#fff);";
-    listGroup.append(listLabel, listCard);
+    listLabel.className="wb-p-section-label";listGroup.append(listLabel, listCard);
 
     // 原生界面行 + 全部内置主题 + 全部自定义主题
     const paneRows = new Map();
@@ -189,7 +196,8 @@
           onLeave: () => syncPaneSelection(),
         });
         // 网格单元格：自带圆角与边框（不再是"整块卡片 + 行间分隔线"）
-        item.style.padding = "8px 10px";
+        item.setAttribute("role","button");item.tabIndex=0;item.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();item.click();}});
+        item.style.padding = "10px 10px";
         item.style.borderRadius = "8px";
         item.style.border = "1px solid var(--wb-pane-border,rgba(0,0,0,.06))";
         // 名字在窄格子里要能吃满剩余宽度，否则截断得太早
@@ -221,7 +229,7 @@
     const syncPaneSelection = () => {
       const active = currentThemeId();
       for (const [id, item] of paneRows) {
-        const on = id === active;
+        const on = id === active;item.setAttribute("aria-pressed",String(on));
         if (item.__check) item.__check.style.opacity = on ? "1" : "0";
         item.style.background = on ? "var(--wb-pane-active,rgba(36,201,215,.12))" : "transparent";
         // 网格里每格是独立卡片，选中态再给一道强调色描边，比只靠一个 ✓ 更醒目
@@ -258,8 +266,9 @@
     addRow.addEventListener("mouseenter", () => { addRow.style.background = "var(--wb-pane-hover,rgba(0,0,0,.04))"; });
     addRow.addEventListener("mouseleave", () => { addRow.style.background = "transparent"; });
     addRow.addEventListener("click", () => picker.click());
+    addRow.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();picker.click();}});
     addCard.appendChild(addRow);
-    addGroup.append(addLabel, addCard);
+    addLabel.className="wb-p-section-label";addCard.className="wb-p-setting-card";addGroup.append(addLabel, addCard);
 
     // ---- 分组 3：悬浮图标开关 ----
     const toggleGroup = document.createElement("div");
@@ -277,7 +286,7 @@
     const toggleDesc = document.createElement("div");
     toggleDesc.textContent = "关闭后隐藏页面上的悬浮按钮，仍可从本页切换皮肤。";
     toggleDesc.style.cssText = "font-size:12px;opacity:.55;margin-top:2px;";
-    nativeRole(toggleTitle,"title");nativeRole(toggleDesc,"caption");
+
     toggleCopy.append(toggleTitle, toggleDesc);
 
     // 开关：仿原生 wb-switch 的两态按钮
@@ -285,15 +294,15 @@
     switchEl.type = "button";
     switchEl.setAttribute("role", "switch");
     switchEl.dataset.wbIconToggle = "1";
-    switchEl.style.cssText = "flex:none;position:relative;width:var(--wb-native-switch-width,34px);height:var(--wb-native-switch-height,20px);border-radius:999px;border:none;padding:0;cursor:pointer;transition:background .18s;";
+    switchEl.style.cssText = "flex:none;position:relative;width:var(--wb-p-switch-width,34px);height:var(--wb-p-switch-height,20px);border-radius:999px;border:none;padding:0;cursor:pointer;transition:background .18s;";
     const knob = document.createElement("span");
-    knob.style.cssText = "position:absolute;top:calc((var(--wb-native-switch-height,20px) - var(--wb-native-switch-thumb,16px))/2);left:2px;width:var(--wb-native-switch-thumb,16px);height:var(--wb-native-switch-thumb,16px);border-radius:50%;background:var(--wb-native-switch-thumb-bg,#fff);box-shadow:none;transition:transform .18s;";
-    nativeRole(switchEl,"switch");nativeRole(knob,"switchThumb");
+    knob.style.cssText = "position:absolute;top:calc((var(--wb-p-switch-height,20px) - var(--wb-p-switch-thumb,16px))/2);left:2px;width:var(--wb-p-switch-thumb,16px);height:var(--wb-p-switch-thumb,16px);border-radius:50%;background:var(--wb-p-switch-thumb-bg,#fff);box-shadow:none;transition:transform .18s;";
+
     switchEl.appendChild(knob);
     const syncSwitch = () => {
       switchEl.setAttribute("aria-checked", iconHidden ? "false" : "true");
-      switchEl.style.background = iconHidden ? "var(--wb-native-switch-off,var(--wb-pane-switch-off))" : "var(--wb-native-switch-on,var(--wb-pane-native-accent))";
-      knob.style.transform = iconHidden ? "translateX(0)" : "translateX(calc(var(--wb-native-switch-width,34px) - var(--wb-native-switch-thumb,16px) - 4px))";
+      switchEl.style.background = iconHidden ? "var(--wb-p-switch-off,var(--wb-pane-switch-off))" : "var(--wb-p-switch-on,var(--wb-pane-accent))";
+      knob.style.transform = iconHidden ? "translateX(0)" : "translateX(calc(var(--wb-p-switch-width,34px) - var(--wb-p-switch-thumb,16px) - 4px))";
       toggleDesc.textContent = iconHidden
         ? "\u5f53\u524d\u5df2\u9690\u85cf\uff0c\u4ecd\u53ef\u4ece\u672c\u9875\u5207\u6362\u76ae\u80a4\u3002"
         : "\u5173\u95ed\u540e\u9690\u85cf\u9875\u9762\u4e0a\u7684\u60ac\u6d6e\u6309\u94ae\uff0c\u4ecd\u53ef\u4ece\u672c\u9875\u5207\u6362\u76ae\u80a4\u3002";
@@ -321,11 +330,11 @@
       return el;
     };
     const autoThemeGroup=document.createElement("section");
-    const autoThemeCard=nativeRole(document.createElement("div"),"card");autoThemeCard.className="wb-p-setting-card";
+    const autoThemeCard=document.createElement("div");autoThemeCard.className="wb-p-setting-card";
     const autoThemeFields={};
     const autoThemeRow=(label,key,type,options=[])=>{
       const row=document.createElement("label");row.className="wb-p-setting-row";
-      const name=nativeRole(document.createElement("span"),"title");name.textContent=label;
+      const name=document.createElement("span");name.textContent=label;
       const field=document.createElement(type==="select"?"select":"input");field.className="wb-p-compact-input";field.dataset.wbAutoTheme=key;
       if(type==="select")for(const [value,text] of options)field.append(new Option(text,value));else field.type=type;
       autoThemeFields[key]=field;row.append(name,field);autoThemeCard.append(row);return row;
@@ -371,7 +380,7 @@
     for(const [key,label] of [["brand","左上角应用名称"],["title","主页欢迎标题"]]){
       const line=document.createElement("label");
       line.className="wb-p-setting-row";
-      const labelWrap=nativeRole(document.createElement("span"),"title");labelWrap.textContent=label;
+      const labelWrap=document.createElement("span");labelWrap.textContent=label;
       const note=document.createElement("span");note.className="wb-p-setting-caption";note.textContent=key==="brand"?"显示在侧边栏顶部":"显示在新建任务的首页";labelWrap.append(note);line.append(labelWrap);
       const input=document.createElement("input");
       input.type="text";input.maxLength=160;input.dataset.wbCopy=key;
@@ -390,14 +399,14 @@
     };
     copyReset.onclick=()=>{copyStatus.textContent=updateCopy(DEFAULT_COPY)?"已恢复默认文字。":"本地存储写入失败。";syncPersonalization();};
     copyActions.append(copySave,copyReset,copyStatus);copyCard.append(copyActions);
-    const welcomeCard=nativeRole(document.createElement("div"),"card");welcomeCard.className="wb-p-setting-card";
+    const welcomeCard=document.createElement("div");welcomeCard.className="wb-p-setting-card";
     const welcomeModeRow=document.createElement("label");welcomeModeRow.className="wb-p-setting-row";
-    const welcomeModeLabel=nativeRole(document.createElement("span"),"title");welcomeModeLabel.textContent="欢迎语模式";
+    const welcomeModeLabel=document.createElement("span");welcomeModeLabel.textContent="欢迎语模式";
     const welcomeMode=document.createElement("select");welcomeMode.className="wb-p-compact-input";welcomeMode.dataset.wbWelcomeMode="1";welcomeMode.append(new Option("默认欢迎语","default"),new Option("分时欢迎语","time"));welcomeModeRow.append(welcomeModeLabel,welcomeMode);welcomeCard.append(welcomeModeRow);
     const welcomeFields={},welcomeRows=[];
     for(const [key,label,range] of [["morning","早晨","05:00 – 11:00"],["noon","中午","11:00 – 17:00"],["evening","晚上","17:00 – 23:00"],["night","深夜","23:00 – 05:00"]]){
       const row=document.createElement("label");row.className="wb-p-setting-row";
-      const name=nativeRole(document.createElement("span"),"title");name.textContent=label;
+      const name=document.createElement("span");name.textContent=label;
       const caption=document.createElement("span");caption.className="wb-p-setting-caption";caption.textContent=range;name.append(caption);
       const input=document.createElement("input");input.type="text";input.maxLength=160;input.placeholder="留空使用默认欢迎语";input.className="wb-p-compact-input";input.dataset.wbWelcome=key;
       row.append(name,input);welcomeCard.append(row);welcomeFields[key]=input;welcomeRows.push(row);
@@ -418,10 +427,10 @@
     welcomeSave.onclick=()=>{const value={mode:welcomeMode.value,...Object.fromEntries(Object.entries(welcomeFields).map(([key,input])=>[key,input.value]))};welcomeStatus.textContent=saveWelcome(value)?"已保存。":"保存失败，请先恢复个性化。";welcomeDirty=false;syncWelcomeUi();};
     welcomeReset.onclick=()=>{welcomeStatus.textContent=saveWelcome({...welcomeSchedule,mode:"default"})?"已恢复默认欢迎语模式。":"保存失败。";welcomeDirty=false;syncWelcomeUi();};
     syncWelcomeUi();
-    const buddyCard=nativeRole(document.createElement("div"),"card");
+    const buddyCard=document.createElement("div");
     buddyCard.className="wb-p-setting-card";
     const buddyRow=document.createElement("div");buddyRow.className="wb-p-setting-row";
-    const buddyLabel=nativeRole(document.createElement("span"),"title");buddyLabel.textContent="输入框 Buddy 形象";
+    const buddyLabel=document.createElement("span");buddyLabel.textContent="输入框 Buddy 形象";
     const buddyCaption=document.createElement("span");buddyCaption.className="wb-p-setting-caption";buddyCaption.textContent="本地图片，等比缩放不裁切，透明背景保留。仅替换已识别的输入框 Buddy。";
     buddyLabel.append(buddyCaption);
     const buddyPreview=document.createElement("img");buddyPreview.dataset.wbBuddyPreview="1";buddyPreview.alt="当前 Buddy 图片";buddyPreview.style.cssText="width:76px;height:56px;object-fit:contain;flex:none;border-radius:6px;";
@@ -474,7 +483,7 @@
     for(const spec of NAV_SPECS){
       const line=document.createElement("label");
       line.className="wb-p-setting-row";
-      const name=nativeRole(document.createElement("span"),"title");name.textContent="隐藏"+spec.label;
+      const name=document.createElement("span");name.textContent="隐藏"+spec.label;
       const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.className="wb-p-switch";checkbox.setAttribute("role","switch");checkbox.dataset.wbNavHidden=spec.id;
       checkbox.onchange=()=>{saveNavigationVisibility(checkbox.checked?[...hiddenNav,spec.id]:hiddenNav.filter(id=>id!==spec.id));syncPersonalization();};
       line.append(name,checkbox);navCard.append(line);navChecks.set(spec.id,checkbox);
@@ -488,14 +497,15 @@
       syncWelcomeUi();
     };
     pane.__syncPersonalization=syncPersonalization;
-    personalGroup.append(mkSectionTitle("主页文字"),copyCard,mkSectionTitle("分时欢迎语"),welcomeCard,mkSectionTitle("Buddy 形象"),buddyCard,mkSectionTitle("界面精简"),navCard);
+    personalGroup.append(mkSectionTitle("主页文字"),copyCard,mkSectionTitle("分时欢迎语"),welcomeCard,mkSectionTitle("Buddy 形象"),buddyCard);
+    const navGroup=document.createElement("section");navGroup.append(mkSectionTitle("导航入口"),navCard);
     syncPersonalization();
 
     // ---- 自定义元素隐藏（不删除、不影响宿主数据）----
     const hiddenGroup = document.createElement("div");
-    hiddenGroup.style.cssText = "margin:18px 0;";
+    hiddenGroup.style.cssText = "margin:12px 0;";
     const hiddenTitle = document.createElement("p");
-    hiddenTitle.textContent = "隐藏指定元素";
+    hiddenTitle.textContent = "隐藏指定元素";hiddenTitle.className="wb-p-section-label";
     hiddenTitle.style.cssText = "margin:0 0 8px;font:500 13px/1.4 system-ui;opacity:.6;";
     const hiddenHelp = document.createElement("p");
     hiddenHelp.textContent = "输入元素的 CSS 选择器（如 .promo-banner、#welcome-tip、[data-feature=promo]）；规则跨页面保存，设置与关键控件受保护。";
@@ -559,7 +569,7 @@
     const tuneHead = document.createElement("div");
     tuneHead.style.cssText = "display:flex;align-items:center;gap:10px;margin:0 0 8px;";
     const tuneLabel = document.createElement("p");
-    tuneLabel.textContent = "外观调节";
+    tuneLabel.textContent = "外观调节";tuneLabel.className="wb-p-section-label";
     tuneLabel.style.cssText = "margin:0;flex:1;min-width:0;font:500 13px/1.4 system-ui;opacity:.6;";
     const autoBtn = mkWeBtn("自动调优", false);
     autoBtn.dataset.wbAutoTune = "1";
@@ -571,12 +581,12 @@
     const mkSlider = (spec) => {
       const rowEl = document.createElement("div");
       rowEl.style.cssText = "padding:12px 14px;";
-      nativeRole(rowEl,"row");
+
       const head = document.createElement("div");
       head.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:8px;";
       const name = document.createElement("span");
       name.textContent = spec.label;
-      nativeRole(name,"title");
+
       name.style.cssText = "flex:1;min-width:0;";
       const value = document.createElement("span");
       value.className = "wb-p-value";
@@ -630,11 +640,11 @@
       let bucket = tuneBuckets.find((entry) => entry.name === name);
       if (!bucket) {
         const caption = document.createElement("p");
-        caption.textContent = name;
+        caption.textContent = name;caption.className="wb-p-section-label";
         caption.style.cssText = "margin:0 0 6px;font:500 12px/1.4 system-ui;opacity:.5;";
         const card = document.createElement("div");
-        card.style.cssText = "border-radius:12px;border:1px solid var(--wb-pane-border,rgba(0,0,0,.08));background:var(--wb-pane-card,#fff);margin-bottom:10px;";
-        nativeRole(caption,"sectionTitle");nativeRole(card,"card");
+        card.className="wb-p-setting-card";card.style.cssText = "border-radius:12px;border:1px solid var(--wb-pane-border,rgba(0,0,0,.08));background:var(--wb-pane-card,#fff);margin-bottom:10px;";
+
         bucket = { name, card, count: 0 };
         tuneBuckets.push(bucket);
         tuneGroup.append(caption, card);
@@ -684,7 +694,7 @@
     // 面板结构对齐 dsh 皮肤中心的壁纸库：声音/音量 -> 手动目录 -> 评级筛选 -> 分页 -> 卡片。
     const weGroup = document.createElement("div");
     const weLabel = document.createElement("p");
-    weLabel.textContent = "Wallpaper Engine 壁纸";
+    weLabel.textContent = "Wallpaper Engine 壁纸";weLabel.className="wb-p-section-label";
     weLabel.style.cssText = "margin:0 0 8px;font:500 13px/1.4 system-ui;opacity:.6;";
     const weCard = document.createElement("div");
     weCard.className="wb-p-setting-card";
@@ -708,12 +718,12 @@
     soundToggle.type = "button";
     soundToggle.dataset.wbWeSound = "1";
     soundToggle.setAttribute("role", "switch");
-    soundToggle.style.cssText = "flex:none;width:var(--wb-native-switch-width,34px);height:var(--wb-native-switch-height,20px);border-radius:999px;border:none;" +
+    soundToggle.style.cssText = "flex:none;width:var(--wb-p-switch-width,34px);height:var(--wb-p-switch-height,20px);border-radius:999px;border:none;" +
       "cursor:pointer;padding:0;position:relative;transition:background .15s;";
     const soundKnob = document.createElement("span");
-    soundKnob.style.cssText = "position:absolute;top:calc((var(--wb-native-switch-height,20px) - var(--wb-native-switch-thumb,16px))/2);left:2px;width:var(--wb-native-switch-thumb,16px);height:var(--wb-native-switch-thumb,16px);border-radius:50%;" +
-      "background:var(--wb-native-switch-thumb-bg,#fff);box-shadow:none;transition:transform .15s;";
-    nativeRole(soundToggle,"switch");nativeRole(soundKnob,"switchThumb");
+    soundKnob.style.cssText = "position:absolute;top:calc((var(--wb-p-switch-height,20px) - var(--wb-p-switch-thumb,16px))/2);left:2px;width:var(--wb-p-switch-thumb,16px);height:var(--wb-p-switch-thumb,16px);border-radius:50%;" +
+      "background:var(--wb-p-switch-thumb-bg,#fff);box-shadow:none;transition:transform .15s;";
+
     soundToggle.appendChild(soundKnob);
     soundToggle.addEventListener("click", () => setWeSound(!weSound));
     // 面板里的暂停键：只在用视频壁纸时才有意义，文案与显隐由 syncWeButtons 同步
@@ -751,7 +761,7 @@
     const weDirWrap = document.createElement("div");
     weDirWrap.style.cssText = "padding:10px 12px;display:flex;flex-direction:column;gap:8px;" +
       "border-bottom:1px solid var(--wb-pane-border,rgba(0,0,0,.06));";
-    const dirRow = document.createElement("div");
+    const dirRow = document.createElement("div");dirRow.className="wb-p-control-row";
     dirRow.style.cssText = "display:flex;align-items:center;gap:8px;";
     const dirLabel = document.createElement("span");
     dirLabel.textContent = "手动目录";
@@ -947,8 +957,8 @@
 
     syncWeUi = () => {
       if(fpsSelect.value!==weFps)fpsSelect.value=weFps;
-      soundToggle.style.background = weSound ? "var(--wb-native-switch-on,var(--wb-pane-native-accent))" : "var(--wb-native-switch-off,var(--wb-pane-switch-off))";
-      soundKnob.style.transform = weSound ? "translateX(calc(var(--wb-native-switch-width,34px) - var(--wb-native-switch-thumb,16px) - 4px))" : "translateX(0)";
+      soundToggle.style.background = weSound ? "var(--wb-p-switch-on,var(--wb-pane-accent))" : "var(--wb-p-switch-off,var(--wb-pane-switch-off))";
+      soundKnob.style.transform = weSound ? "translateX(calc(var(--wb-p-switch-width,34px) - var(--wb-p-switch-thumb,16px) - 4px))" : "translateX(0)";
       soundToggle.setAttribute("aria-checked", weSound ? "true" : "false");
       if (volumeInput.value !== String(weVolume)) volumeInput.value = String(weVolume);
       // 静音时标明状态：声音开关是独立的一行，只拖音量滑块不会解除静音
@@ -1051,7 +1061,8 @@
       syncWeUi();
     });
 
-    weCard.append(weNote, weHead, weDirWrap, weToolbar, weGrid, wePager);
+    weCard.append(weNote, weToolbar, weGrid, wePager, weDirWrap);
+    const playbackGroup=document.createElement("section"),playbackCard=document.createElement("div");playbackCard.className="wb-p-setting-card";playbackCard.append(weHead);playbackGroup.append(mkSectionTitle("壁纸播放与性能"),playbackCard);
     weGroup.append(weLabel, weCard);
     renderWeGrid();
     syncWeUi();
@@ -1065,13 +1076,13 @@
     if (data.version || data.repo) {
       aboutGroup = document.createElement("div");
       const aboutLabel = document.createElement("p");
-      aboutLabel.textContent = "插件更新";
+      aboutLabel.textContent = "插件更新";aboutLabel.className="wb-p-section-label";
       aboutLabel.style.cssText = "margin:0 0 8px;font:500 13px/1.4 system-ui;opacity:.6;";
-      const aboutCard = document.createElement("div");
+      const aboutCard = document.createElement("div");aboutCard.className="wb-p-setting-card";
       aboutCard.style.cssText = "border-radius:12px;border:1px solid var(--wb-pane-border,rgba(0,0,0,.08));background:var(--wb-pane-card,#fff);";
 
       // ---------- 行 1：版本 + 检查更新 ----------
-      const updateRow = document.createElement("div");
+      const updateRow = document.createElement("div");updateRow.className="wb-p-control-row";
       updateRow.style.cssText = "display:flex;align-items:center;gap:10px;padding:12px 14px;";
       const updateCopy = document.createElement("div");
       updateCopy.style.cssText = "flex:1;min-width:0;";
@@ -1098,7 +1109,7 @@
       const proxyTip=document.createElement("span");proxyTip.className="wb-p-setting-caption";
       proxyTip.textContent="留空使用系统/环境代理。仅用于 GitHub 更新，不影响 WorkBuddy 网络。";
       proxyLabel.append(proxyTip);
-      const proxyControls=document.createElement("div");proxyControls.style.cssText="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;min-width:0;";
+      const proxyControls=document.createElement("div");proxyControls.className="wb-p-control-stack";proxyControls.style.cssText="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;min-width:0;";
       const proxyInput=document.createElement("input");proxyInput.type="url";proxyInput.maxLength=512;proxyInput.value=updateProxy;
       proxyInput.placeholder="http://127.0.0.1:7890";
       proxyInput.setAttribute("aria-label","GitHub 更新代理");proxyInput.dataset.wbUpdateProxy="1";
@@ -1125,7 +1136,7 @@
       const mirrorTip=document.createElement("span");mirrorTip.className="wb-p-setting-caption";
       const refreshMirrorTip=()=>{let source="GitHub 官方";if(updateMirror){try{source=new URL(updateMirror).hostname;}catch{source="配置无效";}}mirrorTip.textContent="当前下载源："+source+"。仅加速固定提交 ZIP，提交与文件哈希仍由 GitHub 校验；速度取决于镜像。";};refreshMirrorTip();
       mirrorLabel.append(mirrorTip);
-      const mirrorControls=document.createElement("div");mirrorControls.style.cssText="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;min-width:0;";
+      const mirrorControls=document.createElement("div");mirrorControls.className="wb-p-control-stack";mirrorControls.style.cssText="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;min-width:0;";
       const mirrorInput=document.createElement("input");mirrorInput.type="text";mirrorInput.maxLength=512;mirrorInput.value=updateMirror;
       mirrorInput.placeholder="https://镜像域名/{url}";mirrorInput.setAttribute("aria-label","GitHub ZIP 下载镜像");mirrorInput.dataset.wbUpdateMirror="1";mirrorInput.className="wb-p-compact-input";mirrorInput.style.width="min(245px,100%)";
       const mirrorSave=mkWeBtn("保存",false);mirrorSave.dataset.wbUpdateMirrorSave="1";
@@ -1198,7 +1209,7 @@
         repoRow.href = data.repo;
         repoRow.target = "_blank";
         repoRow.rel = "noreferrer noopener";
-        repoRow.dataset.wbRepoLink = "1";
+        repoRow.dataset.wbRepoLink = "1";repoRow.className="wb-p-control-row";
         repoRow.style.cssText = "display:flex;align-items:center;gap:10px;padding:12px 14px;" +
           "border-top:1px solid var(--wb-pane-border,rgba(0,0,0,.06));text-decoration:none;color:inherit;cursor:pointer;";
         const repoName = document.createElement("span");
@@ -1221,10 +1232,10 @@
 
     const skinPage=document.createElement("section"), customPage=document.createElement("section");
     skinPage.dataset.wbSettingsPage="skin";customPage.dataset.wbSettingsPage="custom";
-    skinPage.append(listGroup,autoThemeGroup,addGroup,weGroup,tuneGroup);
+
     const restoreGroup=document.createElement("div"),restoreTitle=document.createElement("p"),restoreCard=document.createElement("div");
     restoreTitle.className="wb-p-section-label";restoreTitle.textContent="原生界面";
-    restoreCard.style.cssText="border-radius:12px;border:1px solid var(--wb-pane-border);background:var(--wb-pane-card);";nativeRole(restoreCard,"card");
+    restoreCard.style.cssText="border-radius:12px;border:1px solid var(--wb-pane-border);background:var(--wb-pane-card);";
     const restoreRow=document.createElement("div");restoreRow.className="wb-p-setting-row";
     const restoreCopy=document.createElement("div");restoreCopy.style.cssText="flex:1;min-width:0;";
     const restoreState=document.createElement("div"),restoreHint=document.createElement("div");
@@ -1233,33 +1244,18 @@
     pane.__syncRestore=()=>{
       const paused=isRestorePaused();
       restoreBtn.textContent=paused?"恢复个性化":"一键还原";
-      restoreHint.textContent=paused?"个性化已暂停，重启仍有效。你的图片、主题、欢迎语和隐藏规则都保留，点击恢复个性化重新生效。":"恢复原生皮肤、壁纸、标题、Buddy、导航与悬浮球；保留全部个性化配置，不卸载插件。";
+      restoreHint.textContent=paused?"个性化已暂停，重启仍有效。你的图片、主题、欢迎语和隐藏规则都保留，点击恢复个性化重新生效。":"恢复原生皮肤、壁纸、标题、Buddy、导航与悬浮球；保留全部个性化配置，不卸载插件。";restoreBtn.title=restoreHint.textContent;
     };
     restoreBtn.onclick=()=>{if(!setRestorePaused(!isRestorePaused()))restoreHint.textContent="无法保存还原状态，请检查本机存储。";};
-    restoreCopy.append(restoreState,restoreHint);restoreRow.append(restoreCopy,restoreBtn);restoreCard.append(restoreRow);restoreGroup.append(restoreTitle,restoreCard);skinPage.append(restoreGroup);
+    restoreCopy.append(restoreState,restoreHint);restoreRow.append(restoreCopy);headerBar.append(restoreBtn);restoreCard.append(restoreRow);restoreGroup.append(restoreTitle,restoreCard);
     pane.__syncRestore();
 
-    if(aboutGroup)skinPage.append(aboutGroup);
-    customPage.append(personalGroup,toggleGroup,hiddenGroup);
-    for(const page of [skinPage,customPage])for(const group of page.children)group.style.marginBottom="14px";
-    // Mark the application-owned UI roles explicitly; no assumptions about host private JSX.
-    for(const title of [listLabel,addLabel,toggleLabel,hiddenTitle,tuneLabel,weLabel])nativeRole(title,"sectionTitle");
-    for(const card of [listCard,addCard,toggleCard,copyCard,navCard,hiddenCard,weCard])nativeRole(card,"card");
-    for(const row of [addRow,toggleRow,hiddenRow,dirRow,volumeRow,soundRow])nativeRole(row,"row");
-    for(const page of [skinPage,customPage]){
-      for(const el of page.querySelectorAll(".wb-p-section-label"))nativeRole(el,"sectionTitle");
-      for(const el of page.querySelectorAll(".wb-p-setting-row"))nativeRole(el,"row");
-      for(const el of page.querySelectorAll(".wb-p-setting-caption"))nativeRole(el,"caption");
-      for(const el of page.querySelectorAll("input[type=text],input[type=url],input[type=number]"))nativeRole(el,"input");
-      for(const el of page.querySelectorAll("input[type=range]"))nativeRole(el,"range");
-      for(const el of page.querySelectorAll('[role="switch"]'))nativeRole(el,"switch");
-    }
-    if(aboutGroup){nativeRole(aboutGroup.querySelector("p"),"sectionTitle");nativeRole(aboutGroup.querySelector("p+div"),"card");}
+
     const devtoolsGroup=document.createElement("div"),devtoolsTitle=document.createElement("p"),devtoolsCard=document.createElement("div");
     devtoolsTitle.className="wb-p-section-label";devtoolsTitle.textContent="开发工具";
     devtoolsCard.style.cssText="border-radius:12px;border:1px solid var(--wb-pane-border);background:var(--wb-pane-card);";
-    nativeRole(devtoolsCard,"card");
-    const devtoolsRow=document.createElement("div");devtoolsRow.className="wb-p-setting-row";nativeRole(devtoolsRow,"row");
+
+    const devtoolsRow=document.createElement("div");devtoolsRow.className="wb-p-setting-row";
     const devtoolsInfo=document.createElement("div");devtoolsInfo.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere;";
     const devtoolsName=document.createElement("div");devtoolsName.textContent="主页面开发控制台";
     const devtoolsStatus=document.createElement("div");devtoolsStatus.className="wb-p-setting-caption";devtoolsStatus.style.userSelect="text";devtoolsStatus.dataset.wbMainDevtoolsStatus="1";devtoolsStatus.textContent="仅打开本机 WorkBuddy 主界面的调试入口，不调试设置窗口。";
@@ -1280,77 +1276,60 @@
       finally{devtoolsButton.disabled=false;}
     };
     devtoolsInfo.append(devtoolsName,devtoolsStatus);devtoolsRow.append(devtoolsInfo,devtoolsButton);
-    devtoolsCard.append(devtoolsRow);devtoolsGroup.append(devtoolsTitle,devtoolsCard);skinPage.append(devtoolsGroup);nativeRole(devtoolsTitle,"sectionTitle");
-    const diagnostic=document.createElement("div");
-    diagnostic.style.cssText="margin:10px 0;color:var(--wb-pane-muted);font-size:11px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
-    const diagnosticStatus=document.createElement("span");
-    diagnosticStatus.dataset.wbNativeDiagnostic="1";
-    const diagnosticCopy=mkWeBtn("复制样式诊断",false);
-    const diagnosticText=document.createElement("textarea");diagnosticText.readOnly=true;diagnosticText.hidden=true;diagnosticText.style.cssText="width:100%;height:120px;font:11px monospace;";
-    diagnosticCopy.onclick=async()=>{
-      const report=JSON.stringify(nativeAppearanceReport,null,2);
-      try{await navigator.clipboard.writeText(report);diagnosticStatus.textContent="已复制脱敏样式诊断";}catch{diagnosticText.hidden=false;diagnosticText.value=report;diagnosticText.select();diagnosticStatus.textContent="请选择文本并手动复制脱敏样式诊断";}
+    devtoolsCard.append(devtoolsRow);devtoolsGroup.append(devtoolsTitle,devtoolsCard);
+    // Small independent tab groups: no host UI classes or component state.
+    const tabsByPage={
+      skin:[["theme","主题",listGroup,addGroup,autoThemeGroup],["wallpaper","壁纸",weGroup],["appearance","外观性能",playbackGroup,tuneGroup,restoreGroup],["update","更新工具",...(aboutGroup?[aboutGroup]:[]),devtoolsGroup]],
+      custom:[["home","主页",personalGroup],["interface","界面",navGroup,toggleGroup,hiddenGroup]],
     };
-    diagnostic.append(diagnosticStatus,diagnosticCopy,diagnosticText);skinPage.append(diagnostic);
-    pane.__syncNativeDiagnostic=report=>{
-      const count=Object.keys(report.applied).length;
-      diagnosticStatus.textContent=count+" 类原生样式已复用 · "+report.fallback.length+" 类未识别，兼容显示";
-    };
-    pane.__syncNativeDiagnostic(nativeAppearanceReport);
+    const tabBar=document.createElement("div");tabBar.className="wb-p-tabs";tabBar.setAttribute("role","tablist");tabBar.setAttribute("aria-label","设置分类");
+    const hint=document.createElement("div");hint.className="wb-p-note";hint.dataset.wbAutoManualHint="1";
+    hint.textContent="手动选择皮肤或壁纸会关闭自动换肤，修改规则可重新开启。";
+    pane.append(tabBar,hint,body);
     body.append(skinPage,customPage);
+    const tabKey="anonbuddySkinSettingsTabs";
+    let memory={skin:"theme",custom:"home"};
+    try{const old=JSON.parse(localStorage.getItem(tabKey)||"null");for(const page of Object.keys(tabsByPage))if(tabsByPage[page].some(row=>row[0]===old?.[page]))memory[page]=old[page];}catch{}
+    const tabPanels=new Map(),scrolls=new Map();
+    for(const [page,items] of Object.entries(tabsByPage)){
+      for(const [key,label,...groups] of items){
+        const section=document.createElement("section");section.className="wb-p-tab-panel";section.id=pluginPaneId+"-tab-"+key;section.dataset.wbTabPanel=key;section.setAttribute("role","tabpanel");section.setAttribute("aria-labelledby",pluginPaneId+"-tab-button-"+key);
+        section.append(...groups);(page==="skin"?skinPage:customPage).append(section);tabPanels.set(key,section);
+      }
+    }
+    let shownPage=null,shownTab=null;
+    const chooseTab=(page,key,{focus=false}={})=>{
+      if(shownTab)scrolls.set(shownTab,body.scrollTop);
+      memory[page]=key;try{localStorage.setItem(tabKey,JSON.stringify(memory));}catch{}
+      shownPage=page;shownTab=key;
+      skinPage.hidden=page!=="skin";customPage.hidden=page!=="custom";
+      for(const [id,section] of tabPanels)section.hidden=id!==key;
+      for(const button of tabBar.querySelectorAll("button")){const on=button.dataset.wbSettingsTab===key;button.setAttribute("aria-selected",String(on));button.tabIndex=on?0:-1;}
+      hint.hidden=page!=="skin"||!["theme","wallpaper"].includes(key);
+      body.scrollTop=scrolls.get(key)||0;pane.dataset.wbTab=key;
+      if(focus)tabBar.querySelector('[data-wb-settings-tab="'+key+'"]')?.focus();
+    };
+    const showPage=page=>{
+      tabBar.replaceChildren();
+      for(const [key,label] of tabsByPage[page]){
+        const button=document.createElement("button");button.type="button";button.id=pluginPaneId+"-tab-button-"+key;button.className="wb-p-tab";button.dataset.wbSettingsTab=key;button.setAttribute("role","tab");button.setAttribute("aria-controls",pluginPaneId+"-tab-"+key);button.textContent=label;
+        button.onclick=()=>chooseTab(page,key);
+        button.onkeydown=e=>{
+          const keys=tabsByPage[page].map(row=>row[0]);let i=keys.indexOf(key);
+          if(e.key==="ArrowLeft")i=(i+keys.length-1)%keys.length;else if(e.key==="ArrowRight")i=(i+1)%keys.length;else if(e.key==="Home")i=0;else if(e.key==="End")i=keys.length-1;else return;
+          e.preventDefault();chooseTab(page,keys[i],{focus:true});
+        };
+        tabBar.append(button);
+      }
+      chooseTab(page,memory[page]);
+    };
     pane.__setSection=(section)=>{
-      const custom=section==="custom";
-      header.textContent=custom?"自定义页面":"皮肤";
-      skinPage.hidden=custom;customPage.hidden=!custom;
-      body.scrollTop=0;pane.dataset.wbSection=custom?"custom":"skin";
+      const page=section==="custom"?"custom":"skin";header.textContent=page==="custom"?"自定义页面":"皮肤";pane.dataset.wbSection=page;restoreBtn.hidden=page!=="skin";
+      if(shownPage!==page)showPage(page);
     };
     pane.__setSection("skin");
-    pane.append(body);
     pane.__renderList = renderList;
     pane.__syncSelection = syncPaneSelection;
     return pane;
-  };
-
-  // 主题变量：让面板颜色跟随「设置弹窗自己的底色」（不是皮肤主题，见 paneSurface 注释）
-  const syncPaneThemeVars = () => {
-    if (!settingsPane || !settingsPane.isConnected) return;
-    // ⚠️ 这里**始终重算、但只在值真的变了才写**（2026-09-20 踩过两次）：
-    // applyMode 每次切主题都会走到这里，而往面板元素上写自定义属性会让它**整棵子树**样式失效
-    // （设置弹窗 2700+ 元素）—— 无脑写会把「重复应用同一主题」从 ~0ms 抬到 53.8ms。
-    // 但也不能"面板没显示就跳过"：那样面板关闭期间切主题，强调色会停在旧值（被
-    // test-settings-panel 的「原生模式下强调色兜底」抓住）。所以是"算而不写"。
-    const surface = paneSurface();
-    const dark = !isLightSurface(surface);
-    // 强调色可以沿用当前皮肤，它只是点缀，深浅背景下都够醒目。
-    // 三个兜底依次是：自定义主题 → 内置主题 → 全局默认色。
-    // ⚠️ 最后一个兜底正是「原生模式」会走到的分支（currentThemeId() 为 null 时前两个都落空），
-    // 所以它必须是 payload 里的值，不能直接引用 Node 侧常量（会抛 ReferenceError）。
-    const id = currentThemeId();
-    const custom = customThemes.find((c) => c.id === id);
-    const accent = custom?.colors.accent ?? data.themes.find((t) => t.id === id)?.accent ?? data.defaultAccent;
-    // 每个值都先比对再写：值没变时 setProperty 照样会触发样式失效，纯属白付钱
-    const setVar = (name, value) => {
-      if (settingsPane.style.getPropertyValue(name) !== value) settingsPane.style.setProperty(name, value);
-    };
-    setVar("--wb-pane-accent", accent);
-    setVar("--wb-pane-text", dark ? "#f0f2f6" : "#1a1a1a");
-    setVar("--wb-pane-card", dark ? "#303030" : "#ffffff");
-    setVar("--wb-pane-muted",dark?"#b0b0b0":"#757575");
-    setVar("--wb-pane-input",dark?"#3b3b3b":"#f8f8f8");
-    setVar("--wb-pane-switch-off",dark?"#606060":"#c2c2c2");
-    setVar("--wb-pane-native-accent","#159895");
-    setVar("--wb-pane-border", dark ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.08)");
-    setVar("--wb-pane-active", dark ? "rgba(255,255,255,.10)" : "rgba(36,201,215,.12)");
-    // 悬停底色：深色面板上不能再用 rgba(0,0,0,...) 那套（黑压黑等于没有反馈）
-    setVar("--wb-pane-hover", dark ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.04)");
-    // 滑块的 track 底色（.wb-p-slider 用）。深色面板上 rgba(0,0,0,.12) 等于没有，
-    // 必须换成白色系才看得见。
-    setVar("--wb-pane-track", dark ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.12)");
-    setVar("--wb-pane-surface", surface);
-    settingsPane.style.backgroundColor=surface;
-    // 卡片底色由变量给，这里兜一个显式值，避免变量在极端情况下没生效就变透明
-    const wantColor = dark ? "#f0f2f6" : "#1a1a1a";
-    if (settingsPane.style.color !== wantColor) settingsPane.style.color = wantColor;
-    refreshNativeAppearance(resolveSettingsRoot(),settingsPane,surface);
   };
 

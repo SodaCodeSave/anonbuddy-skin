@@ -1,82 +1,31 @@
   // ---- 设置界面可读性兜底（2026-09-19）----
-  // 原生 .settings-modal-overlay 的 background 是透明的、.settings-navigation
-  // 也没有底色 —— 弹窗整体直接压在深色皮肤的主界面上（背景图 + 深色底）。
-  // 浅色模式下 .settings-modal__content 自己带了 rgb(247,247,247) 实底，所以看不出问题；
-  // 但一旦弹窗底色变透明（原生主题状态下就会），左侧导航与正文会直接和背景图叠在一起，
-  // 浅色文字落在深色/花哨的背景图上 → 对比度不足、看不清。
-  // 对策：只在检测到"弹窗没有实底"时，给弹窗铺一层与内容区一致的实底，
-  // 并且不覆盖原生已有的底色（原生有就不动，避免画蛇添足）。
-  const SOLID_ONLY_WHEN_TRANSPARENT = true;
-  const surfaceOriginals=new Map();
-  const restoreSurface = el=>{
-    const old=surfaceOriginals.get(el);
-    if(old){if(el.style.backgroundColor===old.applied){if(old.value)el.style.setProperty("background-color",old.value,old.priority);else el.style.removeProperty("background-color");}surfaceOriginals.delete(el);}
-    delete el.dataset.wbPaneSurface;
-  };
-  const setFallbackSurface=(el,surface)=>{
-    if(!surfaceOriginals.has(el))surfaceOriginals.set(el,{value:el.style.getPropertyValue("background-color"),priority:el.style.getPropertyPriority("background-color")});
-    el.style.backgroundColor=surface;surfaceOriginals.get(el).applied=el.style.backgroundColor;el.dataset.wbPaneSurface="1";
-  };
-  const ensureModalSurface = () => {
-    const modal = resolveSettingsRoot();
-    const content = modal?.querySelector(".settings-modal__content");
-    if (!content) return false;
-    const alphaOf = (value) => {
-      const m = /rgba?\([0-9.]+, [0-9.]+, [0-9.]+(?:, ([0-9.]+))?\)/.exec(value || "");
-      return m ? (m[1] === undefined ? 1 : Number(m[1])) : 0;
-    };
-    // 内容区已有足够实底 → 原生自己能处理，别插手
-    const contentBg = getComputedStyle(content).backgroundColor;
-    if (alphaOf(contentBg) >= 0.9) {
-      const original=surfaceOriginals.get(content);
-      if(original&&content.style.backgroundColor===original.applied)return true;
-      if(original)restoreSurface(content);
-      return false;
-    }
-    if (!SOLID_ONLY_WHEN_TRANSPARENT) return false;
-    // 只在我们自己加的那层上生效；用 dataset 标记，避免覆盖原生内联样式
-    if (content.dataset.wbPaneSurface === "1") return true;
-    const surface = paneSurface();
-    setFallbackSurface(content,surface);
-    const nav = modal.querySelector(".settings-navigation");
-    if (nav && alphaOf(getComputedStyle(nav).backgroundColor) < 0.9) {
-      setFallbackSurface(nav,surface);
-    }
-    return true;
-  };
-
-  // 主题切换后刷新面板自身的配色（由 applyMode 调用）。
-  // 为什么需要它：面板的 --wb-pane-* 变量是按「弹窗自身底色」算的，而弹窗底色会随主题变。
-  // 原来只在 openPluginPane() 里算一次 → 面板开着时切主题，面板配色会停在打开那一刻的值
-  // （深色弹窗配浅色变量 = 浅字压白底，面板看着像空的）。
-  // ⚠️ 本段在模板字符串里，注释里不能出现反引号，变量名一律不加反引号包裹。
-  refreshPaneChrome = () => {
-    if (!settingsPane || !settingsPane.isConnected) return;
-    // 如果我们之前给弹窗铺过实底，必须先撤掉再重算：
-    // 否则 ensureModalSurface 读到的"不透明底色"其实是我们自己写的，会被误判成
-    // "原生自己有实底"从而把覆盖撤掉，来回抖动。
-    const modal = resolveSettingsRoot();
-    const content = modal?.querySelector(".settings-modal__content");
-    if(surfaceOriginals.size){for(const el of surfaceOriginals.keys())restoreSurface(el);ensureModalSurface();}
-    syncPaneThemeVars();
-  };
+  // The plugin owns its opaque surface and controls. Only the host navigation
+  // and content anchors are used to mount and unmount our page.
+  refreshPaneChrome=()=>{};
 
   // Keep the exact original inline display and active state, including React-remounted panels.
-  const nativeDisplay = new Map();
-  const nativeActive = new Set();
-  const ownEntry = el => el===pluginEntry||el===customEntry;
+  const nativeDisplay=new Map();
+  let markedSettingsNav=null;
+  const markPluginNavigation=nav=>{
+    if(markedSettingsNav&&markedSettingsNav!==nav)markedSettingsNav.removeAttribute("data-wb-plugin-nav-active");
+    markedSettingsNav=nav||null;
+    if(markedSettingsNav&&!markedSettingsNav.hasAttribute("data-wb-plugin-nav-active"))markedSettingsNav.setAttribute("data-wb-plugin-nav-active","1");
+  };
+  const restoreNativeDisplay=(el,previous)=>{
+    if(el.style.getPropertyValue("display")!=="none"||el.style.getPropertyPriority("display")!=="important")return;
+    if(previous.value)el.style.setProperty("display",previous.value,previous.priority);
+    else el.style.removeProperty("display");
+  };
   const hideNativePane = (modal,content) => {
-    for(const [old,previous] of nativeDisplay)if(!old.isConnected){if(old.style.display==="none")old.style.display=previous;nativeDisplay.delete(old);}
+    for(const [old,previous] of nativeDisplay)if(!old.isConnected){restoreNativeDisplay(old,previous);nativeDisplay.delete(old);}
     for(const el of content.querySelectorAll(":scope > .settings-modal__header, :scope > .settings-modal__panel")){
-      if(!nativeDisplay.has(el)||el.style.display!=="none")nativeDisplay.set(el,el.style.display);
-      if(el.style.display!=="none")el.style.display="none";
+      const value=el.style.getPropertyValue("display"),priority=el.style.getPropertyPriority("display");
+      if(!nativeDisplay.has(el)||value!=="none"||priority!=="important")nativeDisplay.set(el,{value,priority});
+      if(value!=="none"||priority!=="important")el.style.setProperty("display","none","important");
     }
-    for(const el of modal.querySelectorAll(".settings-navigation__item--active")){
-      if(ownEntry(el))continue;
-      nativeActive.add(el);el.classList.remove("settings-navigation__item--active");
-    }
-    pluginEntry?.classList.toggle("settings-navigation__item--active",pluginSection==="skin");
-    customEntry?.classList.toggle("settings-navigation__item--active",pluginSection==="custom");
+    markPluginNavigation(modal.querySelector(".settings-navigation"));
+    pluginEntry?.setAttribute("aria-current",pluginSection==="skin"?"page":"false");
+    customEntry?.setAttribute("aria-current",pluginSection==="custom"?"page":"false");
   };
   const openPluginPane = (section="skin") => {
     const modal=resolveSettingsRoot();
@@ -87,30 +36,26 @@
     const next=section==="custom"?"custom":"skin";
     if(!pluginEntryActive||pluginSection!==next)settingsPane.__setSection(next);
     pluginSection=next;pluginEntryActive=true;
-    nativeAppearanceDirty=true;
-    settingsPane.__renderList();ensureModalSurface();syncPaneThemeVars();
+    settingsPane.__renderList();
     settingsPane.__syncSwitch();settingsPane.__syncHidden();settingsPane.__syncPersonalization();settingsPane.__syncAutoTheme();settingsPane.__syncBuddy();settingsPane.__syncTunables();
     settingsPane.style.display="flex";
     hideNativePane(modal,content);
     return true;
   };
   const closePluginPane = () => {
+    markPluginNavigation(null);
     if(!pluginEntryActive)return;
     pluginEntryActive=false;
     if(settingsPane)settingsPane.style.display="none";
-    for(const [el,previous] of nativeDisplay)if(el.style.display==="none")el.style.display=previous;
+    for(const [el,previous] of nativeDisplay)restoreNativeDisplay(el,previous);
     nativeDisplay.clear();
-    pluginEntry?.classList.remove("settings-navigation__item--active");
-    customEntry?.classList.remove("settings-navigation__item--active");
-    const modal=resolveSettingsRoot();
-    if(!modal?.querySelector(".settings-navigation__item--active"))for(const el of nativeActive)if(el.isConnected)el.classList.add("settings-navigation__item--active");
-    nativeActive.clear();
-    for(const el of surfaceOriginals.keys())restoreSurface(el);
+    pluginEntry?.removeAttribute("aria-current");
+    customEntry?.removeAttribute("aria-current");
   };
-  let listenerNav=null;
+  let listenerNav=null,listenerClick=null;
   const removeSettingsNavigationListener=()=>{
-    if(listenerNav?.__wbPluginClickHandler){listenerNav.removeEventListener("click",listenerNav.__wbPluginClickHandler,true);delete listenerNav.__wbPluginClickHandler;}
-    listenerNav=null;
+    if(listenerNav&&listenerClick)listenerNav.removeEventListener("click",listenerClick,true);
+    listenerNav=null;listenerClick=null;
   };
   const ensureSettingsEntry = () => {
     if(stopped)return;
@@ -120,7 +65,7 @@
       return;
     }
     const nav=overlay.querySelector(".settings-navigation");
-    if(!nav)return;
+    if(!nav){markPluginNavigation(null);return;}
     const groupId=data.menuId+"-settings-group";
     for(const id of [pluginEntryId,customEntryId,pluginPaneId]){
       const live=id===pluginEntryId?pluginEntry:id===customEntryId?customEntry:settingsPane;
@@ -132,17 +77,18 @@
         const content=overlay.querySelector(".settings-modal__content");
         if(!content)return;
         if(!settingsPane?.isConnected||settingsPane.parentElement!==content||settingsPane.style.display==="none")openPluginPane(pluginSection);
-        else {if(nativeAppearanceDirty)syncPaneThemeVars();hideNativePane(overlay,content);}
+        else hideNativePane(overlay,content);
       }
       return;
     }
     document.getElementById(groupId)?.remove();
+    ensurePaneStyle();
     const group=document.createElement("div");
-    group.id=groupId;group.className="settings-navigation__group";
-    const title=document.createElement("div");title.className="settings-navigation__group-title";title.textContent=data.settingsNavGroup;group.append(title);
+    group.id=groupId;group.className="wb-p-nav-group";
+    const title=document.createElement("div");title.className="wb-p-nav-title";title.textContent=data.settingsNavGroup;group.append(title);
     const createEntry=(id,label,section)=>{
-      const entry=document.createElement("button");entry.type="button";entry.id=id;entry.className="settings-navigation__item";
-      const icon=document.createElement("span");icon.className="settings-navigation__icon";icon.appendChild(makePaletteIcon(16,section==="custom"?data.slidersSvg:data.paletteSvg));
+      const entry=document.createElement("button");entry.type="button";entry.id=id;entry.className="wb-p-nav-entry";
+      const icon=document.createElement("span");icon.className="wb-p-nav-icon";icon.appendChild(makePaletteIcon(16,section==="custom"?data.slidersSvg:data.paletteSvg));
       const text=document.createElement("span");text.textContent=label;entry.append(icon,text);
       entry.addEventListener("click",event=>{event.stopPropagation();openPluginPane(section);});
       return entry;
@@ -150,31 +96,19 @@
     pluginEntry=createEntry(pluginEntryId,data.pluginName,"skin");
     customEntry=createEntry(customEntryId,"自定义页面","custom");
     group.append(pluginEntry,customEntry);nav.appendChild(group);
-    if(listenerNav!==nav)removeSettingsNavigationListener();
-    if(nav.__wbPluginClickHandler)nav.removeEventListener("click",nav.__wbPluginClickHandler,true);
-    nav.__wbPluginClickHandler=event=>{
+    removeSettingsNavigationListener();
+    listenerClick=event=>{
       if(event.target.closest?.("#"+pluginEntryId+",#"+customEntryId))return;
       closePluginPane();
     };
-    nav.addEventListener("click",nav.__wbPluginClickHandler,true);listenerNav=nav;
+    nav.addEventListener("click",listenerClick,true);listenerNav=nav;
     if(pluginEntryActive)openPluginPane(pluginSection);
   };
   ensureSettingsEntry();
 
   // 设置面板整体是 React 渲染的，守着 body 补条目（幂等，开销可控）
-  const settingsObserver = new MutationObserver(records => {markNativeAppearanceDirty(records);ensureSettingsEntry();});
-  settingsObserver.observe(document.body, { childList: true, subtree: true });
-  // Host theme / class changes can happen without remounting the settings DOM.
-  // Observe only visual structural changes; plugin writes are excluded, debounce to one microtask.
-  let nativeStyleScheduled=0;
-  const nativeStyleObserver=new MutationObserver(records=>{
-    if(stopped||!pluginEntryActive)return;
-    const changed=records.some(({target})=>isHostElement(target)&&
-      (target===document.body||target===document.documentElement||target.closest?.(".settings-modal__panel,.settings-modal__header,.settings-navigation")));
-    if(!changed||nativeStyleScheduled)return;
-    nativeStyleScheduled=setTimeout(()=>{nativeStyleScheduled=0;nativeAppearanceDirty=true;if(!stopped&&pluginEntryActive)syncPaneThemeVars();},120);
-  });
-  nativeStyleObserver.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["class","style","data-vscode-theme-kind","data-theme","data-skin"]});
+  const settingsObserver = new MutationObserver(()=>ensureSettingsEntry());
+  settingsObserver.observe(document.body,{childList:true,subtree:true});
   const settingsTimer = setInterval(ensureSettingsEntry, 1200);
 
   const syncRestoreState=(resume=false)=>{
@@ -237,12 +171,11 @@
       customEntryId,
       section:()=>pluginSection,
       buddyDiagnostic:()=>buddyDiagnostic(),
-      nativeAppearance:()=>JSON.parse(JSON.stringify(nativeAppearanceReport)),
       paneId: pluginPaneId,
       overlaySelector: data.settingsOverlaySelector,
       navGroup: data.settingsNavGroup,
       // 面板强调色的兜底值（没有皮肤时用），供测试断言"原生模式真的走到了这一级兜底"
-      defaultAccent: data.defaultAccent,
+      get defaultAccent(){return systemDark.matches?"#c4b5ff":"#6354b5";},
       // 把条目补进导航栏（幂等）；面板没开时返回 false
       ensure: ensureSettingsEntry,
       // 打开我们的面板（等价于点那个导航条目）

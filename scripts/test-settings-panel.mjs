@@ -100,13 +100,13 @@ try {
   );
   check("导航栏出现插件条目", !!entry, JSON.stringify(entry));
   check("条目名称为 皮肤", entry?.text === "皮肤", entry?.text);
-  check("条目复用原生导航样式类", (entry?.cls ?? "").includes("settings-navigation__item"), entry?.cls);
+  check("条目使用插件自制导航样式", (entry?.cls ?? "").includes("wb-p-nav-entry") && !(entry?.cls ?? "").includes("settings-navigation__item"), entry?.cls);
 
   // 条目挂在「外观设置」分组下
   const inFeatureGroup = await evaluate(`(() => {
     const el = document.getElementById(window.__anonbuddySkin.settings.entryId);
-    const group = el?.closest(".settings-navigation__group");
-    return group ? (group.querySelector(".settings-navigation__group-title")?.textContent || "").trim() : null;
+    const group = el?.closest(".wb-p-nav-group");
+    return group ? (group.querySelector(".wb-p-nav-title")?.textContent || "").trim() : null;
   })()`);
   check("条目位于「外观设置」分组", inFeatureGroup === "外观设置", String(inFeatureGroup));
 
@@ -433,7 +433,7 @@ try {
   check("原生模式下插件面板真的显示出来（不是卡在 display:none）", nativeMode.paneDisplay === "flex", String(nativeMode.paneDisplay));
   check("原生模式下原生面板已被隐藏", nativeMode.nativePanelDisplay === "none", String(nativeMode.nativePanelDisplay));
   check(
-    "原生模式下强调色兜底到了默认色（正是当初抛异常的那一行）",
+    "原生模式下仍使用插件自己的系统深浅色强调色",
     typeof nativeMode.accent === "string" &&
       nativeMode.accent.toLowerCase() === String(nativeMode.expectedAccent).toLowerCase(),
     `--wb-pane-accent=${JSON.stringify(nativeMode.accent)} 期望 ${JSON.stringify(nativeMode.expectedAccent)}`,

@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory() as d:
         main.wait_for_function("window.__anonbuddySkin.we.wwglActive()")
         check("scene defaults to prior 30 FPS",main.evaluate("window.__fpsCalls[0][1]")==30)
         child.locator("#anonbuddy-skin-menu-settings-entry").click()
+        child.locator("[data-wb-settings-tab=appearance]").click()
         select=child.locator("[data-wb-we-fps]")
         for value,expected in (("15",15),("24",24),("30",30),("60",60),("240",240)):
             select.select_option(value)

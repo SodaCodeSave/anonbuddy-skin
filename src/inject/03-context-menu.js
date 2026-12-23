@@ -154,7 +154,7 @@
   let onLeaveWeTheme = () => {};
   // 「主题变了就顺手刷新设置面板自身的配色」的钩子。
   // 必须前置声明成空函数：applyMode 在初始化阶段就会被调用（此时 syncPaneThemeVars 还没定义，
-  // 直接引用会撞 const 的 TDZ）。真正的实现在 syncPaneThemeVars / ensureModalSurface 之后赋值。
+  // 直接引用会撞 const 的 TDZ）。设置组件使用独立 CSS tokens，无需采样宿主。
   let refreshPaneChrome = () => {};
   const applyMode = (surface) => {
     const dark = !isLightSurface(surface);

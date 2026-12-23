@@ -32,7 +32,6 @@ const SCRIPT_PARTS = [
   "09-tunables-icon.js",     // 悬浮球位置/拖动、外观调节项、背景媒体层
   "09b-hidden-elements.js", // 自定义元素隐藏（仅展示、不删除）
   "09c-navigation.js", // 功能导航开关
-  "09d-native-style.js", // 原生设置 DOM 样式复用
   "09e-buddy-image.js", // 本地 Buddy 图片
   "09f-auto-theme.js", // 自动换肤
   "10-settings-pane.js",     // 设置面板集成
