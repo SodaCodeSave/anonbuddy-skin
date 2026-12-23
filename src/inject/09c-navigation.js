@@ -45,7 +45,7 @@
   };
   const applyNavigationVisibility = () => {
     const next = new Set(), canApply = !/[?&](?:windowKind|windowAppId)=/i.test(location.search);
-    if (hiddenNav.length && canApply) {
+    if (!isRestorePaused() && hiddenNav.length && canApply) {
       const sidebar = document.querySelector("[data-view-id=sidebar]");
       // 原生顶部导航类已由 WorkBuddy 5.9.4 的现有回归脚本确认；其他版本只补精确路由标识的动作。
       const candidates = sidebar?.querySelectorAll(".conversation-list-tab-button,.conversation-list-tab-button button,.conversation-list-tab-row[role=button],.conversation-list-tab-row button,.conversation-list-header button,button[data-route],a[data-route],button[data-nav-id],a[data-nav-id],button[data-tab-id],a[data-tab-id],button[data-action],a[href], .conversation-list-header button[aria-label],.conversation-list-header button[title]") ?? [];

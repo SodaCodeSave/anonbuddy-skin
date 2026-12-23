@@ -121,10 +121,10 @@
     candidates:manualBuddyCandidates().slice(0,24).map(({descriptor,rect})=>({tag:descriptor.tag,classes:descriptor.classes,visualTag:descriptor.visualTag,visualClasses:descriptor.visualClasses,rect}))
   });
   const applyBuddyImage=()=>{
-    const next=new Set(buddyImage?findBuddyWrappers():[]);
+    const next=new Set(!isRestorePaused()&&buddyImage?findBuddyWrappers():[]);
     const unmark=el=>{el.removeAttribute(BUDDY_MARK);el.removeAttribute(BUDDY_DIRECT);};
     for(const el of buddyMarked)if(!next.has(el))unmark(el);
-    const css=buddyImage?'['+BUDDY_MARK+']:not(['+BUDDY_DIRECT+']){background-image:url("'+buddyImage+'")!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}['+BUDDY_MARK+']:not(['+BUDDY_DIRECT+'])>*{opacity:0!important}['+BUDDY_DIRECT+']{content:url("'+buddyImage+'")!important;object-fit:contain!important;object-position:center!important}':"";
+    const css=!isRestorePaused()&&buddyImage?'['+BUDDY_MARK+']:not(['+BUDDY_DIRECT+']){background-image:url("'+buddyImage+'")!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}['+BUDDY_MARK+']:not(['+BUDDY_DIRECT+'])>*{opacity:0!important}['+BUDDY_DIRECT+']{content:url("'+buddyImage+'")!important;object-fit:contain!important;object-position:center!important}':"";
     if(buddyStyle.textContent!==css)buddyStyle.textContent=css;
     for(const el of next){
       if(el.matches("img,canvas,video")){
@@ -232,6 +232,7 @@
     layer.append(bar);document.body.append(layer);pickerRoot=layer;
   };
   const syncBuddyPicker=()=>{
+    if(isRestorePaused()){stopBuddyPicker();return;}
     const request=readBuddyPick();
     settingsPane?.__syncBuddy?.();
     if(!buddyMain()||!request||request.phase!=="request"){stopBuddyPicker();return;}
@@ -244,6 +245,7 @@
     renderBuddyPicker();
   };
   const startBuddyPick=()=>{
+    if(isRestorePaused())return false;
     const request={id:Date.now()+"-"+Math.random().toString(36).slice(2,10),expires:Date.now()+60000,phase:"request"};
     try{localStorage.setItem(BUDDY_PICK_KEY,JSON.stringify(request));}catch{return false;}
     clearTimeout(pickerRequestTimeout);pickerRequestTimeout=setTimeout(()=>finishBuddyPick("expired",request.id),60010);

@@ -91,6 +91,8 @@
   };
 
   const applyCustomTheme = (theme) => {
+    if(autoRestorePaused())return;
+    themeRequestEpoch++;
     onLeaveWeTheme();
     // 先算后落地：CSS 合成失败时不该动任何状态。
     // 原来是内联在赋值里算的，buildCustomCss 一旦抛错，skinOwned 已经被改成 true、
@@ -100,7 +102,7 @@
   };
 
   const renderCustomRow = (theme) => {
-    const item = row(displayName(theme.id, theme.name), theme.colors.accent, () => { applyCustomTheme(theme); panel.style.display = "none"; }, {
+    const item = row(displayName(theme.id, theme.name), theme.colors.accent, () => { if(manualThemeOverride())applyCustomTheme(theme); panel.style.display = "none"; }, {
       before: uploadRow,
       id: theme.id,
       renamable: true,
@@ -146,7 +148,7 @@
       customThemes.push(theme);
       writeCustomThemes();
       renderCustomRow(theme);
-      applyCustomTheme(theme);
+      if(manualThemeOverride())applyCustomTheme(theme);
       resolve(theme.colors);
     };
     img.onerror = () => reject(new Error("图片读取失败"));

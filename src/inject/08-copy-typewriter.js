@@ -16,6 +16,22 @@
     return { brand:cleanCopy(saved.brand,DEFAULT_COPY.brand), title:cleanCopy(saved.title,DEFAULT_COPY.title) };
   };
   let { brand: BRAND_TEXT, title: HERO_TITLE_TEXT } = readCopy();
+  const WELCOME_KEY="anonbuddySkinWelcomeSchedule";
+  const DEFAULT_WELCOME={mode:"default",morning:"",noon:"",evening:"",night:""};
+  const cleanWelcome=value=>({mode:value?.mode==="time"?"time":"default",...Object.fromEntries(["morning","noon","evening","night"].map(key=>[key,cleanCopy(value?.[key],"")]))});
+  const readWelcome=()=>{try{return cleanWelcome(JSON.parse(localStorage.getItem(WELCOME_KEY)||"null"));}catch{return {...DEFAULT_WELCOME};}};
+  let welcomeSchedule=readWelcome();
+  const welcomeSlot=(now=new Date())=>{const h=now.getHours();return h>=5&&h<11?"morning":h>=11&&h<17?"noon":h>=17&&h<23?"evening":"night";};
+  const welcomeText=()=>welcomeSchedule.mode==="time"?(welcomeSchedule[welcomeSlot()]||HERO_TITLE_TEXT):HERO_TITLE_TEXT;
+  const saveWelcome=value=>{
+    if(autoRestorePaused())return false;
+    const next=cleanWelcome(value);
+    try{localStorage.setItem(WELCOME_KEY,JSON.stringify(next));}catch{return false;}
+    welcomeSchedule=next;applyCopy();settingsPane?.__syncPersonalization?.();return true;
+  };
+  const uprightCopyStyle=document.createElement("style");
+  uprightCopyStyle.id=data.menuId+"-welcome-upright";
+  uprightCopyStyle.textContent=".wb-home-header__title,.wb-home-header__title > span,.wb-home-header__title > span > i {font-style:normal!important}";
   const savedBrand = new Map();
   const savedTitle = new Map();
   const BRAND_ORIGINALS = new Set(["WorkBuddy AI", "WorkBuddy"]);
@@ -102,6 +118,9 @@
   };
 
   const applyCopy = () => {
+    if(autoRestorePaused()){restoreCustomCopy();uprightCopyStyle.remove();return;}
+    if(!uprightCopyStyle.isConnected)document.head.append(uprightCopyStyle);
+    const effectiveTitle=welcomeText();
     for (const node of savedBrand.keys()) if (!node.isConnected) savedBrand.delete(node);
     for (const node of savedTitle.keys()) if (!node.isConnected) savedTitle.delete(node);
     document.querySelectorAll(".logo-workbuddy-title").forEach((el) => {
@@ -130,11 +149,11 @@
         record = {original:document.documentElement.lang.startsWith("en")?"WorkBuddy, Ideas into reality":"WorkBuddy，我帮你",host,gap:"",last:current}; savedTitle.set(el,record);
       }
       if (!record || !record.host.isConnected || current !== record.last) return;
-      if (current !== HERO_TITLE_TEXT) {
-        if (record.host.querySelector(":scope > " + CHAR_TAG)) record.host.textContent = HERO_TITLE_TEXT;
-        else if (!replaceText(record.host,HERO_TITLE_TEXT)) return;
+      if (current !== effectiveTitle) {
+        if (record.host.querySelector(":scope > " + CHAR_TAG)) record.host.textContent = effectiveTitle;
+        else if (!replaceText(record.host,effectiveTitle)) return;
         el.style.gap = "0px";
-        record.last = HERO_TITLE_TEXT;
+        record.last = effectiveTitle;
       }
       if (record.host !== el && !record.host.querySelector(":scope > " + CHAR_TAG)) splitTitle(record.host);
       alignCharGradient(el);
@@ -155,6 +174,7 @@
     savedBrand.clear(); savedTitle.clear();
   };
   const updateCopy = (patch) => {
+    if(autoRestorePaused())return false;
     const next = {brand:cleanCopy(patch.brand, BRAND_TEXT), title:cleanCopy(patch.title,HERO_TITLE_TEXT)};
     try { localStorage.setItem(COPY_KEY,JSON.stringify(next)); } catch { return false; }
     BRAND_TEXT = next.brand; HERO_TITLE_TEXT = next.title;
@@ -162,7 +182,8 @@
     return true;
   };
   const onCopyStorage = (event) => {
-    if (event.key !== COPY_KEY && event.key !== null) return;
+    if(event.key===WELCOME_KEY||event.key===null)welcomeSchedule=readWelcome();
+    if (event.key !== COPY_KEY && event.key!==WELCOME_KEY && event.key!=="anonbuddySkinRestorePaused" && event.key !== null) return;
     const next = readCopy();
     BRAND_TEXT = next.brand; HERO_TITLE_TEXT = next.title;
     applyCopy(); settingsPane?.__syncPersonalization?.();
@@ -253,11 +274,15 @@
     copyObserver.disconnect();
     settingsObserver.disconnect();
     try { nativeStyleObserver.disconnect();clearTimeout(nativeStyleScheduled); } catch {}
+    window.removeEventListener("storage",onRestoreStorage);
+    window.removeEventListener("storage",onFpsStorage);
+    restoreGlassInline();restoreGlassVars();
     disposeHiddenElements();
     disposeNavigationVisibility();
     disposeBuddyImage();
+    disposeAutoTheme();
     window.removeEventListener("storage",onCopyStorage);
-    restoreCustomCopy();
+    restoreCustomCopy();uprightCopyStyle.remove();
     // 设置面板里的注入物要一起收掉：它们是挂在 React 容器里的，
     // 只 disconnect 观察器会留下一份"孤儿"条目/面板。重新 apply 时新实例
     // 又会插一份 → 导航栏出现两个同名条目、内容区出现两层列表。
@@ -290,7 +315,7 @@
     try { bgLayer?.remove(); } catch {}
     bgLayer = null;
     // 侧边栏上的内联模糊也要清掉，否则 pause 后原生界面会留着我们的模糊
-    try { document.querySelector(SIDEBAR_SEL)?.style.removeProperty("backdrop-filter"); } catch {}
+    // restoreGlassInline() restores only plugin-owned changes on both glass surfaces.
     // WE 视频必须真释放（pause + 清 src + load()），否则旧实例的解码器会一直在后台跑
     releaseBgVideo();
     try { weToggleBtn.remove(); } catch {}

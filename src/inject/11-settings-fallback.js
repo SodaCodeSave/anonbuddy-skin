@@ -89,7 +89,7 @@
     pluginSection=next;pluginEntryActive=true;
     nativeAppearanceDirty=true;
     settingsPane.__renderList();ensureModalSurface();syncPaneThemeVars();
-    settingsPane.__syncSwitch();settingsPane.__syncHidden();settingsPane.__syncPersonalization();settingsPane.__syncBuddy();settingsPane.__syncTunables();
+    settingsPane.__syncSwitch();settingsPane.__syncHidden();settingsPane.__syncPersonalization();settingsPane.__syncAutoTheme();settingsPane.__syncBuddy();settingsPane.__syncTunables();
     settingsPane.style.display="flex";
     hideNativePane(modal,content);
     return true;
@@ -177,6 +177,24 @@
   nativeStyleObserver.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["class","style","data-vscode-theme-kind","data-theme","data-skin"]});
   const settingsTimer = setInterval(ensureSettingsEntry, 1200);
 
+  const syncRestoreState=(resume=false)=>{
+    if(isRestorePaused()){
+      const pick=readBuddyPick();if(pick?.phase==="request")finishBuddyPick("cancel",pick.id);
+      suspendWallpaperMedia();
+      // Theme pipeline supplied by automatic theme handler. Preserve all theme keys.
+      suspendTheme();
+    }else if(resume){resumeTheme();}
+    applyTunables();applyIconVisibility();
+    applyCopy();applyHiddenElements();applyNavigationVisibility();applyBuddyImage();syncBuddyPicker();
+    settingsPane?.__syncRestore?.();settingsPane?.__syncSelection?.();syncWeList();syncWeButtons();syncWeUi();
+  };
+  const setRestorePaused=paused=>{
+    try{if(paused)localStorage.setItem(RESTORE_PAUSED_KEY,"1");else localStorage.removeItem(RESTORE_PAUSED_KEY);}
+    catch{return false;}
+    syncRestoreState(!paused);return true;
+  };
+  const onRestoreStorage=event=>{if(!stopped&&(event.key===RESTORE_PAUSED_KEY||event.key===null))syncRestoreState(!isRestorePaused());};
+  window.addEventListener("storage",onRestoreStorage);
   // 悬浮图标的显隐：启动时按存档还原
   applyIconVisibility();
   // 两个外观调节项：启动时按存档还原（只写 CSS 变量，不碰 <style>）
@@ -206,8 +224,9 @@
     updateReady: Boolean(data.updateToken && data.updatePort),
     repo: data.repo,
     importFromDataUrl,
-    setTheme,
-    clearTheme,
+    setTheme:id=>{if(manualThemeOverride())setTheme(id);},
+    clearTheme:()=>{if(manualThemeOverride())clearTheme();},
+    restorePersonalization:{paused:isRestorePaused,setPaused:setRestorePaused},
     resetPosition,
     renameTheme,
     deleteCustomTheme,
@@ -270,10 +289,12 @@
       items: () => weItems.map((x) => ({ ...x })),
       active: () => weActiveId,
       paused: () => wePaused,
+      fps:()=>weFps,setFps:setWeFps,
       setPaused: (paused) => { setWePaused(paused); return wePaused; },
       apply: (id) => {
         const item = weItems.find((x) => x.id === id);
         if (!item) return null;
+        if(!manualThemeOverride())return null;
         applyWeTheme(item);
         return weThemeId(item);
       },
@@ -435,6 +456,7 @@
     bootTheme: () => readBootTheme(),
     setBootTheme: (id) => { writeBootTheme(id); return readBootTheme(); },
   };
-  applyBuddyImage();
-  syncBuddyPicker();
+  if(isRestorePaused())syncRestoreState();
+  else {applyBuddyImage();syncBuddyPicker();}
+  startAutoTheme();
   return true;

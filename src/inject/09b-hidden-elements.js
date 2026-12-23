@@ -45,7 +45,7 @@
   const applyHiddenElements = () => {
     const next = new Set();
     // 设置等独立工具窗口一律不应用隐藏规则，确保恢复入口始终可用。
-    if (!isChildWindow) for (const selector of hiddenElements) {
+    if (!isRestorePaused() && !isChildWindow) for (const selector of hiddenElements) {
       for (const el of matchesForHiddenSelector(selector)) next.add(el);
     }
     for (const el of marked) if (!next.has(el)) el.removeAttribute(HIDDEN_MARK);

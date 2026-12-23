@@ -1,4 +1,41 @@
   // ---- 记住上次用的主题：重启后由 apply --theme last 自动恢复（自定义主题也能恢复）----
+  // The one-click restoration controller owns this shared marker.
+  const autoRestorePaused=()=>{try{return localStorage.getItem("anonbuddySkinRestorePaused")==="1";}catch{return false;}};
+  const AUTO_THEME_KEY="anonbuddySkinAutomaticTheme";
+  const DEFAULT_AUTO_THEME={mode:"off",light:"__native__",dark:"__native__",dayStart:"07:00",nightStart:"19:00"};
+  const clockMinute=value=>/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)?Number(value.slice(0,2))*60+Number(value.slice(3)):null;
+  const cleanAutoTheme=value=>{
+    const mode=["off","system","time"].includes(value?.mode)?value.mode:"off";
+    const id=value=>typeof value==="string"&&value.length<=120&&value.trim()?value:"__native__";
+    const start=clockMinute(value?.dayStart)!==null?value.dayStart:DEFAULT_AUTO_THEME.dayStart;
+    let end=clockMinute(value?.nightStart)!==null?value.nightStart:DEFAULT_AUTO_THEME.nightStart;
+    if(start===end)end=start===DEFAULT_AUTO_THEME.nightStart?DEFAULT_AUTO_THEME.dayStart:DEFAULT_AUTO_THEME.nightStart;
+    return {mode,light:id(value?.light),dark:id(value?.dark),dayStart:start,nightStart:end};
+  };
+  const readAutoTheme=()=>{try{return cleanAutoTheme(JSON.parse(localStorage.getItem(AUTO_THEME_KEY)||"null"));}catch{return {...DEFAULT_AUTO_THEME};}};
+  let autoTheme=readAutoTheme();
+  const systemDark=matchMedia("(prefers-color-scheme: dark)");
+  const automaticSlot=(config,now=new Date())=>{
+    if(config.mode==="system")return systemDark.matches?"dark":"light";
+    if(config.mode!=="time")return null;
+    const nowMinutes=now.getHours()*60+now.getMinutes(),start=clockMinute(config.dayStart),end=clockMinute(config.nightStart);
+    return (start<end?nowMinutes>=start&&nowMinutes<end:nowMinutes>=start||nowMinutes<end)?"light":"dark";
+  };
+  const automaticId=()=>{const slot=automaticSlot(autoTheme);return slot?autoTheme[slot]:null;};
+  let themeRequestEpoch=0;
+  let autoThemeNote="";
+  const manualThemeOverride=()=>{
+    if(autoRestorePaused())return false;
+    // Deliberate manual selection switches automatic rules off; no timer can
+    // override that choice later unless the user explicitly re-enables rules.
+    if(autoTheme.mode!=="off"){
+      const next={...autoTheme,mode:"off"};
+      try{localStorage.setItem(AUTO_THEME_KEY,JSON.stringify(next));}catch{return false;}
+      autoTheme=next;themeRequestEpoch++;autoThemeNote="已关闭自动换肤（手动选择）";
+      settingsPane?.__syncAutoTheme?.();
+    }
+    return true;
+  };
   const LAST_KEY = "anonbuddySkinLastTheme";
   const NATIVE_MARK = "__native__";
   const readLastTheme = () => {
@@ -59,7 +96,7 @@
       skinOwned = next.owned;
       applyMode(next.surface);
       paint(next.skinId);
-      writeLastTheme(next.storageValue);
+      if(next.storageValue!==null)writeLastTheme(next.storageValue);
       return true;
     } catch (error) {
       try {
@@ -79,6 +116,8 @@
 
   const setTheme = (id) => {
     // 自定义上传的主题不在 data.themes 里，从本地保存的列表里取，避免为了恢复它而重新压缩图片
+    if(autoRestorePaused())return;
+    themeRequestEpoch++;
     const custom = customThemes.find((candidate) => candidate.id === id);
     if (custom) { applyCustomTheme(custom); return; }
     const theme = data.themes.find((candidate) => candidate.id === id);
@@ -87,6 +126,7 @@
     commitTheme({ css: theme.css, skinId: theme.id, owned: true, surface: theme.surface, storageValue: theme.id });
   };
   const clearTheme = () => {
+    themeRequestEpoch++;
     // 交还给 WorkBuddy 自带外观：撤掉 data-skin（让原生 ThemeManager 恢复自理）、
     // 解开外观护栏，并把外观状态恢复成用户上次在原生面板里选的那个。
     // 护栏解开后若事务失败，回滚路径里 skinOwned 回到 true、applyMode 会重新 syncAppearance
@@ -94,6 +134,23 @@
     onLeaveWeTheme();
     releaseAppearanceOwnership();
     commitTheme({ css: "", skinId: null, owned: false, surface: "#ffffff", storageValue: NATIVE_MARK });
+  };
+
+  // Pause only runtime appearance, retaining saved choices for explicit resume.
+  const suspendTheme=()=>{
+    themeRequestEpoch++;
+    onLeaveWeTheme(true);
+    releaseAppearanceOwnership();
+    commitTheme({css:"",skinId:null,owned:false,surface:"#ffffff",storageValue:null});
+  };
+  const resumeTheme=()=>{
+    if(autoRestorePaused())return;
+    const id=automaticId(),usable=id===NATIVE_MARK||id&&(canApplyTheme(id)||weItems.some(item=>weThemeId(item)===id));
+    const chosen=!isChildWindow&&usable?id:(readLastTheme()||readBootTheme()||data.activeId||NATIVE_MARK);
+    if(chosen===NATIVE_MARK){clearTheme();return;}
+    const we=weItems.find(item=>weThemeId(item)===chosen);
+    if(we){applyWeTheme(we);return;}
+    if(canApplyTheme(chosen))setTheme(chosen);else clearTheme();
   };
 
   // 5.6.x 的设置是独立窗口：在那边点主题只改它自己的 DOM，主窗口不会跟着变
@@ -107,7 +164,7 @@
   //    （WE_THEME_KEY / WE_PAUSED_KEY）。只盯 LAST_KEY 的话，
   //    在设置窗口里点「应用」换壁纸，主窗口不会有任何反应。
   window.addEventListener("storage", (event) => {
-    if (!event) return;
+    if (!event || autoRestorePaused()) return;
 
     if (event.key === LAST_KEY) {
       const current = document.documentElement.dataset.anonbuddySkin ?? null;
@@ -134,6 +191,6 @@
   });
 
   for (const theme of data.themes) {
-    rows.set(theme.id, row(displayName(theme.id, theme.name), theme.accent, () => { setTheme(theme.id); panel.style.display = "none"; }, { id: theme.id, renamable: true, defaultLabel: theme.name }));
+    rows.set(theme.id, row(displayName(theme.id, theme.name), theme.accent, () => { if(manualThemeOverride())setTheme(theme.id); panel.style.display = "none"; }, { id: theme.id, renamable: true, defaultLabel: theme.name }));
   }
 

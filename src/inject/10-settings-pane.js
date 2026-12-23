@@ -198,12 +198,12 @@
         markRow(item, options?.id ?? null);
         return item;
       };
-      mk(displayName(null, NATIVE_LABEL), "rgba(0,0,0,.24)", () => { clearTheme(); syncPaneSelection(); }, { id: null, renamable: true, defaultLabel: NATIVE_LABEL, menuHint: "\uff08\u53f3\u952e\u91cd\u547d\u540d\uff09" });
+      mk(displayName(null, NATIVE_LABEL), "rgba(0,0,0,.24)", () => { if(manualThemeOverride())clearTheme(); syncPaneSelection(); }, { id: null, renamable: true, defaultLabel: NATIVE_LABEL, menuHint: "\uff08\u53f3\u952e\u91cd\u547d\u540d\uff09" });
       for (const theme of data.themes) {
-        mk(displayName(theme.id, theme.name), theme.accent, () => { setTheme(theme.id); syncPaneSelection(); }, { id: theme.id, renamable: true, defaultLabel: theme.name });
+        mk(displayName(theme.id, theme.name), theme.accent, () => { if(manualThemeOverride())setTheme(theme.id); syncPaneSelection(); }, { id: theme.id, renamable: true, defaultLabel: theme.name });
       }
       for (const theme of customThemes) {
-        mk(displayName(theme.id, theme.name), theme.colors.accent, () => { applyCustomTheme(theme); syncPaneSelection(); }, { id: theme.id, renamable: true, defaultLabel: theme.name, menuHint: "\uff08\u53f3\u952e\uff1a\u91cd\u547d\u540d / \u5220\u9664\uff09" });
+        mk(displayName(theme.id, theme.name), theme.colors.accent, () => { if(manualThemeOverride())applyCustomTheme(theme); syncPaneSelection(); }, { id: theme.id, renamable: true, defaultLabel: theme.name, menuHint: "\uff08\u53f3\u952e\uff1a\u91cd\u547d\u540d / \u5220\u9664\uff09" });
       }
       syncPaneSelection();
     };
@@ -320,6 +320,51 @@
       el.textContent=label;el.className="wb-p-section-label";el.style.marginTop="12px";
       return el;
     };
+    const autoThemeGroup=document.createElement("section");
+    const autoThemeCard=nativeRole(document.createElement("div"),"card");autoThemeCard.className="wb-p-setting-card";
+    const autoThemeFields={};
+    const autoThemeRow=(label,key,type,options=[])=>{
+      const row=document.createElement("label");row.className="wb-p-setting-row";
+      const name=nativeRole(document.createElement("span"),"title");name.textContent=label;
+      const field=document.createElement(type==="select"?"select":"input");field.className="wb-p-compact-input";field.dataset.wbAutoTheme=key;
+      if(type==="select")for(const [value,text] of options)field.append(new Option(text,value));else field.type=type;
+      autoThemeFields[key]=field;row.append(name,field);autoThemeCard.append(row);return row;
+    };
+    autoThemeRow("自动换肤","mode","select",[["off","关闭 · 手动选择"],["system","跟随系统深 / 浅色"],["time","按本地时间"]]);
+    autoThemeRow("日间 / 浅色皮肤","light","select");
+    autoThemeRow("夜间 / 深色皮肤","dark","select");
+    const dayRow=autoThemeRow("日间开始","dayStart","time"),nightRow=autoThemeRow("夜间开始","nightStart","time");
+    const autoThemeActions=document.createElement("div");autoThemeActions.className="wb-p-setting-actions";
+    const autoThemeSave=mkWeBtn("保存自动换肤",true);autoThemeSave.dataset.wbAutoThemeSave="1";
+    const autoThemeStatus=document.createElement("span");autoThemeStatus.className="wb-p-setting-caption";autoThemeStatus.dataset.wbAutoThemeStatus="1";autoThemeStatus.setAttribute("role","status");
+    const autoOptions=()=>{
+      const entries=[[NATIVE_MARK,"原生界面"],...data.themes.map(item=>[item.id,displayName(item.id,item.name)]),...customThemes.map(item=>[item.id,displayName(item.id,item.name)]),...weItems.map(item=>[weThemeId(item),"壁纸 · "+(item.title||item.name||item.id)])];
+      for(const field of [autoThemeFields.light,autoThemeFields.dark]){
+        const key=field.dataset.wbAutoTheme,value=autoTheme[key];
+        const next=[...entries];if(!next.some(([id])=>id===value))next.push([value,"已不存在 · "+value]);
+        const signature=JSON.stringify(next);
+        if(field.dataset.options!==signature){field.replaceChildren(...next.map(([id,label])=>new Option(label,id)));field.dataset.options=signature;}
+      }
+    };
+    let autoDraftDirty=false,autoLastSynced="";
+    const showAutoRows=()=>{const time=autoThemeFields.mode.value==="time";dayRow.hidden=!time;nightRow.hidden=!time;dayRow.style.display=time?"":"none";nightRow.style.display=time?"":"none";};
+    const syncAutoTheme=()=>{
+      const signature=JSON.stringify(autoTheme);
+      if(!autoDraftDirty||signature!==autoLastSynced){autoOptions();for(const [key,field] of Object.entries(autoThemeFields))field.value=autoTheme[key];autoDraftDirty=false;autoLastSynced=signature;}
+      showAutoRows();
+      const slot=automaticSlot(autoTheme),missing=slot&&!autoThemeTarget(autoTheme[slot]);
+      const note=autoRestorePaused()?"一键还原期间已暂停自动换肤。":autoTheme.mode==="off"?(autoThemeNote||"手动选择任意皮肤会关闭自动换肤。"):missing?"所选皮肤/壁纸已不存在，保留当前外观。":autoThemeNote||(slot==="light"?"当前：日间 / 浅色规则":"当前：夜间 / 深色规则");
+      if(autoThemeStatus.textContent!==note)autoThemeStatus.textContent=note;
+    };
+    pane.__syncAutoTheme=syncAutoTheme;
+    for(const field of Object.values(autoThemeFields))field.onchange=()=>{autoDraftDirty=true;showAutoRows();};
+    autoThemeSave.onclick=()=>{
+      const value=Object.fromEntries(Object.entries(autoThemeFields).map(([key,field])=>[key,field.value]));
+      if(!saveAutomaticTheme(value)){autoThemeStatus.textContent="保存失败：请选有效主题，两个时间不得相同，或先恢复个性化。";return;}
+      autoDraftDirty=false;syncAutoTheme();
+    };
+    autoThemeActions.append(autoThemeSave,autoThemeStatus);autoThemeCard.append(autoThemeActions);
+    autoThemeGroup.append(mkSectionTitle("自动换肤"),autoThemeCard);syncAutoTheme();
     const copyCard=document.createElement("div");
     copyCard.className="wb-p-setting-card";
     const copyFields={};
@@ -345,6 +390,34 @@
     };
     copyReset.onclick=()=>{copyStatus.textContent=updateCopy(DEFAULT_COPY)?"已恢复默认文字。":"本地存储写入失败。";syncPersonalization();};
     copyActions.append(copySave,copyReset,copyStatus);copyCard.append(copyActions);
+    const welcomeCard=nativeRole(document.createElement("div"),"card");welcomeCard.className="wb-p-setting-card";
+    const welcomeModeRow=document.createElement("label");welcomeModeRow.className="wb-p-setting-row";
+    const welcomeModeLabel=nativeRole(document.createElement("span"),"title");welcomeModeLabel.textContent="欢迎语模式";
+    const welcomeMode=document.createElement("select");welcomeMode.className="wb-p-compact-input";welcomeMode.dataset.wbWelcomeMode="1";welcomeMode.append(new Option("默认欢迎语","default"),new Option("分时欢迎语","time"));welcomeModeRow.append(welcomeModeLabel,welcomeMode);welcomeCard.append(welcomeModeRow);
+    const welcomeFields={},welcomeRows=[];
+    for(const [key,label,range] of [["morning","早晨","05:00 – 11:00"],["noon","中午","11:00 – 17:00"],["evening","晚上","17:00 – 23:00"],["night","深夜","23:00 – 05:00"]]){
+      const row=document.createElement("label");row.className="wb-p-setting-row";
+      const name=nativeRole(document.createElement("span"),"title");name.textContent=label;
+      const caption=document.createElement("span");caption.className="wb-p-setting-caption";caption.textContent=range;name.append(caption);
+      const input=document.createElement("input");input.type="text";input.maxLength=160;input.placeholder="留空使用默认欢迎语";input.className="wb-p-compact-input";input.dataset.wbWelcome=key;
+      row.append(name,input);welcomeCard.append(row);welcomeFields[key]=input;welcomeRows.push(row);
+    }
+    const welcomeActions=document.createElement("div");welcomeActions.className="wb-p-setting-actions";
+    const welcomeSave=mkWeBtn("保存欢迎语",true),welcomeReset=mkWeBtn("恢复默认模式",false);welcomeSave.dataset.wbWelcomeSave="1";welcomeReset.dataset.wbWelcomeReset="1";
+    const welcomeStatus=document.createElement("span");welcomeStatus.className="wb-p-setting-caption";welcomeStatus.dataset.wbWelcomeStatus="1";welcomeStatus.setAttribute("role","status");
+    welcomeActions.append(welcomeSave,welcomeReset,welcomeStatus);welcomeCard.append(welcomeActions);
+    let welcomeSynced="",welcomeDirty=false;
+    const toggleWelcomeRows=()=>{for(const row of welcomeRows){row.hidden=welcomeMode.value!=="time";row.style.display=row.hidden?"none":"";}};
+    const syncWelcomeUi=()=>{
+      const sig=JSON.stringify(welcomeSchedule);
+      if(!welcomeDirty||sig!==welcomeSynced){welcomeMode.value=welcomeSchedule.mode;for(const [key,input] of Object.entries(welcomeFields))input.value=welcomeSchedule[key];welcomeDirty=false;welcomeSynced=sig;}
+      toggleWelcomeRows();
+    };
+    welcomeMode.onchange=()=>{welcomeDirty=true;toggleWelcomeRows();};
+    for(const input of Object.values(welcomeFields))input.oninput=()=>{welcomeDirty=true;};
+    welcomeSave.onclick=()=>{const value={mode:welcomeMode.value,...Object.fromEntries(Object.entries(welcomeFields).map(([key,input])=>[key,input.value]))};welcomeStatus.textContent=saveWelcome(value)?"已保存。":"保存失败，请先恢复个性化。";welcomeDirty=false;syncWelcomeUi();};
+    welcomeReset.onclick=()=>{welcomeStatus.textContent=saveWelcome({...welcomeSchedule,mode:"default"})?"已恢复默认欢迎语模式。":"保存失败。";welcomeDirty=false;syncWelcomeUi();};
+    syncWelcomeUi();
     const buddyCard=nativeRole(document.createElement("div"),"card");
     buddyCard.className="wb-p-setting-card";
     const buddyRow=document.createElement("div");buddyRow.className="wb-p-setting-row";
@@ -423,9 +496,10 @@
       if(document.activeElement!==copyFields.brand)copyFields.brand.value=BRAND_TEXT;
       if(document.activeElement!==copyFields.title)copyFields.title.value=HERO_TITLE_TEXT;
       for(const [id,check] of navChecks)check.checked=hiddenNav.includes(id);
+      syncWelcomeUi();
     };
     pane.__syncPersonalization=syncPersonalization;
-    personalGroup.append(mkSectionTitle("主页文字"),copyCard,mkSectionTitle("Buddy 形象"),buddyCard,mkSectionTitle("界面精简"),navCard);
+    personalGroup.append(mkSectionTitle("主页文字"),copyCard,mkSectionTitle("分时欢迎语"),welcomeCard,mkSectionTitle("Buddy 形象"),buddyCard,mkSectionTitle("界面精简"),navCard);
     syncPersonalization();
 
     // ---- 自定义元素隐藏（不删除、不影响宿主数据）----
@@ -673,7 +747,14 @@
     volumeText.style.cssText = "flex:none;min-width:36px;text-align:right;font:400 12px/1.4 system-ui;opacity:.7;";
     volumeInput.addEventListener("input", () => setWeVolume(volumeInput.value));
     volumeRow.append(volumeInput, volumeText);
-    weHead.append(soundRow, volumeRow);
+    const fpsRow=mkWeHeadRow("场景壁纸帧率上限");
+    const fpsSelect=document.createElement("select");fpsSelect.dataset.wbWeFps="1";fpsSelect.setAttribute("aria-label","场景壁纸帧率上限");
+    fpsSelect.style.cssText="min-width:100px;border:1px solid var(--wb-pane-border);border-radius:6px;padding:5px 8px;background:var(--wb-pane-card);color:inherit;";
+    for(const option of WE_FPS_VALUES){const el=document.createElement("option");el.value=option;el.textContent=option==="240"?"高刷新（240 FPS）":option+" FPS";fpsSelect.append(el);}
+    fpsSelect.addEventListener("change",()=>{if(!setWeFps(fpsSelect.value))fpsSelect.value=weFps;});
+    fpsRow.append(fpsSelect);
+    const fpsHint=document.createElement("div");fpsHint.className="wb-p-setting-caption";fpsHint.style.padding="0 12px 8px";fpsHint.textContent="仅限制 WebWallGL 实时场景壁纸；视频按原始帧率播放，静态图片不受影响。最高 240 FPS，实际仍受设备刷新率与性能限制。";
+    weHead.append(soundRow, volumeRow,fpsRow,fpsHint);
 
     // ---------- 手动目录 ----------
     // renderer 拿不到本地绝对路径，所以这一行用 <input webkitdirectory> 直接选目录：
@@ -830,7 +911,7 @@
         const meta=document.createElement("span");meta.className="wb-p-wallpaper-meta";meta.textContent=typeLabel(item)+" · "+ratingLabel(ratingOf(item.rating));
         const status=document.createElement("span");status.className="wb-p-wallpaper-status";status.hidden=true;
         overlay.append(nameEl,meta);pick.append(overlay,status);cell.append(pick);
-        pick.addEventListener("click",()=>{if(weActiveId!==item.id)applyWeTheme(item);});
+        pick.addEventListener("click",()=>{if(manualThemeOverride()&&weActiveId!==item.id)applyWeTheme(item);});
 
         if (item.manual || item.pinned) {
           const sideBtn = mkWeBtn(item.pinned ? "移除" : "导入", false);
@@ -876,6 +957,7 @@
     };
 
     syncWeUi = () => {
+      if(fpsSelect.value!==weFps)fpsSelect.value=weFps;
       soundToggle.style.background = weSound ? "var(--wb-native-switch-on,var(--wb-pane-native-accent))" : "var(--wb-native-switch-off,var(--wb-pane-switch-off))";
       soundKnob.style.transform = weSound ? "translateX(calc(var(--wb-native-switch-width,34px) - var(--wb-native-switch-thumb,16px) - 4px))" : "translateX(0)";
       soundToggle.setAttribute("aria-checked", weSound ? "true" : "false");
@@ -1150,7 +1232,24 @@
 
     const skinPage=document.createElement("section"), customPage=document.createElement("section");
     skinPage.dataset.wbSettingsPage="skin";customPage.dataset.wbSettingsPage="custom";
-    skinPage.append(listGroup,addGroup,weGroup,tuneGroup);
+    skinPage.append(listGroup,autoThemeGroup,addGroup,weGroup,tuneGroup);
+    const restoreGroup=document.createElement("div"),restoreTitle=document.createElement("p"),restoreCard=document.createElement("div");
+    restoreTitle.className="wb-p-section-label";restoreTitle.textContent="原生界面";
+    restoreCard.style.cssText="border-radius:12px;border:1px solid var(--wb-pane-border);background:var(--wb-pane-card);";nativeRole(restoreCard,"card");
+    const restoreRow=document.createElement("div");restoreRow.className="wb-p-setting-row";
+    const restoreCopy=document.createElement("div");restoreCopy.style.cssText="flex:1;min-width:0;";
+    const restoreState=document.createElement("div"),restoreHint=document.createElement("div");
+    restoreState.textContent="一键还原原生界面";restoreHint.className="wb-p-setting-caption";restoreHint.dataset.wbRestoreStatus="1";
+    const restoreBtn=mkWeBtn("一键还原",false);restoreBtn.dataset.wbRestorePersonalization="1";
+    pane.__syncRestore=()=>{
+      const paused=isRestorePaused();
+      restoreBtn.textContent=paused?"恢复个性化":"一键还原";
+      restoreHint.textContent=paused?"个性化已暂停，重启仍有效。你的图片、主题、欢迎语和隐藏规则都保留，点击恢复个性化重新生效。":"恢复原生皮肤、壁纸、标题、Buddy、导航与悬浮球；保留全部个性化配置，不卸载插件。";
+    };
+    restoreBtn.onclick=()=>{if(!setRestorePaused(!isRestorePaused()))restoreHint.textContent="无法保存还原状态，请检查本机存储。";};
+    restoreCopy.append(restoreState,restoreHint);restoreRow.append(restoreCopy,restoreBtn);restoreCard.append(restoreRow);restoreGroup.append(restoreTitle,restoreCard);skinPage.append(restoreGroup);
+    pane.__syncRestore();
+
     if(aboutGroup)skinPage.append(aboutGroup);
     customPage.append(personalGroup,toggleGroup,hiddenGroup);
     for(const page of [skinPage,customPage])for(const group of page.children)group.style.marginBottom="14px";

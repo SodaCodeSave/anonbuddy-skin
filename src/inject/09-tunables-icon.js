@@ -79,11 +79,31 @@
   // saturate 用 1.3、brightness 1.04、contrast 1.01 —— 这是 dsh-wallpaper-engine 实际写入的值
   // （不是它 CSS 里的兜底 1.8）。隔着玻璃看到的颜色比直接看更艳，这正是"液态"观感的来源。
   const GLASS_FILTER_TAIL = " saturate(1.3) brightness(1.04) contrast(1.01)";
+  const glassInlineOriginals=new Map();
+  const restoreGlassInline=()=>{
+    for(const [el,record] of glassInlineOriginals){
+      if(el.style.getPropertyValue("backdrop-filter")===record.applied){
+        if(record.value)el.style.setProperty("backdrop-filter",record.value,record.priority);
+        else el.style.removeProperty("backdrop-filter");
+      }
+    }
+    glassInlineOriginals.clear();
+  };
   const applyGlassBlur = () => {
+    if(isRestorePaused()){restoreGlassInline();return;}
     const want = "blur(" + (tunables.glassBlur * 0.3).toFixed(2) + "px)" + GLASS_FILTER_TAIL;
     for (const selector of GLASS_SURFACES) {
       const el = document.querySelector(selector);
-      if (el && el.style.backdropFilter !== want) el.style.backdropFilter = want;
+      if (el) {
+        if(!glassInlineOriginals.has(el)){
+          const current=el.style.getPropertyValue("backdrop-filter");
+          // Re-injection from a historical version may leave its exact filter signature.
+          const legacy=current.endsWith(GLASS_FILTER_TAIL)&&/^blur\([0-9.]+px\)/.test(current);
+          glassInlineOriginals.set(el,{value:legacy?"":current,priority:legacy?"":el.style.getPropertyPriority("backdrop-filter"),applied:""});
+        }
+        if(el.style.backdropFilter!==want)el.style.backdropFilter=want;
+        glassInlineOriginals.get(el).applied=el.style.getPropertyValue("backdrop-filter");
+      }
     }
   };
 
@@ -92,11 +112,25 @@
   // 但写 html 变量会让整篇样式失效重算（实测 23ms/次），所以用 rAF 节流：
   // 一帧最多落一次，拖动中不会把主线程占满。外观调节本来就是精细操作，这个频率够用。
   let glassVarFrame = 0;
+  const glassVarOriginals=new Map();
+  const restoreGlassVars=()=>{
+    if(glassVarFrame){cancelAnimationFrame(glassVarFrame);glassVarFrame=0;}
+    const root=document.documentElement;
+    for(const [name,record] of glassVarOriginals){
+      if(root.style.getPropertyValue(name)!==record.applied)continue;
+      if(record.value)root.style.setProperty(name,record.value,record.priority);else root.style.removeProperty(name);
+    }
+    glassVarOriginals.clear();
+  };
   const writeGlassVars = () => {
     glassVarFrame = 0;
+    if(isRestorePaused()){restoreGlassVars();return;}
     const root = document.documentElement;
     const setVar = (name, value) => {
-      if (root.style.getPropertyValue(name) !== value) root.style.setProperty(name, value);
+      if (root.style.getPropertyValue(name) !== value) {
+        if(!glassVarOriginals.has(name))glassVarOriginals.set(name,{value:root.style.getPropertyValue(name),priority:root.style.getPropertyPriority(name),applied:""});
+        root.style.setProperty(name,value);glassVarOriginals.get(name).applied=root.style.getPropertyValue(name);
+      }
     };
     setVar("--wb-glass-blur-px", (tunables.glassBlur * 0.3).toFixed(2) + "px");
     setVar("--wb-glass-tint", Math.round(tunables.glassTint) + "%");
@@ -110,6 +144,8 @@
   };
 
   const applyTunables = () => {
+    if(bgLayer)bgLayer.style.display=isRestorePaused()?"none":"";
+    if(isRestorePaused()){restoreGlassInline();restoreGlassVars();return;}
     // ① 壁纸模糊：内联 filter —— 唯一一个必须"零延迟跟手"的参数
     const blurPx = tunables.bgBlur * 0.3;
     if (bgLayer) {
@@ -298,7 +334,7 @@
   const isChildWindow = /[?&](?:windowKind|windowAppId)=/i.test(location.search);
   let iconHidden = readIconHidden();
   const applyIconVisibility = () => {
-    const hidden = iconHidden || isChildWindow || window.top !== window;
+    const hidden = isRestorePaused() || iconHidden || isChildWindow || window.top !== window;
     root.style.display = hidden ? "none" : "";
     button.style.display = hidden ? "none" : "grid";
     if (hidden) { panel.style.display = "none"; closeCtxMenu(); }
@@ -457,7 +493,7 @@
   // 看着像壁纸糊了，其实是上一版写下的残留）。
   for (const staleSelector of [".wb-home-page__main-content"]) {
     const stale = document.querySelector(staleSelector);
-    if (stale && stale.style.backdropFilter) stale.style.backdropFilter = "";
+    if (stale && stale.style.backdropFilter.endsWith(GLASS_FILTER_TAIL)) stale.style.backdropFilter = "";
   }
 
   // 启动时应用哪个主题：
@@ -467,7 +503,7 @@
   const currentSkin = document.documentElement.dataset.anonbuddySkin ?? null;
   // 开机默认主题（用户显式指定）优先于「上次选的主题」（自动记录），这是「开机默认」的语义；
   // 两者都可能失效（主题被删 / WE 条目换机器后不存在），所以逐级回退，最后才用 CLI 指定的主题。
-  const bootRaw = data.restoreLast ? readBootTheme() : null;
+  const bootRaw = data.restoreLast && autoTheme.mode==="off" ? readBootTheme() : null;
   const bootOk = typeof bootRaw === "string" && bootRaw !== "" && bootRaw.indexOf("we-") !== 0 && canApplyTheme(bootRaw);
   // 外部状态文档里的当前皮肤（Node 侧维护的镜像，见 src/active-state.mjs）。
   // ⚠️ 它排在 LAST_KEY **之后**，不抢权威：用户是在这个页面里换皮肤的，
@@ -476,12 +512,15 @@
   //    WE 主题（we-xxx）不在 data.themes 里，判定要单独放行，和 LAST_KEY 一致。
   const hintValue = typeof data.activeHint === "string" && data.activeHint !== "" ? data.activeHint : null;
   const hintOk = hintValue !== null && (hintValue.indexOf("we-") === 0 || canApplyTheme(hintValue));
-  const preferred = data.restoreLast ? ((bootOk ? bootRaw : null) ?? (readLastTheme() ?? (hintOk ? hintValue : null) ?? currentSkin)) : null;
+  const ruleAtBoot=!isChildWindow&&!autoRestorePaused()?automaticId():null;
+  const usableRule=ruleAtBoot===NATIVE_MARK||ruleAtBoot&& (canApplyTheme(ruleAtBoot)||weItems.some(item=>weThemeId(item)===ruleAtBoot));
+  const preferred = usableRule?ruleAtBoot:(data.restoreLast||isChildWindow&&autoTheme.mode!=="off") ? ((bootOk ? bootRaw : null) ?? (readLastTheme() ?? (hintOk ? hintValue : null) ?? currentSkin)) : null;
   // WE 主题的 id 形如 we-<条目ID>，不在 data.themes / customThemes 里，要单独恢复
   const preferredWe = typeof preferred === "string" && preferred.indexOf("we-") === 0
     ? weItems.find((item) => weThemeId(item) === preferred)
     : null;
-  if (preferredWe) applyWeTheme(preferredWe);
+  if (autoRestorePaused())suspendTheme();
+  else if (preferredWe) applyWeTheme(preferredWe);
   else if (preferred === NATIVE_MARK) clearTheme();
   else if (preferred !== null && canApplyTheme(preferred)) setTheme(preferred);
   else if (data.activeId === null) clearTheme();

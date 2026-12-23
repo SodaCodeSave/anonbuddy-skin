@@ -8,6 +8,9 @@
   try { window.__anonbuddySkin?.dispose?.(); } catch {}
   delete window.__anonbuddySkin;
 
+  // 用户主动选择暂停全部个性化：只记录开关，不清除任何用户配置。
+  const RESTORE_PAUSED_KEY="anonbuddySkinRestorePaused";
+  const isRestorePaused=()=>{try{return localStorage.getItem(RESTORE_PAUSED_KEY)==="1";}catch{return false;}};
   let style = document.getElementById(data.styleId);
   if (!style) {
     style = document.createElement("style");

@@ -10,6 +10,29 @@
   // 出首帧后再淡入顶替。见本文件下方 WebWallGL 段与 docs 的集成方案。
   const WE_THEME_KEY = "anonbuddySkinWeTheme";
   const WE_PAUSED_KEY = "anonbuddySkinWePaused";
+  const WE_FPS_KEY="anonbuddySkinWeFps";
+  const WE_FPS_VALUES=["15","24","30","60","240"];
+  const readWeFps=()=>{try{const v=localStorage.getItem(WE_FPS_KEY);return WE_FPS_VALUES.includes(v)?v:"30";}catch{return "30";}};
+  let weFps=readWeFps();
+  // Vendored WebWallGL 1.4.2 MIT: mount({fps}) and instance.setFps.
+  // v1.4.2's scene path uses cfg.sceneFps || 60; 0 would mean 60, not unlimited.
+  // Expose a bounded high-refresh 240 FPS option instead of claiming an unlimited setting.
+  const engineFps=()=>Number(weFps);
+  const setWeFps=value=>{
+    if(!WE_FPS_VALUES.includes(String(value)))return false;
+    try{localStorage.setItem(WE_FPS_KEY,String(value));}catch{return false;}
+    weFps=String(value);
+    syncWwglFps();syncWeUi();return true;
+  };
+  const syncWwglFps=()=>{
+    if(!wwglInstance)return;
+    try{wwglInstance.setFps(engineFps());}catch(error){console.warn("[anonbuddy] scene FPS 更新失败",error?.name);}
+  };
+  const onFpsStorage=event=>{
+    if(event.key!==WE_FPS_KEY&&event.key!==null)return;
+    weFps=readWeFps();syncWwglFps();syncWeUi();
+  };
+  window.addEventListener("storage",onFpsStorage);
   const WE_FALLBACK_COLORS = { accent: "#24c9d7", secondary: "#ef8fd3", surface: "#f7fbff", text: "#17344f" };
   // 1×1 透明 GIF：视频条目没有预览图时给 CSS 占位（视频会盖在上面）
   const WE_BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
@@ -45,6 +68,7 @@
 
   let wePaused = readWePaused();
   let weActiveId = null;
+  let wallpaperRestoreEpoch=0;
   let bgVideo = null;
 
   // 声音与音量（对齐 dsh 皮肤中心）：默认静音  浏览器自动播放策略会拦住非静音首播，
@@ -222,13 +246,13 @@
 
   // 渲染一个 scene。**不要 await 它**：调用方（setBackgroundMedia）必须立刻返回。
   const renderScene = async (item) => {
-    if (!wwglUrl || !item || !item.pkgUrl || !bgLayer) return;
+    if (isRestorePaused() || !wwglUrl || !item || !item.pkgUrl || !bgLayer) return;
     const myId = item.id;
     const myGeneration = releaseWebWallGL();
     let holder = null;
     // 每个 await 之后都要重新比对：用户可能已经切走（甚至切了两次）。
     // 少了这道闸，快速连点几个壁纸时多个 mount 会并发挂上同一个图层。
-    const stale = () => myGeneration !== wwglGeneration || weActiveId !== myId;
+    const stale = () => isRestorePaused() || myGeneration !== wwglGeneration || weActiveId !== myId;
     try {
       const lib = await loadWebWallGL();
       if (stale()) return;
@@ -248,7 +272,7 @@
       let timeoutId = 0;
       const mounting = lib.mount(holder, {
         source: lib.bytesSource(bytes, null, "anonbuddy-we-" + myId),
-        fps: 30,   // 场景多是慢速动效，30fps 观感损失很小，GPU 直接省一半
+        fps: engineFps(), // 只限制 WebWallGL scene 实例，不更改宿主帧率
         volume: effectiveVolume(),
         autoplay: !wePaused,
       });
@@ -282,6 +306,8 @@
 
       wwglInstance = wp;
       wwglRenderId = myId;
+      syncWwglFps(); // mount 期间用户可能已修改上限
+      syncWwglPlayback();syncWwglVolume();
       // 首帧已出 → 淡入，静态图被顶替。用户只看到"更顺滑了"，看不到切换过程。
       requestAnimationFrame(() => { if (holder) holder.style.opacity = "1"; });
       syncWeButtons();
@@ -301,7 +327,7 @@
   const setBackgroundMedia = (item) => {
     releaseBgVideo();
     releaseWebWallGL();     // 先收掉上一轮的 GL：反复换壁纸不能叠渲染循环（幂等红线）
-    if (!bgLayer || !item) return;
+    if (isRestorePaused() || !bgLayer || !item) return;
     if (item.kind === "video") {
       const video = document.createElement("video");
       video.dataset.wbWeVideo = "1";
@@ -329,13 +355,14 @@
   // 另一个窗口要靠这个函数把壁纸切过去。
   // （applyWeTheme 定义在本函数之后，但只会在事件触发时被调用，那时已就绪。）
   const syncWeFromStorage = () => {
+    if(isRestorePaused())return;
     const id = readWeTheme();
     if (!id) { onLeaveWeTheme(); return; }
     // 注意比较的是 item.id，不是 weThemeId(item)：
     // writeWeTheme 存的是 item.id（如 "3668718297"），而 weThemeId 会加 we- 前缀
     // 变成 dataset 用的 "we-3668718297"。拿带前缀的值去比就永远匹配不上。
     const item = (data.weItems || []).find((candidate) => candidate.id === id);
-    if (item) applyWeTheme(item);
+    if (item && weActiveId!==item.id && pendingWeId!==item.id) applyWeTheme(item);
   };
 
   const setWePaused = (paused) => {
@@ -352,12 +379,21 @@
     syncWeButtons();
   };
 
+  let pendingWeId=null,pendingWeEpoch=0;
   const applyWeTheme = async (item) => {
+    if(autoRestorePaused())return false;
+    const epoch=++themeRequestEpoch;
+    pendingWeId=item.id;pendingWeEpoch=epoch;
     const id = weThemeId(item);
     // 降级链（自上而下）：① WebWallGL 实时渲染 ② 解出来的静态 4K 贴图 ③ 工坊预览图
     // ④ 主题取色渐变兜底。前三档都可能拿不到，第四档保证用户看到的绝不是黑屏。
     const heroSource = item.heroUrl || item.previewUrl || null;
     const colors = await paletteFromUrl(heroSource);
+    if(stopped||epoch!==themeRequestEpoch||autoRestorePaused()){
+      if(epoch===pendingWeEpoch)pendingWeId=null;
+      return false;
+    }
+    pendingWeId=null;
     const hero = heroSource || WE_BLANK;
     skinOwned = true;
     style.textContent = buildCustomCss(hero, colors, id);
@@ -374,20 +410,27 @@
     syncWeList();
     syncWeButtons();
     syncWeUi();
+    return true;
   };
 
 
   // 离开 WE 主题（切到普通主题 / 选原生）时必须收掉视频、GL 与状态，
   // 否则视频会在后台一直解码，而 GL 会连着渲染循环一起活着（幂等红线）
-  const leaveWeTheme = () => {
+  const leaveWeTheme = (retain=false) => {
+    pendingWeId=null;
     releaseBgVideo();
     releaseWebWallGL();
     if (weGradientEl) { try { weGradientEl.remove(); } catch (error) {} weGradientEl = null; }
-    if (weActiveId !== null) { weActiveId = null; writeWeTheme(null); }
+    if (weActiveId !== null) { weActiveId = null; if(!retain&&!isRestorePaused()) writeWeTheme(null); }
     syncWeList();
     syncWeButtons();
   };
 
+  const suspendWallpaperMedia=()=>{
+    wallpaperRestoreEpoch++;releaseBgVideo();releaseWebWallGL();
+    if(weGradientEl){weGradientEl.remove();weGradientEl=null;}
+    weActiveId=null;syncWeList();syncWeButtons();syncWeUi();
+  };
   // 悬浮小图标旁边的暂停/播放键：只在用视频壁纸时出现
   const weToggleBtn = document.createElement("button");
   weToggleBtn.type = "button";
@@ -406,7 +449,7 @@
     // 不用"这个条目理论上能渲染"来预判 —— 引擎没就绪时按了没反应，那不叫可用；
     // 而且 mount 还没 resolve 时按钮就出现，会让人以为壁纸是"静态图播放失败"。
     const sceneReady = Boolean(wwglInstance && wwglRenderId === weActiveId);
-    const playable = Boolean(active && (active.kind === "video" || sceneReady));
+    const playable = Boolean(!isRestorePaused() && active && (active.kind === "video" || sceneReady));
     weToggleBtn.style.display = playable ? "block" : "none";
     weToggleBtn.textContent = wePaused ? "\u25b6" : "\u23f8";
     weToggleBtn.title = wePaused ? "继续播放动态壁纸" : "暂停动态壁纸";
@@ -422,6 +465,6 @@
   onLeaveWeTheme = leaveWeTheme;
 
   const NATIVE_LABEL = "\u539f\u751f\u754c\u9762";
-  const native = row(displayName(null, NATIVE_LABEL), "rgba(0,0,0,.24)", () => { clearTheme(); panel.style.display = "none"; }, { id: null, renamable: true, defaultLabel: NATIVE_LABEL });
+  const native = row(displayName(null, NATIVE_LABEL), "rgba(0,0,0,.24)", () => { if(manualThemeOverride())clearTheme(); panel.style.display = "none"; }, { id: null, renamable: true, defaultLabel: NATIVE_LABEL });
   rows.set(null, native);
 
