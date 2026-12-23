@@ -945,6 +945,36 @@
       checkBtn.style.cssText+="flex:none;padding:7px 12px;";
       updateRow.append(updateCopy,checkBtn);
       let pendingCommit=null,installedCommit=null;
+      const UPDATE_PROXY_KEY="anonbuddySkinUpdateProxy";
+      let updateProxy="";
+      try{updateProxy=localStorage.getItem(UPDATE_PROXY_KEY)||"";}catch{}
+      const proxyRow=document.createElement("div");
+      proxyRow.className="wb-p-setting-row";
+      const proxyLabel=document.createElement("span");
+      proxyLabel.textContent="更新代理（可选）";
+      const proxyTip=document.createElement("span");proxyTip.className="wb-p-setting-caption";
+      proxyTip.textContent="留空使用系统/环境代理。仅用于 GitHub 更新，不影响 WorkBuddy 网络。";
+      proxyLabel.append(proxyTip);
+      const proxyControls=document.createElement("div");proxyControls.style.cssText="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;min-width:0;";
+      const proxyInput=document.createElement("input");proxyInput.type="url";proxyInput.maxLength=512;proxyInput.value=updateProxy;
+      proxyInput.placeholder="http://127.0.0.1:7890";
+      proxyInput.setAttribute("aria-label","GitHub 更新代理");proxyInput.dataset.wbUpdateProxy="1";
+      proxyInput.className="wb-p-compact-input";proxyInput.style.width="min(245px,100%)";
+      const proxySave=mkWeBtn("保存",false);proxySave.dataset.wbUpdateProxySave="1";
+      proxySave.onclick=()=>{
+        let value=proxyInput.value.trim();
+        if(value){
+          try{
+            const u=new URL(value);
+            if(!["http:","https:","socks5:","socks5h:"].includes(u.protocol)||!u.hostname||u.username||u.password||u.search||u.hash||!["","/"].includes(u.pathname))throw new Error();
+            value=u.href;
+          }catch{updateDesc.textContent="请输入不含账号、密码或路径的 HTTP/HTTPS/SOCKS5 代理地址。";return;}
+        }
+        try{localStorage.setItem(UPDATE_PROXY_KEY,value);updateProxy=value;proxyInput.value=value;pendingCommit=null;if(!installedCommit)checkBtn.textContent="检查提交";updateDesc.textContent=value?"已保存独立更新代理。请重新检查提交。":"已恢复系统/环境代理。请重新检查提交。";}
+        catch{updateDesc.textContent="本地代理设置无法保存。";}
+      };
+      proxyControls.append(proxyInput,proxySave);proxyRow.append(proxyLabel,proxyControls);
+
       const checkForUpdate=async()=>{
         const activating=Boolean(installedCommit&&data.updatePort&&data.updateToken);
         const updating=Boolean(!activating&&pendingCommit&&data.updatePort&&data.updateToken);
@@ -953,11 +983,16 @@
           let result;
           if(data.updatePort&&data.updateToken){
             const url="http://127.0.0.1:"+data.updatePort+(activating?"/activate?commit="+installedCommit:updating?"/update?commit="+pendingCommit:"/check");
-            const res=await fetch(url,{method:updating||activating?"POST":"GET",headers:{"x-anonbuddy-update-token":data.updateToken}});
+            let res;
+            try{res=await fetch(url,{method:updating||activating?"POST":"GET",headers:{"x-anonbuddy-update-token":data.updateToken,...(updateProxy?{"x-anonbuddy-update-proxy":updateProxy}:{})}});}
+            catch{throw new Error("本机更新守护（127.0.0.1:"+data.updatePort+"）不可达，请通过新版一键换肤启动器重新启动守护。");}
             result=await res.json();
           }else{
+            if(updateProxy)throw new Error("独立更新代理需要新版守护，请先通过启动器开启。");
             const slug=data.repo.replace(/^https:\/\/github\.com\//i,"");
-            const res=await fetch("https://api.github.com/repos/"+slug+"/git/ref/heads/main",{signal:AbortSignal.timeout(12000)});
+            let res;
+            try{res=await fetch("https://api.github.com/repos/"+slug+"/git/ref/heads/main",{signal:AbortSignal.timeout(12000)});}
+            catch{throw new Error("读取 main 提交（api.github.com）：浏览器网络请求失败。请通过新版启动器启动守护，使用系统或独立代理。");}
             if(!res.ok)throw new Error("GitHub HTTP "+res.status);
             const info=await res.json();
             result={ok:true,to:info.object?.sha};
@@ -986,7 +1021,7 @@
       checkBtn.addEventListener("click", checkForUpdate);
 
       // ---------- 行 2：项目地址 ----------
-      aboutCard.appendChild(updateRow);
+      aboutCard.append(updateRow,proxyRow);
 
       if (data.repo) {
         const repoRow = document.createElement("a");

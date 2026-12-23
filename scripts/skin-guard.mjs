@@ -135,7 +135,7 @@ async function main() {
   const updateServer = createServer(async (req, res) => {
     // 渲染进程的 Origin 是 "null"（file:// 页面），不放行就过不来
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Headers", "content-type,x-anonbuddy-update-token");
+    res.setHeader("Access-Control-Allow-Headers", "content-type,x-anonbuddy-update-token,x-anonbuddy-update-proxy");
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
     if (req.method === "OPTIONS") {
       res.writeHead(204);
@@ -194,7 +194,7 @@ async function main() {
         if(apply&&updating){sendJson(res,409,{ok:false,error:"更新任务正在进行"});return;}
         if(apply)updating=true;
         try{
-          const result=await runCommitUpdate({root:ROOT_DIR,repo:repoSlug,edition,apply,expectedCommit:apply?expectedCommit:null,log:message=>log("[update] "+message)});
+          const result=await runCommitUpdate({root:ROOT_DIR,repo:repoSlug,edition,apply,expectedCommit:apply?expectedCommit:null,proxy:req.headers["x-anonbuddy-update-proxy"]||"",log:message=>log("[update] "+message)});
           if(result.installed)preparedUpdate=result;
           const {fingerprint,...safeResult}=result;
           sendJson(res,result.ok?200:502,safeResult);

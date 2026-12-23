@@ -32,6 +32,7 @@ with sync_playwright() as p:
   head={"access-control-allow-origin":"*","access-control-allow-headers":"x-anonbuddy-update-token,content-type","access-control-allow-methods":"GET,POST,OPTIONS"}
   if req.method=="OPTIONS":route.fulfill(status=204,headers=head);return
   assert req.headers.get("x-anonbuddy-update-token")=="f"*64
+  assert req.headers.get("x-anonbuddy-update-proxy")=="http://127.0.0.1:7890/"
   calls.append((req.method,req.url))
   if "/check" in req.url:body={"ok":True,"stage":"available","to":remote_commit,"from":new_commit}
   elif "/update?commit="+remote_commit in req.url:body={"ok":True,"installed":True,"to":remote_commit,"path":"C:/new-"+remote_commit}
@@ -52,11 +53,19 @@ with sync_playwright() as p:
  page.locator("#anonbuddy-skin-menu-settings-entry").click()
  check("旧面板已打开时仍替换样式", page.locator("#anonbuddy-skin-menu-pane-style").get_attribute("data-wb-layout")=="native-compact-v1")
  btn=page.locator("[data-wb-check-update]");desc=page.locator("[data-wb-update-desc]")
+ proxy=page.locator("[data-wb-update-proxy]")
+ proxy.fill("http://user:secret@127.0.0.1:7890");page.locator("[data-wb-update-proxy-save]").click()
+ check("代理界面拒绝账号密码且不写存储",("账号" in desc.inner_text()) and page.evaluate("localStorage.getItem('anonbuddySkinUpdateProxy')") is None)
+ proxy.fill("http://127.0.0.1:7890");page.locator("[data-wb-update-proxy-save]").click()
+ check("独立代理保存本地并规范化",page.evaluate("localStorage.getItem('anonbuddySkinUpdateProxy')")=="http://127.0.0.1:7890/")
+
  btn.click();page.wait_for_function("document.querySelector('[data-wb-check-update]').textContent==='安装此提交'")
  check("检查使用本地认证接口及远端短哈希",remote_commit[:12] in desc.inner_text() and len(calls)==1)
  btn.click();page.wait_for_function("document.querySelector('[data-wb-check-update]').textContent==='切换到新版本'")
  check("明确已安装但未切换并保留旧版本",new_commit==page.evaluate("window.__anonbuddySkin.commit") and "当前仍为旧版本" in desc.inner_text())
  btn.click();page.wait_for_function("document.querySelector('[data-wb-check-update]').textContent==='切换请求已提交'")
  check("切换仅确认请求、未伪造激活成功", "尚未确认切换成功" in desc.inner_text() and len(calls)==3)
+ proxy.fill("");page.locator("[data-wb-update-proxy-save]").click()
+ check("清除独立代理恢复系统环境模式", page.evaluate("localStorage.getItem('anonbuddySkinUpdateProxy')")=="" )
  check("无注入运行错误",not errors)
  browser.close()
