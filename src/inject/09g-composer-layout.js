@@ -1,6 +1,6 @@
   // Only reposition a uniquely identified, existing native permission control.
   // Never click it, alter its value, fake an approval selector or reparent React DOM.
-  const PERMISSION_MARK="data-anonbuddy-permission-offset";
+  const PERMISSION_MARK="data-anonbuddy-permission-offset",PERMISSION_FOOTER="data-anonbuddy-permission-footer";
   const CONTROL_SELECTOR="button,[role=button],[role=combobox]";
   let permissionMoved=null,permissionTimer=0,permissionStatus="inactive",permissionObserved=[];
   const permissionControlVisible=e=>{
@@ -20,7 +20,7 @@
     if(permissionMoved){
       const e=permissionMoved.el;
       if(e.getAttribute(PERMISSION_MARK)==="1"){
-        e.removeAttribute(PERMISSION_MARK);
+        e.removeAttribute(PERMISSION_MARK);e.removeAttribute(PERMISSION_FOOTER);
         e.style.removeProperty("--anonbuddy-permission-x");e.style.removeProperty("--anonbuddy-permission-y");
       }
       permissionMoved=null;
@@ -34,14 +34,27 @@
     const toolbars=[...document.querySelectorAll(".wb-home-route .cr-input-toolbar")].filter(permissionControlVisible);
     if(toolbars.length!==1){clearPermissionLayout();observePermissionSizes([]);permissionStatus="toolbar-unavailable";return;}
     const toolbar=toolbars[0],controls=[...toolbar.querySelectorAll(CONTROL_SELECTOR)].filter(e=>permissionControlVisible(e)&&!e.parentElement?.closest(CONTROL_SELECTOR));
-    observePermissionSizes([toolbar,...controls]);
-    const plus=controls.filter(e=>controlKind(e)==="plus"),permissions=controls.filter(e=>controlKind(e)==="permission");
+    // Real WorkBuddy 5.13 exports cr-input-footer as a sibling of the
+    // input-container-wrapper; its button.cr-permission-setting is not inside
+    // the toolbar. Limit the second search to that same native input box.
+    const inputBox=toolbar.closest(".cr-input-box__main");
+    const footerPermissions=inputBox?[...inputBox.querySelectorAll(".cr-input-footer button.cr-permission-setting")].filter(permissionControlVisible):[];
+    observePermissionSizes([toolbar,...controls,...footerPermissions]);
+    const plus=controls.filter(e=>controlKind(e)==="plus");
+    const permissions=[...new Set([...controls.filter(e=>controlKind(e)==="permission"),...footerPermissions])];
     if(plus.length!==1||permissions.length!==1){clearPermissionLayout();permissionStatus=permissions.length>1||plus.length>1?"ambiguous":"native-control-unavailable";return;}
-    const target=permissions[0],anchor=plus[0],current=permissionMoved;
-    if(current&&current.el!==target)clearPermissionLayout();
+    const target=permissions[0],anchor=plus[0],fromFooter=footerPermissions.includes(target),current=permissionMoved;
+    if(current&&(current.el!==target||current.fromFooter!==fromFooter))clearPermissionLayout();
+    if(!permissionMoved&&getComputedStyle(target).translate!=="none"){permissionStatus="native-transform";return;}
+    if(fromFooter&&!permissionMoved){
+      // Remove only the genuine permission button from footer flow. No DOM
+      // reparenting (React owns it), no action forwarding and no duplicate.
+      target.setAttribute(PERMISSION_MARK,"1");target.setAttribute(PERMISSION_FOOTER,"1");
+      permissionMoved={el:target,x:0,y:0,fromFooter:true};
+    }
     const prior=permissionMoved?.el===target?permissionMoved:{x:0,y:0};
     const a=anchor.getBoundingClientRect(),p=target.getBoundingClientRect(),t=toolbar.getBoundingClientRect();
-    const wanted={left:a.right+8,top:a.top+(a.height-p.height)/2,width:p.width,height:p.height};
+    const wanted={left:a.right+12,top:a.top+(a.height-p.height)/2,width:p.width,height:p.height};
     const original={left:p.left-prior.x,top:p.top-prior.y};
     const x=Math.round((wanted.left-original.left)*100)/100,y=Math.round((wanted.top-original.top)*100)/100;
     // Ignore already-native adjacent positions, and never overlap another control
@@ -51,12 +64,11 @@
       controls.some(e=>e!==target&&e!==anchor&&intersects(e.getBoundingClientRect()))){
       clearPermissionLayout();permissionStatus="no-safe-space";return;
     }
-    if(Math.abs(x)<3&&Math.abs(y)<3){clearPermissionLayout();permissionStatus="already-adjacent";return;}
-    if(!permissionMoved&&getComputedStyle(target).translate!=="none"){permissionStatus="native-transform";return;}
+    if(!fromFooter&&Math.abs(x)<3&&Math.abs(y)<3){clearPermissionLayout();permissionStatus="already-adjacent";return;}
     if(!permissionMoved||permissionMoved.x!==x||permissionMoved.y!==y){
       target.style.setProperty("--anonbuddy-permission-x",x+"px");
       target.style.setProperty("--anonbuddy-permission-y",y+"px");
-      target.setAttribute(PERMISSION_MARK,"1");permissionMoved={el:target,x,y};
+      target.setAttribute(PERMISSION_MARK,"1");permissionMoved={el:target,x,y,fromFooter};
     }
     const moved=target.getBoundingClientRect(),hit=document.elementFromPoint(moved.left+moved.width/2,moved.top+moved.height/2);
     if(Math.abs(moved.left-wanted.left)>2||!hit||!target.contains(hit)){

@@ -1071,8 +1071,8 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
 }
 html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot,
 html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
-  width: min(660px,calc(100% - 40px)) !important;
-  max-width: 660px !important;
+  width: min(580px,calc(100% - 40px)) !important;
+  max-width: 580px !important;
 }
 html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) .cr-input-container {
   height: auto !important;
@@ -1082,8 +1082,8 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
 }
 html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) .cr-input-toolbar {
   height: auto !important;
-  min-height: 38px !important;
-  padding-block: 4px !important;
+  min-height: 48px !important;
+  padding-block: 5px !important;
 }
 html[data-anonbuddy-skin="codex-minimal"] .wb-home-route [data-anonbuddy-permission-offset="1"] {
   translate: var(--anonbuddy-permission-x,0px) var(--anonbuddy-permission-y,0px) !important;
@@ -1099,4 +1099,25 @@ html[data-anonbuddy-skin="codex-minimal"] .wb-home-route [data-anonbuddy-permiss
 html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) body > :not(#anonbuddy-skin-menu):not(#anonbuddy-skin-bg):not([class*="popover"]):not([class*="dropdown"]):not([class*="modal"]):not([class*="dialog"]):not([class*="context-menu"]):not([role="dialog"]):not([role="menu"]):not([role="tooltip"]):is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls),
 html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) #root > :not([class*="popover"]):not([class*="dropdown"]):not([class*="modal"]):not([class*="dialog"]):not([class*="context-menu"]):not([role="dialog"]):not([role="menu"]):not([role="tooltip"]):is(.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container,.workbuddy-window-controls) {
   background-color: #f3f6f8 !important;
+}
+
+/* Restore deliberate breathing room between action controls, even in compact mode. */
+html[data-anonbuddy-skin="codex-minimal"] .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) :is(.cr-input-toolbar__left,.cr-input-toolbar__right) {
+  column-gap: 12px !important;
+  align-items: center !important;
+}
+@media(max-width:600px){
+  html[data-anonbuddy-skin="codex-minimal"] .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) :is(.cr-input-toolbar__left,.cr-input-toolbar__right) {column-gap: 8px !important;}
+}
+
+/* 5.13 native footer permission button overlays the same input toolbar using
+   its real DOM and event handlers. Remove its old slot from footer flow. */
+html[data-anonbuddy-skin="codex-minimal"] .wb-home-route .cr-input-footer button.cr-permission-setting[data-anonbuddy-permission-footer="1"] {
+  position: absolute !important;
+  inset: 0 auto auto 0 !important;
+  z-index: 30 !important;
+  white-space: nowrap !important;
+}
+html[data-anonbuddy-skin="codex-minimal"] .wb-home-route .cr-input-container :is(textarea,[contenteditable="true"]) {
+  min-height: 34px !important;
 }

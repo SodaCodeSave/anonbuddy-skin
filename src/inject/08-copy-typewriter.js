@@ -34,6 +34,27 @@
     addSvg(data.nativeThemeSvg,23,23);addSvg(data.workBuddyTextSvg,54,23);
     return wrap;
   };
+  // WorkBuddy 5.13 has a brand-line and a separate version child in the
+  // conversation-list-brand-block. Reflow only the two verified siblings.
+  const BRAND_LAYOUT="data-anonbuddy-brand-layout",BRAND_VERSION="data-anonbuddy-brand-version";
+  const brandLayouts=new Map();
+  const clearBrandLayout=el=>{
+    const old=brandLayouts.get(el);if(!old)return;
+    old.parent.removeAttribute(BRAND_LAYOUT);old.version.removeAttribute(BRAND_VERSION);brandLayouts.delete(el);
+  };
+  const fitBrandVersion=el=>{
+    const block=el.closest(".conversation-list-brand-block"),line=el.closest(".conversation-list-brand-line");
+    const candidates=[block,line].filter(Boolean);
+    let pair=null;
+    for(const parent of candidates){
+      const direct=[...parent.children],brand=direct.find(child=>child===el||child.contains(el));
+      const versions=direct.filter(child=>child!==brand&&/^v?\d+\.\d+\.\d+(?:\.\d+)?(?:[-+][a-z0-9.-]+)?$/i.test((child.textContent||"").trim()));
+      if(brand&&versions.length===1){pair={parent,version:versions[0]};break;}
+    }
+    const previous=brandLayouts.get(el);
+    if(previous&&(!pair||previous.parent!==pair.parent||previous.version!==pair.version))clearBrandLayout(el);
+    if(pair){pair.parent.setAttribute(BRAND_LAYOUT,"1");pair.version.setAttribute(BRAND_VERSION,"1");brandLayouts.set(el,pair);}
+  };
   const setWorkBuddyLogoEnabled=value=>{
     if(autoRestorePaused())return false;
     const next=Boolean(value);try{localStorage.setItem(LOGO_KEY,next?"1":"0");}catch{return false;}
@@ -62,7 +83,11 @@
   };
   const uprightCopyStyle=document.createElement("style");
   uprightCopyStyle.id=data.menuId+"-welcome-upright";
-  uprightCopyStyle.textContent=".wb-home-header__title,.wb-home-header__title > span,.wb-home-header__title > span > i {font-style:normal!important}";
+  uprightCopyStyle.textContent=".wb-home-header__title,.wb-home-header__title > span,.wb-home-header__title > span > i {font-style:normal!important}"+
+    "[data-anonbuddy-brand-layout=\"1\"]{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;width:100%!important;box-sizing:border-box!important;min-width:0!important;gap:8px!important;}"+
+    "[data-anonbuddy-brand-layout=\"1\"]>[data-anonbuddy-brand-version=\"1\"]{flex:0 0 auto!important;align-self:center!important;margin:0 0 0 auto!important;width:auto!important;white-space:nowrap!important;}"+
+    "[data-anonbuddy-brand-layout=\"1\"]>.conversation-list-brand-line{flex:0 1 auto!important;min-width:0!important;width:auto!important;}";
+
   const savedBrand = new Map();
   const savedTitle = new Map();
   const BRAND_ORIGINALS = new Set(["WorkBuddy AI", "WorkBuddy"]);
@@ -152,7 +177,7 @@
     if(autoRestorePaused()){restoreCustomCopy();uprightCopyStyle.remove();return;}
     if(!uprightCopyStyle.isConnected)document.head.append(uprightCopyStyle);
     const effectiveTitle=welcomeText();
-    for (const node of savedBrand.keys()) if (!node.isConnected) savedBrand.delete(node);
+    for (const node of savedBrand.keys()) if (!node.isConnected) {clearBrandLayout(node);savedBrand.delete(node);}
     for (const node of savedTitle.keys()) if (!node.isConnected) savedTitle.delete(node);
     document.querySelectorAll(".logo-workbuddy-title").forEach((el) => {
       const current = directBrandText(el);
@@ -163,13 +188,14 @@
       } else if (!record && current === DEFAULT_COPY.brand) {
         record = {original:"WorkBuddy AI",originalTitle:null,last:current}; savedBrand.set(el,record);
       }
-      if (!record || (current !== record.last && !BRAND_ORIGINALS.has(current))) {el.querySelector(":scope > ["+LOGO_ATTR+"]")?.remove();return;}
+      if (!record || (current !== record.last && !BRAND_ORIGINALS.has(current))) {clearBrandLayout(el);el.querySelector(":scope > ["+LOGO_ATTR+"]")?.remove();return;}
       const showLogo=workBuddyLogoEnabled&&isLogoMainWindow()&&!!el.closest('[data-view-id="sidebar"],.conversation-list-logo');
       if(showLogo){
         setDirectBrandText(el,"");
         if(!el.querySelector(":scope > ["+LOGO_ATTR+"]"))el.appendChild(buildWorkBuddyLogo());
-        record.last="";
+        record.last="";fitBrandVersion(el);
       }else{
+        clearBrandLayout(el);
         el.querySelector(":scope > ["+LOGO_ATTR+"]")?.remove();
         setDirectBrandText(el,BRAND_TEXT);
         record.last=BRAND_TEXT;
@@ -201,6 +227,7 @@
   };
   const restoreCustomCopy = () => {
     for (const [el, record] of savedBrand) {
+      clearBrandLayout(el);
       if(!el.isConnected)continue;
       const current=directBrandText(el);
       el.querySelector(":scope > ["+LOGO_ATTR+"]")?.remove();

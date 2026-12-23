@@ -11,13 +11,13 @@ export function collectHomeLayout(){
   const round=n=>Number.isFinite(n)?Math.round(n*100)/100:null;
   const rect=r=>Object.fromEntries(["x","y","width","height"].map(k=>[k,round(r[k])]));
   const selectors={
-    sidebar:'[data-view-id="sidebar"]', sidebarTitle:'.logo-workbuddy-title',
+    sidebar:'[data-view-id="sidebar"]', sidebarTitle:'.logo-workbuddy-title', brandBlock:'.conversation-list-brand-block', brandVersion:'[data-anonbuddy-brand-version]',
     main:'[data-view-id="main-content"],.main-content--welcome',
     route:'.wb-home-route', body:'.wb-home-route__body', home:'.wb-home-page',
     content:'.wb-home-page__main-content', header:'.wb-home-header',
     titleWrap:'.wb-home-header__title-wrap', title:'.wb-home-header__title',
     inputSlot:'.wb-home-input-slot,.wb-home-composer__input-slot', composer:'.cr-input-container',
-    composerShell:'.wb-home-composer', footer:'.wb-home-route__footer',
+    composerShell:'.wb-home-composer', footer:'.wb-home-route__footer', inputFooter:'.cr-input-footer', editor:'.cr-input-container textarea,.cr-input-container [contenteditable=true]',
     toolbar:'.cr-input-toolbar', toolbarLeft:'.cr-input-toolbar__left', toolbarRight:'.cr-input-toolbar__right', permission:'[data-anonbuddy-permission-offset],button[class*=permission i],button[class*=approval i],[role=button][class*=permission i],[role=combobox][class*=permission i]', menu:'.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container'
   };
   const visible=e=>!!(e&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&getComputedStyle(e).display!=="none"&&getComputedStyle(e).visibility!=="hidden");
@@ -38,7 +38,7 @@ export function collectHomeLayout(){
   };
   for(const [key,selector] of Object.entries(selectors)){
     const candidates=[...document.querySelectorAll(selector)].filter(e=>
-      (key==="sidebar"||key==="sidebarTitle"||key==="menu"||home.contains(e)||e.contains(home))&&visible(e));
+      (key==="sidebar"||key==="sidebarTitle"||key==="brandBlock"||key==="brandVersion"||key==="menu"||home.contains(e)||e.contains(home))&&visible(e));
     anchors[key]=candidates.slice(0,10).map(add).filter(n=>n!==null);
   }
   // Breadth-first: all important ancestors first, then nearby children, bounded
@@ -61,7 +61,8 @@ export function collectHomeLayout(){
     }
     if(queue.length)truncated=true;
   };
-  for(const el of home.querySelectorAll(".cr-input-toolbar"))walk(el,6,70);
+  for(const el of home.querySelectorAll(".cr-input-toolbar,.cr-input-footer"))walk(el,6,70);
+  for(const el of document.querySelectorAll(".conversation-list-brand-block"))walk(el,4,20);
   for(const el of document.querySelectorAll(selectors.menu))walk(el,3,30);
   walk(home,8,170);walk(side,4,50);
   const properties=("display position box-sizing width height min-width min-height max-width max-height "+
