@@ -1781,3 +1781,25 @@ html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbudd
 html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline svg[data-anonbuddy-reply-model="icon"] :is(path,circle,ellipse,rect,polygon,polyline,line):is([stroke="#000" i],[stroke="#000000" i],[stroke="black" i]) {
   stroke:currentColor!important;
 }
+
+/* Native run-state labels (thinking/waiting) can set a black text-fill
+   independently from the reply body. Include known component families and
+   the strictly recognized classless native status labels. Leave code,
+   Markdown, native menus and semantic error/warning colors alone. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline :is([data-anonbuddy-chat-status="1"],[class^="cr-thinking"],[class*=" cr-thinking"],[class^="cr-reasoning"],[class*=" cr-reasoning"],[class^="cr-waiting"],[class*=" cr-waiting"],[class^="cr-loading"],[class*=" cr-loading"],[class^="cr-streaming-status"],[class*=" cr-streaming-status"]):not(:is(.cr-markdown,pre,code,.cr-input-box,[role="dialog"],[role="menu"],[role="tooltip"],.wb-popover) *) {
+  --wb-text:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-text-primary:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-text-secondary:var(--anonbuddy-chat-muted,#d6dce5)!important;
+  --cb-vscode-foreground:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-vscode-descriptionForeground:var(--anonbuddy-chat-muted,#d6dce5)!important;
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline :is([class^="cr-thinking"],[class*=" cr-thinking"],[class^="cr-reasoning"],[class*=" cr-reasoning"],[class^="cr-waiting"],[class*=" cr-waiting"],[class^="cr-loading"],[class*=" cr-loading"],[class^="cr-streaming-status"],[class*=" cr-streaming-status"]) :is(span,div,button,summary,label):not(:is(.cr-markdown,pre,code,.cr-input-box,[role="dialog"],[role="menu"],[role="tooltip"],.wb-popover,[class*="error"],[class*="warning"],[class*="success"]) *) {
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline [data-anonbuddy-chat-status="1"] {
+  opacity:1!important;
+  text-shadow:var(--anonbuddy-chat-shadow,none)!important;
+}

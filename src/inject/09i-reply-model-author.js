@@ -7,8 +7,8 @@ function installReplyModelAuthors({enabled=()=>true}={}){
   const headSel=".cr-agent__header,.cr-agent__head,.cr-agent__header-row,.cr-agent__title-row,.cr-agent__author-row";
   const authorSel=".cr-agent__name,.cr-agent__author-name,.cr-agent__author,.cr-agent__header-name,.cr-agent__title";
   const avatarSel=".cr-agent__avatar,.cr-agent__header-avatar,.cr-agent__author-avatar,.cr-agent__icon";
-  const footerSel=".cr-agent__actions,.cr-agent__action-bar,.cr-agent__footer,.cr-agent__action-row,.cr-agent__toolbar,.cr-agent__meta,.cr-message-actions,.cr-message-footer,.cr-frame__actions,.cr-frame__footer,[class^='cr-agent__'][class*='footer'],[class^='cr-agent__'][class*='action'],[class*=' cr-agent__'][class*='footer'],[class*=' cr-agent__'][class*='action']";
-  const modelSel=".cr-agent__model-name,.cr-agent__model-label,.cr-agent__model-info,.cr-agent__model,.cr-agent__action-model,.cr-reply-model,.cr-response-model,.cr-message-model,.cr-message-model-name,.cr-model-name,.cr-model-label";
+  const footerSel=".cr-agent__actions,.cr-agent__action-bar,.cr-agent__footer,.cr-agent__action-row,.cr-agent__toolbar,.cr-agent__meta,.cr-message-actions,.cr-message-footer,.cr-frame__actions,.cr-frame__footer,.cr-frame__action-bar,.cr-frame__action-row,.cr-frame__meta,.cr-agent__usage,.cr-agent__token-usage,.cr-token-usage,[class^='cr-agent__'][class*='footer'],[class^='cr-agent__'][class*='action'],[class*=' cr-agent__'][class*='footer'],[class*=' cr-agent__'][class*='action']";
+  const modelSel=".cr-agent__model-name,.cr-agent__model-label,.cr-agent__model-info,.cr-agent__model,.cr-agent__action-model,.cr-reply-model,.cr-response-model,.cr-message-model,.cr-message-model-name,.cr-model-name,.cr-model-label,.cr-model-info,.cr-model-display,.cr-model-tag,.cr-model-badge";
   const modelIconSel=".cr-agent__model-icon,.cr-agent__model-logo,.cr-model-icon,.cr-model-logo,.cr-reply-model__icon,.cr-response-model__icon";
   const mark="data-anonbuddy-reply-native",own="data-anonbuddy-reply-model";
   const table=new Map();
@@ -55,7 +55,12 @@ function installReplyModelAuthors({enabled=()=>true}={}){
   };
   const sourceModel=agent=>{
     const metas=[...agent.querySelectorAll(footerSel)].filter(el=>within(agent,el));
+    // A model explicitly displayed in the same reply's header is also valid.
+    // No fallback to the current input selector, including active responses.
+    for(const header of [...agent.querySelectorAll(headSel)].filter(el=>within(agent,el)))if(header.querySelector(modelSel))metas.push(header);
     if(agent.parentElement?.matches(".cr-frame__content")&&agent.parentElement.querySelectorAll(":scope > .cr-agent").length===1)metas.push(...[...agent.parentElement.children].filter(el=>el!==agent&&el.matches(footerSel)));
+    const frame=agent.closest(".cr-frame");
+    if(frame&&frame.querySelectorAll(".cr-agent").length===1)metas.push(...[...frame.children].filter(el=>el!==agent.parentElement&&el.matches(footerSel)));
     const unique=new Map();
     for(const meta of metas){
       if(meta.closest(content))continue;
