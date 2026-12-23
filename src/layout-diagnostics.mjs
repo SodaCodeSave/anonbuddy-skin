@@ -16,7 +16,8 @@ export function collectHomeLayout(){
     route:'.wb-home-route', body:'.wb-home-route__body', home:'.wb-home-page',
     content:'.wb-home-page__main-content', header:'.wb-home-header',
     titleWrap:'.wb-home-header__title-wrap', title:'.wb-home-header__title',
-    inputSlot:'.wb-home-input-slot', composer:'.cr-input-container',
+    inputSlot:'.wb-home-input-slot,.wb-home-composer__input-slot', composer:'.cr-input-container',
+    composerShell:'.wb-home-composer', footer:'.wb-home-route__footer',
     toolbar:'.cr-input-toolbar__right', menu:'.workbuddy-menubar-container'
   };
   const visible=e=>!!(e&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&getComputedStyle(e).display!=="none"&&getComputedStyle(e).visibility!=="hidden");

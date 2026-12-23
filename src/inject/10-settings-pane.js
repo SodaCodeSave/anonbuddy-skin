@@ -180,6 +180,7 @@
     //    容器底色会透上来，hairline 分隔线那套会直接失效。
     const listCard = document.createElement("div");
     listCard.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px;padding:6px;border-radius:12px;border:1px solid var(--wb-pane-border,rgba(0,0,0,.08));background:var(--wb-pane-card,#fff);";
+    if(data.fixedThemePolicy)listCard.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,160px));gap:12px;max-width:340px;";
     listLabel.className="wb-p-section-label";listGroup.append(listLabel, listCard);
 
     // 原生界面行 + 全部内置主题 + 全部自定义主题
@@ -188,6 +189,18 @@
       listCard.textContent = "";
       paneRows.clear();
       const mk = (label, dotColor, onPick, options) => {
+        if(data.fixedThemePolicy){
+          const item=document.createElement("button");item.type="button";item.className="wb-p-theme-card";
+          item.style.cssText="position:relative;box-sizing:border-box;width:100%;aspect-ratio:4 / 3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;border-radius:12px;border:1px solid var(--wb-pane-border);background:var(--wb-pane-card);color:var(--wb-pane-text);cursor:pointer;font:600 13px/1.4 system-ui;min-width:0;";
+          const logo=makePaletteIcon(40,options?.id===null?data.nativeThemeSvg:data.codexThemeSvg);logo.style.color="var(--wb-pane-muted)";logo.style.maxWidth="55%";
+          const caption=document.createElement("span");caption.textContent=label;caption.style.cssText="white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;";
+          item.__text=caption;item.append(logo,caption);item.addEventListener("click",onPick);
+          item.addEventListener("mouseenter",()=>{if(item.getAttribute("aria-pressed")!=="true")item.style.background="var(--wb-pane-hover)";});
+          item.addEventListener("mouseleave",syncPaneSelection);
+          listCard.appendChild(item);paneRows.set(options?.id??null,item);markRow(item,options?.id??null);
+          item.__check.style.cssText+=";position:absolute;right:8px;top:6px;";
+          return item;
+        }
         const item = paneRow(label, dotColor, onPick, {
           ...options,
           container: listCard,
@@ -206,12 +219,12 @@
         markRow(item, options?.id ?? null);
         return item;
       };
-      mk(displayName(null, NATIVE_LABEL), "rgba(0,0,0,.24)", () => { if(manualThemeOverride())clearTheme(); syncPaneSelection(); }, { id: null, renamable: true, defaultLabel: NATIVE_LABEL, menuHint: "\uff08\u53f3\u952e\u91cd\u547d\u540d\uff09" });
+      mk(data.fixedThemePolicy?NATIVE_LABEL:displayName(null, NATIVE_LABEL), "rgba(0,0,0,.24)", () => { if(manualThemeOverride())clearTheme(); syncPaneSelection(); }, { id: null, renamable: true, defaultLabel: NATIVE_LABEL, menuHint: "\uff08\u53f3\u952e\u91cd\u547d\u540d\uff09" });
       for (const theme of data.themes) {
-        mk(displayName(theme.id, theme.name), theme.accent, () => { if(manualThemeOverride())setTheme(theme.id); syncPaneSelection(); }, { id: theme.id, renamable: true, defaultLabel: theme.name });
+        mk(data.fixedThemePolicy?theme.name:displayName(theme.id, theme.name), theme.accent, () => { if(manualThemeOverride())setTheme(theme.id); syncPaneSelection(); }, { id: theme.id, renamable: true, defaultLabel: theme.name });
       }
-      for (const theme of customThemes) {
-        mk(displayName(theme.id, theme.name), theme.colors.accent, () => { if(manualThemeOverride())applyCustomTheme(theme); syncPaneSelection(); }, { id: theme.id, renamable: true, defaultLabel: theme.name, menuHint: "\uff08\u53f3\u952e\uff1a\u91cd\u547d\u540d / \u5220\u9664\uff09" });
+      for (const theme of data.fixedThemePolicy?[]:customThemes) {
+        mk(data.fixedThemePolicy?theme.name:displayName(theme.id, theme.name), theme.colors.accent, () => { if(manualThemeOverride())applyCustomTheme(theme); syncPaneSelection(); }, { id: theme.id, renamable: true, defaultLabel: theme.name, menuHint: "\uff08\u53f3\u952e\uff1a\u91cd\u547d\u540d / \u5220\u9664\uff09" });
       }
       syncPaneSelection();
     };
@@ -231,7 +244,7 @@
       for (const [id, item] of paneRows) {
         const on = id === active;item.setAttribute("aria-pressed",String(on));
         if (item.__check) item.__check.style.opacity = on ? "1" : "0";
-        item.style.background = on ? "var(--wb-pane-active,rgba(36,201,215,.12))" : "transparent";
+        item.style.background = on ? "var(--wb-pane-active,rgba(36,201,215,.12))" : data.fixedThemePolicy?"var(--wb-pane-card)":"transparent";
         // 网格里每格是独立卡片，选中态再给一道强调色描边，比只靠一个 ✓ 更醒目
         item.style.borderColor = on
           ? "var(--wb-pane-accent,rgba(36,201,215,.6))"
@@ -1297,7 +1310,7 @@
     devtoolsCard.append(devtoolsRow,diagRow);devtoolsGroup.append(devtoolsTitle,devtoolsCard);
     // Small independent tab groups: no host UI classes or component state.
     const tabsByPage={
-      skin:[["theme","主题",listGroup,addGroup,autoThemeGroup],["wallpaper","壁纸",weGroup],["appearance","外观性能",playbackGroup,tuneGroup,restoreGroup],["update","更新工具",...(aboutGroup?[aboutGroup]:[]),devtoolsGroup]],
+      skin:[["theme","主题",listGroup,...(data.fixedThemePolicy?[]:[addGroup]),autoThemeGroup],["wallpaper","壁纸",weGroup],["appearance","外观性能",playbackGroup,tuneGroup,restoreGroup],["update","更新工具",...(aboutGroup?[aboutGroup]:[]),devtoolsGroup]],
       custom:[["home","主页",personalGroup],["interface","界面",navGroup,toggleGroup,hiddenGroup]],
     };
     const tabBar=document.createElement("div");tabBar.className="wb-p-tabs";tabBar.setAttribute("role","tablist");tabBar.setAttribute("aria-label","设置分类");

@@ -36,6 +36,7 @@
   };
   const onAutoThemeStorage=event=>{
     if(event.key===data.customListKey){
+      if(data.fixedThemePolicy)return;
       for(const [id,el] of customRows){el.remove();rows.delete(id);}
       customRows.clear();customThemes.splice(0,customThemes.length,...readCustomThemes());
       for(const theme of customThemes)renderCustomRow(theme);

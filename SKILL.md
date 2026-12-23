@@ -113,29 +113,16 @@ so you theme the one the user meant.
    Expect `installed: true` and `menu: true`.
 
 4. A 🎨 button appears at the top-right of WorkBuddy. Tell the user they can
-   switch themes, upload a custom image, or revert to native from that menu.
+   switch between Codex and native, or use the separate Wallpaper Engine library.
 
 ## Choosing a theme
 
-- List available themes: `node src/cli.mjs list`.
-- Built-ins shipped in `themes/`: `aisu`, `chunzhi-day`, `chunzhi-night`,
-  `miku-sea`, `summer-moon`, `codex-minimal`. All of them ship with the repo, so anyone who
-  clones gets the full set out of the box; add your own by dropping
-  `theme.json` + `hero.webp` into `themes/<id>/` and re-applying.
-- Pin a startup default via the row right-click menu ("set as boot theme"):
-  it outranks the auto-remembered last pick. Only plain themes qualify —
-  Wallpaper Engine entries are machine-local paths and are deliberately excluded,
-  so the wallpaper side can never fight the boot pick.
-- `apply --theme last` restores whatever theme the user last picked in the 🎨 menu,
-  custom uploads included. This is what the automatic paths (the login watcher and
-  `apply-now.mjs`) use by default, so a WorkBuddy restart no longer resets the user
-  back to Miku. Pass a concrete id to force one.
-- If the user names a mood/character (e.g. "dark Genshin"), map it to the
-  closest id, or just apply the default and let them pick from the 🎨 menu.
-- Custom image: `node src/cli.mjs create --image "/path/to/hero.webp" --name "My Skin"`
-  then `node src/cli.mjs apply --theme my-skin`. The in-app 🎨 menu also supports
-  "＋ 自定义图片" with automatic color extraction; every upload is kept as its own
-  theme instead of replacing the previous one.
+- Only native and `codex-minimal` are selectable. Native restores host appearance.
+- `node src/cli.mjs list` lists available themes; `apply --theme codex-minimal` applies
+  the Codex layout, `apply --theme last` restores the last supported selection.
+- Creating custom themes or uploading images as themes is disabled; don't instruct
+  users to add new theme manifests. Old personal theme files are kept untouched.
+- Wallpaper Engine wallpapers are managed separately from the two theme cards.
 - The floating and settings entry icons use the vendored Lucide palette SVG, offline.
   Verify with `node scripts/test-menu-icon.mjs`.
 

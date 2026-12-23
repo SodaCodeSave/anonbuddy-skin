@@ -465,6 +465,6 @@
   onLeaveWeTheme = leaveWeTheme;
 
   const NATIVE_LABEL = "\u539f\u751f\u754c\u9762";
-  const native = row(displayName(null, NATIVE_LABEL), "rgba(0,0,0,.24)", () => { if(manualThemeOverride())clearTheme(); panel.style.display = "none"; }, { id: null, renamable: true, defaultLabel: NATIVE_LABEL });
+  const native = row(data.fixedThemePolicy?NATIVE_LABEL:displayName(null, NATIVE_LABEL), "rgba(0,0,0,.24)", () => { if(manualThemeOverride())clearTheme(); panel.style.display = "none"; }, { id: null, renamable: !data.fixedThemePolicy, defaultLabel: NATIVE_LABEL });
   rows.set(null, native);
 

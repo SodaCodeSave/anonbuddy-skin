@@ -7,7 +7,8 @@ export const PRODUCT_ID = "anonbuddy-skin";
 export const PRODUCT_NAME = "AnonBuddy Skin";
 export const STATE_SCHEMA_VERSION = 1;
 export const THEME_SCHEMA_VERSION = 1;
-export const DEFAULT_THEME_ID = "aisu";
+export const DEFAULT_THEME_ID = "__native__";
+export const CODEX_THEME_ID = "codex-minimal";
 export const DEFAULT_CDP_PORT = 9333;
 export const EXPECTED_BUNDLE_ID = "com.workbuddy.workbuddy";
 

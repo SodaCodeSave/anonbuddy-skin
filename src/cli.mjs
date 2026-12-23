@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { exeFromRegistry } from "./asar-path.mjs";
-import { DEFAULT_CDP_PORT, DEFAULT_THEME_ID, EXPECTED_BUNDLE_ID, RENDERER_URL_HINT, resolveStudioPaths } from "./constants.mjs";
+import { DEFAULT_CDP_PORT, DEFAULT_THEME_ID, CODEX_THEME_ID, EXPECTED_BUNDLE_ID, RENDERER_URL_HINT, resolveStudioPaths } from "./constants.mjs";
 import { applySkin, removeSkin, skinStatus } from "./injector.mjs";
 import { loadTheme } from "./theme-schema.mjs";
 import { createSingleImageTheme, listThemes } from "./theme-store.mjs";
@@ -40,6 +40,8 @@ export function defaults(overrides) {
     loadTheme,
     listThemes,
     createSingleImageTheme,
+    allowLegacyThemeFixtures: false,
+    allowThemeCreation: false,
     scanWeLibrary,
     toFileUrl,
     extractSceneTexture,
@@ -64,10 +66,21 @@ export async function prepareApply({ roots, deps, requested = DEFAULT_THEME_ID }
   // `--theme last`：真正用哪个主题交给 renderer 决定（它才知道用户最后在菜单里选了什么，
   // 包括只存在于 localStorage 的自定义主题）。这里只挑一个兜底主题，用于构建菜单与 CSS 模板。
   const restoreLast = requested === "last";
+  if (!deps.allowLegacyThemeFixtures) {
+    // Only a known bundled manifest can be active. Ignore user theme stores without
+    // changing or deleting their files. Native is a null renderer theme with the
+    // Codex manifest available for the menu.
+    const catalog=await deps.listThemes({roots:[deps.bundledThemesRoot??roots[0]]});
+    const codex=catalog.find(t=>t.id===CODEX_THEME_ID);
+    if(!codex)throw Error("找不到内置 Codex 主题");
+    const loadedTheme=await deps.loadTheme(codex.path);
+    const activeId=requested===CODEX_THEME_ID?CODEX_THEME_ID:null;
+    return {loadedTheme,themes:[loadedTheme],activeId,restoreLast};
+  }
   const themes = await deps.listThemes({ roots });
   if (themes.length === 0) throw new Error("没有可用主题");
   const activeId = restoreLast
-    ? (themes.some((theme) => theme.id === DEFAULT_THEME_ID) ? DEFAULT_THEME_ID : themes[0].id)
+    ? (themes.some((theme) => theme.id === "aisu") ? "aisu" : themes[0].id)
     : requested;
   const selected = themes.find((theme) => theme.id === activeId);
   if (!selected) throw new Error(`找不到主题：${activeId}`);
@@ -97,8 +110,7 @@ export async function runCli(argv, overrides = {}) {
     return {
       commands: [
         "list",
-        "create --image PATH --name NAME",
-        "apply [--theme ID|last] [--port 9333]",
+        "apply [--theme codex-minimal|__native__|last] [--port 9333]",
         "pause",
         "status",
         "doctor",
@@ -108,12 +120,17 @@ export async function runCli(argv, overrides = {}) {
       notes: {
         we: "只读盘点本机 Wallpaper Engine 壁纸库（Steam 创意工坊 431960）",
         "we-extract": "用外部 RePKG 把 scene 壁纸解成原始贴图（缓存到用户目录）。需先把 RePKG.exe 放到 tools/repkg/ 或设 WORKBUDDY_REPKG",
-        "apply --theme last": "恢复用户上次在 🎨 菜单里选用的主题（含自定义上传的主题）；没选过则用默认主题",
+        "apply --theme last": "恢复用户上次选用的有效主题或壁纸；旧主题回落原生",
       },
     };
   }
-  if (command === "list") return deps.listThemes({ roots });
+  if (command === "list") {
+    if(deps.allowLegacyThemeFixtures)return deps.listThemes({roots});
+    const bundled=await deps.listThemes({roots:[deps.bundledThemesRoot]});
+    return [{id:DEFAULT_THEME_ID,name:"原生界面"},...bundled.filter(t=>t.id===CODEX_THEME_ID)];
+  }
   if (command === "create") {
+    if(!deps.allowThemeCreation)throw Error("自定义主题创建已停用；旧主题文件仍保留。");
     if (!args.image) throw new Error("create 需要 --image");
     if (!args.name) throw new Error("create 需要 --name");
     return deps.createSingleImageTheme({ imagePath: args.image, name: args.name, storeRoot: deps.userThemesRoot });
@@ -122,7 +139,7 @@ export async function runCli(argv, overrides = {}) {
     const prepared = await prepareApply({ roots, deps, requested: args.theme ?? DEFAULT_THEME_ID });
     // WE 壁纸盘点由 applySkin 内部负责（所有注入路径的汇合点），这里不再重复扫一遍。
     // warmWeCache：真实入口才开后台上预热（把未解过的 scene 壁纸丢给脱离的子进程），测试不会走到这里。
-    return deps.applySkin({ ...prepared, port: portFrom(args.port), warmWeCache: true });
+    return deps.applySkin({ ...prepared, port: portFrom(args.port), warmWeCache: true, allowLegacyThemeFixtures:deps.allowLegacyThemeFixtures });
   }
   if (command === "pause" || command === "restore") {
     return deps.removeSkin({ port: portFrom(args.port) });

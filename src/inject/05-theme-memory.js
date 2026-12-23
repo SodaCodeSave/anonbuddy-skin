@@ -4,9 +4,13 @@
   const AUTO_THEME_KEY="anonbuddySkinAutomaticTheme";
   const DEFAULT_AUTO_THEME={mode:"off",light:"__native__",dark:"__native__",dayStart:"07:00",nightStart:"19:00"};
   const clockMinute=value=>/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)?Number(value.slice(0,2))*60+Number(value.slice(3)):null;
+  const fixedThemeId=id=>{
+    if(!data.fixedThemePolicy||!id||id==="__native__"||id==="codex-minimal"||String(id).startsWith("we-"))return id;
+    return "__native__";
+  };
   const cleanAutoTheme=value=>{
     const mode=["off","system","time"].includes(value?.mode)?value.mode:"off";
-    const id=value=>typeof value==="string"&&value.length<=120&&value.trim()?value:"__native__";
+    const id=value=>typeof value==="string"&&value.length<=120&&value.trim()?fixedThemeId(value):"__native__";
     const start=clockMinute(value?.dayStart)!==null?value.dayStart:DEFAULT_AUTO_THEME.dayStart;
     let end=clockMinute(value?.nightStart)!==null?value.nightStart:DEFAULT_AUTO_THEME.nightStart;
     if(start===end)end=start===DEFAULT_AUTO_THEME.nightStart?DEFAULT_AUTO_THEME.dayStart:DEFAULT_AUTO_THEME.nightStart;
@@ -39,7 +43,7 @@
   const LAST_KEY = "anonbuddySkinLastTheme";
   const NATIVE_MARK = "__native__";
   const readLastTheme = () => {
-    try { return localStorage.getItem(LAST_KEY); } catch { return null; }
+    try { return fixedThemeId(localStorage.getItem(LAST_KEY)); } catch { return null; }
   };
   // 把"现在用的是哪套皮肤"回写到 Node 侧的状态文档
   // （%LOCALAPPDATA%\AnonBuddySkin\state.json，见 src/active-state.mjs）。
@@ -59,13 +63,13 @@
   // 开机默认主题：用户在右键菜单里显式指定的那个，优先级高于自动记录的 LAST_KEY。
   const BOOT_KEY = "anonbuddySkinBootTheme";
   const readBootTheme = () => {
-    try { return localStorage.getItem(BOOT_KEY); } catch (error) { return null; }
+    try { const value=localStorage.getItem(BOOT_KEY);if(data.fixedThemePolicy&&value&&value!=="codex-minimal"){localStorage.removeItem(BOOT_KEY);return null;}return value; } catch (error) { return null; }
   };
   const writeBootTheme = (value) => {
-    try { localStorage.setItem(BOOT_KEY, value || ""); } catch (error) {}
+    try { localStorage.setItem(BOOT_KEY, data.fixedThemePolicy&&value!=="codex-minimal"?"":value||""); } catch (error) {}
   };
   // 存的主题可能已经被删掉（比如自定义主题被右键删除），这时要能判断出"已失效"
-  const canApplyTheme = (id) => id !== NATIVE_MARK
+  const canApplyTheme = (id) => (!data.fixedThemePolicy||id==="codex-minimal") && id !== NATIVE_MARK
     && (customThemes.some((candidate) => candidate.id === id) || data.themes.some((candidate) => candidate.id === id));
 
   // ---- 换肤事务：要么整体生效，要么完全不动 ----
@@ -116,7 +120,7 @@
 
   const setTheme = (id) => {
     // 自定义上传的主题不在 data.themes 里，从本地保存的列表里取，避免为了恢复它而重新压缩图片
-    if(autoRestorePaused())return;
+    if(autoRestorePaused()||data.fixedThemePolicy&&id!=="codex-minimal")return;
     themeRequestEpoch++;
     const custom = customThemes.find((candidate) => candidate.id === id);
     if (custom) { applyCustomTheme(custom); return; }
@@ -168,7 +172,7 @@
 
     if (event.key === LAST_KEY) {
       const current = document.documentElement.dataset.anonbuddySkin ?? null;
-      const next = event.newValue;
+      const next = fixedThemeId(event.newValue);
       if (!next || next === NATIVE_MARK) {
         if (current) clearTheme();
         return;
@@ -191,6 +195,6 @@
   });
 
   for (const theme of data.themes) {
-    rows.set(theme.id, row(displayName(theme.id, theme.name), theme.accent, () => { if(manualThemeOverride())setTheme(theme.id); panel.style.display = "none"; }, { id: theme.id, renamable: true, defaultLabel: theme.name }));
+    rows.set(theme.id, row(data.fixedThemePolicy?theme.name:displayName(theme.id, theme.name), theme.accent, () => { if(manualThemeOverride())setTheme(theme.id); panel.style.display = "none"; }, { id: theme.id, renamable: !data.fixedThemePolicy, defaultLabel: theme.name }));
   }
 

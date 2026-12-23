@@ -45,7 +45,7 @@ try {
   for (let i = 0; i < 4; i += 1) {
     await applySkin({
       loadedTheme: fallback, themes: menuThemes, port: t.port,
-      activeId: fallback.manifest.id, restoreLast: true,
+      activeId: fallback.manifest.id, restoreLast: true, allowLegacyThemeFixtures:true,
     });
     await waitFor(async () => {
       const s = await probe();

@@ -74,7 +74,7 @@ export const CSS_SENTINELS = {
   text: "#0a0b0c",
 };
 
-export function buildSkinMenuScript({ entries, activeId, styleId, menuId, cssTemplate = "", restoreLast = false, weItems = [], weRepkgAvailable = false, wwglUrl = null, activeHint = null, reportBinding = null, version = null, commit = null, repo = null, updatePort = 0, updateToken = null }) {
+export function buildSkinMenuScript({ entries, activeId, styleId, menuId, cssTemplate = "", restoreLast = false, weItems = [], weRepkgAvailable = false, wwglUrl = null, activeHint = null, reportBinding = null, version = null, commit = null, repo = null, updatePort = 0, updateToken = null, fixedThemePolicy = false }) {
   if (!Array.isArray(entries) || entries.length === 0) {
     throw new Error("皮肤菜单至少需要一个主题");
   }
@@ -96,7 +96,10 @@ export function buildSkinMenuScript({ entries, activeId, styleId, menuId, cssTem
     menuId,
     activeId,
     restoreLast: Boolean(restoreLast),
-    themes,
+    themes: fixedThemePolicy ? themes.filter(t=>t.id==="codex-minimal") : themes,
+    fixedThemePolicy: Boolean(fixedThemePolicy),
+    nativeThemeSvg: readFileSync(new URL("../vendor/lobehub/workbuddy.svg",import.meta.url),"utf8"),
+    codexThemeSvg: readFileSync(new URL("../vendor/lobehub/codex.svg",import.meta.url),"utf8"),
     cssTemplate,
     // 离线 Lucide 矢量图标
     paletteSvg: readFileSync(new URL("../vendor/lucide/palette.svg", import.meta.url), "utf8"),

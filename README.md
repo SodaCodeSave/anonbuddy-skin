@@ -112,11 +112,11 @@ Get-Process | Where-Object { $_.ProcessName -like '*WorkBuddy*' } | Select-Objec
 | **场景壁纸实时渲染** | 本机跑真引擎，不是截图。见[壁纸库](#壁纸库) |
 | **提交更新** | 对比当前与 main 哈希，确认后下载固定对象并验证所有 Git blob 哈希、隔离构建、安装新目录 |
 | **外观调节 + 自动调优** | 六个参数两组，点「自动调优」按当前壁纸算一组协调值。见[外观](#外观) |
-| 六款内置主题 | 装上就有，右上角悬浮球点开即换，不用重启。选「原生界面」一秒还原 |
+| 两种主题 | 原生界面 / Codex 简约；设置中点图标卡片即可切换，不用重启 |
 | 壁纸音量与联动 | 视频壁纸的暂停与音量联动；场景壁纸的声音走渲染引擎，开关一样管用 |
 | 评级筛选与翻页 | 手动目录、评级筛选（全部 / G / PG-13 / R18）、每页九张 |
 | 文案替换 | 侧边栏应用名、欢迎页主标题都能改成你喜欢的句子，主标题还能逐字打出来 |
-| 自定义皮肤 | 传一张图就是一个主题，主色辅色自动从画面里取。右键可改名、删除、设为开机默认 |
+| 自动换肤 | 系统明暗或设定时间切换；壁纸仍在独立页面管理 |
 | 开机自带皮肤 | 双击一次就把桌面图标、开始菜单和开机自启接到静默启动器上，往后开机即带皮肤、全程不弹窗 |
 
 ### 自定义页面与界面精简
@@ -197,18 +197,14 @@ Get-Process | Where-Object { $_.ProcessName -like '*WorkBuddy*' } | Select-Objec
 
 **设置窗口里改，主界面立刻跟着变** —— 设置是独立窗口，而 CSS 变量每个文档各写一份，所以两边靠事件同步，松手即生效。
 
-## 内置主题
+## 主题
 
-| 主题 | id | 强调色 |
+| 主题 | id | 说明 |
 |:---|:---|:---|
-| 爱素 | `aisu` | `#e09c84` |
-| 春至双背景 · 昼 | `chunzhi-day` | `#dd9fa6` |
-| 春至双背景 · 夜 | `chunzhi-night` | `#5d81da` |
-| Hatsune Miku · 海色 | `miku-sea` | `#0d9cfa` |
-| Summer Moon Hana 4K | `summer-moon` | `#8284f3` |
-| Codex 简约 | `codex-minimal` | `#3b6fca` |
+| 原生界面 | `__native__` | 原生 WorkBuddy 外观 |
+| Codex 简约 | `codex-minimal` | 浅灰侧栏、居中欢迎语、底部输入框 |
 
-明暗按 `theme.json` 的 `colors.surface` 判定，和 WorkBuddy 自带外观联动。自己加一款：把 `theme.json` 和清单所指的 hero 图片（PNG/JPG/WebP）丢进 `themes/你的id/` 再 apply 一次，id 只能用小写字母、数字和连字符。
+皮肤选择区仅保留这两张 4:3 图标卡片，使用离线 LobeHub WorkBuddy 和 Codex 单色 SVG，不再提供新建主题功能。旧的个人主题文件和本地数据不删除；不再列为可切换主题，旧选择迁回原生。Wallpaper Engine 壁纸、主页文案、Buddy 形象、隐藏规则保持独立。
 
 ## 界面
 
@@ -307,11 +303,10 @@ WorkBuddy 是 Electron 应用，渲染进程跑在 `file://` 页面上。用 `--
 ```bash
 node src/cli.mjs list                 # 列出所有主题
 node src/cli.mjs apply                # 应用默认主题
-node src/cli.mjs apply --theme aisu   # 指定一款，last 恢复上次用的
+node src/cli.mjs apply --theme codex-minimal   # 简约主题，last 恢复上次用的
 node src/cli.mjs pause                # 卸掉皮肤
 node src/cli.mjs status               # 看看注入上了没
 node src/cli.mjs doctor               # 环境自检
-node src/cli.mjs create --image a.png --name "我的主题"
 node src/cli.mjs we                   # 盘点本机壁纸库
 ```
 
@@ -388,9 +383,9 @@ npm run test:ui       # 布局和视觉
 
 ### Codex 简约主题
 
-在皮肤设置的「主题」里选择 **Codex 简约**。它是独立的浅色主页布局：灰蓝侧栏、白色内容区、灰色 WorkBuddy 单色图标、居中正体欢迎语和底部输入框。保留 WorkBuddy 自己的输入框、工作区、权限、模型选择及发送控件，切换到其他主题或一键还原即可退出此布局；不会复制 Codex 的账号、项目和功能。欢迎语继续支持已有的自定义规则。
+在皮肤设置的「主题」里选择 **Codex 简约**。它是独立的浅色主页布局：灰蓝侧栏、白色内容区、灰色 WorkBuddy 单色图标、居中正体欢迎语和底部输入框。保留 WorkBuddy 自己的输入框、工作区、权限、模型选择及发送控件，切换到原生主题或一键还原即可退出此布局；不会复制 Codex 的账号、项目和功能。欢迎语继续支持已有的自定义规则。
 
-图标来自 [LobeHub 的 WorkBuddy 单色 SVG](https://lobehub.com/zh/icons/workbuddy)，作为离线灰色 CSS mask 使用，来源与许可见 `vendor/lobehub/`。本主题使用宿主已知首页布局类；不同 WorkBuddy 版本的实际 DOM 仍需实机验收。
+图标来自 [LobeHub 的 WorkBuddy 单色 SVG](https://lobehub.com/zh/icons/workbuddy)，作为离线灰色 CSS mask 使用，来源与许可见 `vendor/lobehub/`。5.13.2 版本根据实机布局诊断兼容新版 composer 容器，并让原生侧栏拖拽尺寸及主内容偏移保持一致；其他版本的实际 DOM 仍需实机验收。
 
 ### 主页布局诊断
 

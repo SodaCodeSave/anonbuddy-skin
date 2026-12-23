@@ -4,7 +4,7 @@ import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CdpSession, fetchRendererTargets, waitForRendererTargets } from "./cdp-client.mjs";
-import { REPORT_BINDING, readProductInfo } from "./constants.mjs";
+import { CODEX_THEME_ID, REPORT_BINDING, readProductInfo } from "./constants.mjs";
 import { readActiveId } from "./active-state.mjs";
 import { buildSkinCss } from "./skin-css.mjs";
 import { buildSkinMenuScript, CSS_SENTINELS } from "./skin-menu.mjs";
@@ -51,11 +51,14 @@ async function themeEntry(loadedTheme) {
  * 就拿到脚本文本（用来 Page.addScriptToEvaluateOnNewDocument），那一刻它
  * 既不知道有几个 target、也没连上任何 target。
  */
-export async function buildInjectionPayload({ loadedTheme, themes, activeId, restoreLast = false, weItems = null, warmWeCache = false, deps = {}, cdpPort = 0, updateToken = null }) {
-  const menuThemes = themes?.length ? themes : [loadedTheme];
+export async function buildInjectionPayload({ loadedTheme, themes, activeId, restoreLast = false, weItems = null, warmWeCache = false, deps = {}, cdpPort = 0, updateToken = null, allowLegacyThemeFixtures = false }) {
+  const catalog = themes?.length ? themes : [loadedTheme];
+  const menuThemes = allowLegacyThemeFixtures ? catalog : catalog.filter(t=>t?.manifest?.id===CODEX_THEME_ID);
+  if(!menuThemes.length)throw Error("找不到内置 Codex 主题");
   const entries = [];
   for (const theme of menuThemes) entries.push(await themeEntry(theme));
-  const themeId = activeId ?? loadedTheme.manifest.id;
+  const requestedId=activeId===undefined?loadedTheme.manifest.id:activeId;
+  const themeId = allowLegacyThemeFixtures?requestedId:requestedId===CODEX_THEME_ID?CODEX_THEME_ID:null;
 
   // WE 壁纸目录（只读盘点，只传路径不传字节）。
   // ⚠️ 放在这里而不是 cli.mjs：applySkin 是**所有**注入路径的汇合点 ——
@@ -160,6 +163,7 @@ export async function buildInjectionPayload({ loadedTheme, themes, activeId, res
   const expression = buildSkinMenuScript({
     entries,
     activeId: themeId,
+    fixedThemePolicy: !allowLegacyThemeFixtures,
     styleId: STYLE_ID,
     menuId: MENU_ID,
     cssTemplate,
@@ -191,12 +195,12 @@ export async function buildInjectionPayload({ loadedTheme, themes, activeId, res
   };
 }
 
-export async function applySkin({ loadedTheme, themes, port, activeId, restoreLast = false, weItems = null, warmWeCache = false, deps = {} }) {
+export async function applySkin({ loadedTheme, themes, port, activeId, restoreLast = false, weItems = null, warmWeCache = false, deps = {}, allowLegacyThemeFixtures = false }) {
   const wait = deps.waitForRendererTargets ?? waitForRendererTargets;
   const Session = deps.Session ?? CdpSession;
   const payload = await buildInjectionPayload({
     loadedTheme, themes, activeId, restoreLast, weItems, warmWeCache, deps,
-    cdpPort: port,
+    cdpPort: port, allowLegacyThemeFixtures,
   });
   const targets = await wait(port, {
     timeoutMs: deps.waitTimeoutMs ?? 20_000,

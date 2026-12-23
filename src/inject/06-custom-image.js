@@ -73,6 +73,7 @@
 
   // 读取历史自定义主题；旧版只存了单个（键 workbuddyCustomTheme），首次运行自动迁移进数组
   const readCustomThemes = () => {
+    if(data.fixedThemePolicy)return []; // preserve both old storage keys untouched
     let stored = null;
     try { stored = JSON.parse(localStorage.getItem(data.customListKey) ?? "null"); } catch {}
     if (Array.isArray(stored)) return stored.map((raw) => normalizeCustom(raw)).filter(Boolean);
@@ -91,7 +92,7 @@
   };
 
   const applyCustomTheme = (theme) => {
-    if(autoRestorePaused())return;
+    if(data.fixedThemePolicy||autoRestorePaused())return;
     themeRequestEpoch++;
     onLeaveWeTheme();
     // 先算后落地：CSS 合成失败时不该动任何状态。
@@ -102,6 +103,7 @@
   };
 
   const renderCustomRow = (theme) => {
+    if(data.fixedThemePolicy)return null;
     const item = row(displayName(theme.id, theme.name), theme.colors.accent, () => { if(manualThemeOverride())applyCustomTheme(theme); panel.style.display = "none"; }, {
       before: uploadRow,
       id: theme.id,
@@ -115,6 +117,7 @@
   };
 
   const deleteCustomTheme = (id) => {
+    if(data.fixedThemePolicy)return false;
     const index = customThemes.findIndex((candidate) => candidate.id === id);
     if (index === -1) return false;
     customThemes.splice(index, 1);
@@ -129,6 +132,7 @@
   };
 
   const importFromDataUrl = (dataUrl, name) => new Promise((resolve, reject) => {
+    if(data.fixedThemePolicy){reject(new Error("自定义主题创建已停用"));return;}
     const img = new Image();
     img.onload = () => {
       const scale = Math.min(1, 1600 / img.width);
@@ -171,4 +175,5 @@
 
   const uploadRow = row("\uff0b \u81ea\u5b9a\u4e49\u56fe\u7247", "rgba(36,201,215,.9)", () => picker.click());
   uploadRow.style.borderTop = "1px solid rgba(0,0,0,.08)";
+  if(data.fixedThemePolicy)uploadRow.remove();
 

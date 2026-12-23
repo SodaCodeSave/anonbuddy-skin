@@ -219,7 +219,7 @@ export async function createHarness(options = {}) {
         themes: menuThemes,
         port,
         activeId: fallback.manifest.id,
-        restoreLast: true,
+        restoreLast: true, allowLegacyThemeFixtures:true,
       });
     },
 

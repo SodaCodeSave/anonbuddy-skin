@@ -445,7 +445,7 @@
 
   // ctxMenu 用 position:fixed 挂在 root 下：root 没有 transform/filter，fixed 仍是相对视口定位，
   // 放在 root 里是为了让「重新注入」时随 root 一起被移除
-  root.append(button, weToggleBtn, panel, picker, ctxMenu);
+  root.append(button, weToggleBtn, panel, ...(data.fixedThemePolicy?[]:[picker]), ctxMenu);
   document.body.appendChild(root);
 
   // ---- 背景媒体层（真实节点，不是 body::before）----
@@ -500,7 +500,7 @@
   //   restoreLast（apply --theme last）→ 用用户上次在菜单里选的那个，自定义主题也能恢复；
   //   还没记录过（例如刚升级到这一版）→ 沿用当前页面上已经生效的主题，避免升级后突然变脸；
   //   存的主题已失效（例如被删掉）→ 退回 CLI 指定的主题。
-  const currentSkin = document.documentElement.dataset.anonbuddySkin ?? null;
+  const currentSkin = fixedThemeId(document.documentElement.dataset.anonbuddySkin ?? null);
   // 开机默认主题（用户显式指定）优先于「上次选的主题」（自动记录），这是「开机默认」的语义；
   // 两者都可能失效（主题被删 / WE 条目换机器后不存在），所以逐级回退，最后才用 CLI 指定的主题。
   const bootRaw = data.restoreLast && autoTheme.mode==="off" ? readBootTheme() : null;
@@ -510,8 +510,8 @@
   //    localStorage 永远比镜像新。它只在本地记录不存在或已失效时兜底
   //    （清过缓存、跨会话新开的第一个窗口、以及守护在新文档里注入的场合）。
   //    WE 主题（we-xxx）不在 data.themes 里，判定要单独放行，和 LAST_KEY 一致。
-  const hintValue = typeof data.activeHint === "string" && data.activeHint !== "" ? data.activeHint : null;
-  const hintOk = hintValue !== null && (hintValue.indexOf("we-") === 0 || canApplyTheme(hintValue));
+  const hintValue = typeof data.activeHint === "string" && data.activeHint !== "" ? fixedThemeId(data.activeHint) : null;
+  const hintOk = hintValue !== null && (hintValue===NATIVE_MARK || hintValue.indexOf("we-") === 0 || canApplyTheme(hintValue));
   const ruleAtBoot=!isChildWindow&&!autoRestorePaused()?automaticId():null;
   const usableRule=ruleAtBoot===NATIVE_MARK||ruleAtBoot&& (canApplyTheme(ruleAtBoot)||weItems.some(item=>weThemeId(item)===ruleAtBoot));
   const preferred = usableRule?ruleAtBoot:(data.restoreLast||isChildWindow&&autoTheme.mode!=="off") ? ((bootOk ? bootRaw : null) ?? (readLastTheme() ?? (hintOk ? hintValue : null) ?? currentSkin)) : null;

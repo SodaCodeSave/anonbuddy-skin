@@ -1,0 +1,68 @@
+"""Chrome fixture based on sanitized WorkBuddy 5.13 layout report; no private content."""
+import os,subprocess
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+repo=Path(__file__).resolve().parents[1]
+source=subprocess.check_output(["node","--input-type=module","-e",'''
+import {buildSkinMenuScript} from './src/skin-menu.mjs';
+import {buildSkinCss} from './src/skin-css.mjs';
+import {loadTheme} from './src/theme-schema.mjs';
+import {readFileSync} from 'node:fs';
+const t=await loadTheme('themes/codex-minimal'), m=t.manifest;
+const css=buildSkinCss({theme:m,heroDataUrl:'data:image/png;base64,'+readFileSync(t.heroPath).toString('base64')});
+console.log(buildSkinMenuScript({entries:[{...m,accent:m.colors.accent,surface:m.colors.surface,css}],activeId:'codex-minimal',styleId:'anonbuddy-skin-style',menuId:'anonbuddy-skin-menu'}));
+'''],cwd=repo,text=True)
+markup='''<!doctype html><meta charset=utf-8><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font:14px system-ui;overflow:hidden}#root{height:100%;padding-top:30px}
+.layout-window-frame{position:relative;width:100%;height:100%}.layout-window-frame__nav{position:absolute;top:0;bottom:0;display:flex;flex-direction:column}
+.conversation-sidebar{overflow:hidden;height:100%}.conversation-list{height:100%;border-right:1px solid #eee;display:flex;flex-direction:column}
+.conversation-list-header{padding:12px}.conversation-list-tab-button{margin:8px;width:calc(100% - 16px);border:0;padding:12px;text-align:left}
+.layout-window-frame__body{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;overflow:hidden}
+.layout-window-frame__content,.layout-window-frame__row,.layout-window-frame__main,.layout-window-frame__outlet{display:flex;flex:1;min-height:0;min-width:0}
+.layout-window-frame__outlet{flex-direction:column}
+.wb-home-route{position:relative;display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden}
+.route-top{height:64px;flex:none}.wb-home-route__body{flex:1 1 0%;min-height:0;overflow:auto}
+.wb-home-page{display:flex;flex-direction:column;position:relative;align-items:center;max-width:848px;min-height:max(432px,100%);margin:auto;padding:0 24px;overflow-x:clip}
+.wb-home-page__main-content{display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:none}
+.wb-home-header{display:flex;flex-direction:column;align-items:center;width:100%;position:relative;margin:0 0 48px;min-height:40px}
+.wb-home-header__title-wrap{display:flex;flex-direction:column;align-items:center;width:100%}.wb-home-header__title{font-size:29px;line-height:42px;margin:0}
+.wb-home-composer{display:flex;position:relative;flex-direction:column;width:100%;min-height:228px}
+.wb-home-recommend-transition{height:32px;margin-bottom:16px}
+.wb-home-composer__input-slot,.wb-home-route__input-wrap{position:relative;width:100%}
+.cr-input-box__main{display:flex;flex-direction:column;position:static}
+.cr-input-container{display:flex;flex-direction:column;position:relative;height:143px;border:1px solid #ccc;min-height:96px;padding:12px;justify-content:space-between}
+.cr-input-container textarea{flex:1;resize:none;border:0;min-height:20px}.cr-input-toolbar__right{display:flex;justify-content:flex-end;gap:8px}
+.wb-home-composer__below-input{min-height:236px;margin-top:36px}.input-tail{height:40px}
+.wb-home-route__growth-buddy{position:absolute;top:-78px;right:0;width:120px;height:120px;pointer-events:none;background:transparent}
+.wb-growth-buddy{font-size:60px;text-align:center;color:#6986dc}.wb-home-route__footer{height:37px;flex:none;text-align:center;padding:8px;font-size:12px}
+</style><body data-platform="windows" data-application-name="workbuddy"><div id=root><div class=layout-window-frame>
+<aside class=layout-window-frame__nav data-view-id=sidebar style="width:298px;left:0px"><div class=conversation-sidebar style="width:298px"><div class=conversation-list style="width:298px"><div class=conversation-list-header><span class=logo-workbuddy-title>WorkBuddy</span></div><button class="conversation-list-tab-button active">新建任务</button><button class=conversation-list-tab-button>定时任务</button></div></div></aside>
+<div class=layout-window-frame__body data-view-id=main-content style="width:calc(100% - 298px);left:298px"><div class=layout-window-frame__content><div class=layout-window-frame__row><div class=layout-window-frame__main><div class=layout-window-frame__outlet><div style="display:contents"><main class=wb-home-route><div class=route-top></div><div class=wb-home-route__body><div class="wb-home-page wb-home-page--no-scene-tabs wb-home-page--entered"><div class=wb-home-page__main-content><header class=wb-home-header><div class=wb-home-header__title-wrap><h1 class=wb-home-header__title><span>我们要构建什么？</span></h1></div></header><section class=wb-home-composer><div class=wb-home-recommend-transition>推荐入口</div><div class=wb-home-composer__input-slot><div class=wb-home-route__input-wrap><div class=wb-home-route__growth-buddy><div class=wb-growth-buddy>✧</div></div><div class=wb-home-route__input><div class="cr-theme cr-input-box"><div class=cr-input-box__main><div class=cr-input-container-wrapper><div class=cr-input-container><textarea id=prompt placeholder="随心输入"></textarea><div class=cr-input-toolbar__right><button id=upload>＋</button><button id=model>模型</button><button id=send>发送</button></div></div></div><div class=input-tail></div></div></div></div></div></div><div class=wb-home-composer__below-input>其他推荐</div></section></div></div></div><footer class=wb-home-route__footer>免责声明</footer></main></div></div></div></div></div></div></div></div><script>window.sends=0;document.querySelector('#send').onclick=()=>window.sends++;</script>'''
+def check(label,ok,details=""):
+ assert ok,f"{label}: {details}"
+ print("PASS",label,details,flush=True)
+with sync_playwright() as p:
+ browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM","/tmp/chromium"),args=["--no-sandbox"])
+ page=browser.new_page(viewport={"width":1206,"height":844})
+ page.set_content(markup)
+ page.evaluate(source)
+ page.evaluate("window.__anonbuddySkin.icon.setHidden(true)")
+ def metrics():
+  return page.evaluate('''()=>{const r=s=>{let a=document.querySelector(s).getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height,right:a.right,bottom:a.bottom}};return {nav:r('.layout-window-frame__nav'),list:r('.conversation-list'),main:r('.layout-window-frame__body'),body:r('.wb-home-route__body'),header:r('.wb-home-header'),title:r('.wb-home-header__title'),composer:r('.wb-home-composer'),input:r('.cr-input-container'),buddy:r('.wb-home-route__growth-buddy'),footer:r('.wb-home-route__footer')}}''')
+ m=metrics();print(m)
+ check("preserve host 298px sidebar and edge alignment",abs(m["nav"]["w"]-298)<1 and abs(m["list"]["right"]-m["main"]["x"])<1)
+ check("modern composer is centered on actual pane",abs(m["composer"]["w"]-740)<1 and abs(m["composer"]["x"]+m["composer"]["w"]/2-m["main"]["x"]-m["main"]["w"]/2)<1)
+ check("composer at body bottom above footer",abs(m["body"]["bottom"]-m["composer"]["bottom"]-14)<2,m)
+ check("header above composer and centered",m["header"]["bottom"]<=m["composer"]["y"] and abs(m["title"]["x"]+m["title"]["w"]/2-m["main"]["x"]-m["main"]["w"]/2)<2,m)
+ check("native input opaque and not blurred",page.locator(".cr-input-container").evaluate("e=>getComputedStyle(e).backgroundColor")== "rgb(255, 255, 255)" and page.locator(".cr-input-container").evaluate("e=>getComputedStyle(e).backdropFilter")=="none")
+ check("only recommendation display suppressed",page.locator(".wb-home-recommend-transition").evaluate("e=>getComputedStyle(e).display")=="none" and page.locator(".wb-home-composer__below-input").evaluate("e=>getComputedStyle(e).display")=="none")
+ page.locator("#prompt").fill("local fixture");page.locator("#send").click();check("native input and send click retained",page.evaluate("window.sends")==1 and page.locator("#prompt").input_value()=="local fixture")
+ page.locator("#prompt").fill("");page.locator("#prompt").blur()
+ page.screenshot(path=str(repo.parent/"codex-513-layout-fixture.png"))
+ # Host resizer keeps widths coupled. The theme must not interfere.
+ page.evaluate('''()=>{const n=document.querySelector('.layout-window-frame__nav'),s=document.querySelector('.conversation-sidebar'),l=document.querySelector('.conversation-list'),b=document.querySelector('.layout-window-frame__body');for(const e of [n,s,l])e.style.width='340px';b.style.left='340px';b.style.width='calc(100% - 340px)'}''')
+ m=metrics();check("host resize stays aligned",m["nav"]["w"]==340 and m["main"]["x"]==340 and m["list"]["right"]==340)
+ page.set_viewport_size({"width":950,"height":550});m=metrics();check("short viewport no overlap",m["header"]["bottom"]<=m["composer"]["y"] and m["input"]["right"]<=m["main"]["right"],m)
+ page.evaluate("window.__anonbuddySkin.clearTheme()")
+ check("native recommendations restored",page.locator(".wb-home-composer__below-input").evaluate("e=>getComputedStyle(e).display")!="none")
+ browser.close()

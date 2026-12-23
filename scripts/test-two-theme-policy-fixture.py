@@ -1,0 +1,40 @@
+"""Production loader and browser setting cards (no WorkBuddy data)."""
+import os,subprocess,json
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+repo=Path(__file__).resolve().parents[1]
+source=subprocess.check_output(["node","--input-type=module","-e",'''
+import {defaults,prepareApply} from './src/cli.mjs';
+import {buildInjectionPayload} from './src/injector.mjs';
+const deps=defaults({readActiveId:()=>null});
+const prepared=await prepareApply({roots:[deps.bundledThemesRoot,deps.userThemesRoot],deps,requested:'last'});
+console.log((await buildInjectionPayload({...prepared,weItems:[],deps})).expression);
+'''],cwd=repo,text=True)
+markup='''<!doctype html><meta charset=utf-8><style>.settings-modal{height:600px;display:flex}.settings-navigation{width:180px}.settings-modal__content{height:600px;flex:1;overflow:hidden}.settings-modal__panel{height:100%}</style><body data-platform=windows><div id=root><div class=settings-modal><div class=settings-navigation><div class=settings-navigation__group><button class=settings-navigation__item>功能</button></div></div><div class=settings-modal__content><div class=settings-modal__panel></div></div></div></div></body>'''
+with sync_playwright() as p:
+ browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM","/tmp/chromium"),args=["--no-sandbox"])
+ page=browser.new_page(viewport={"width":970,"height":700})
+ page.route("http://fixture.test/**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=markup))
+ page.goto("http://fixture.test/renderer/index.html");page.evaluate('''()=>{localStorage.setItem("anonbuddySkinLastTheme","aisu");localStorage.setItem("anonbuddySkinBootTheme","miku-sea");localStorage.setItem("anonbuddySkinAutomaticTheme",JSON.stringify({mode:"off",light:"aisu",dark:"custom-old",dayStart:"07:00",nightStart:"19:00"}));localStorage.setItem("workbuddyCustomThemes",JSON.stringify([{id:"custom-old",name:"old",dataUrl:"data:image/png;base64,eA==",colors:{accent:"#ff0000"}}]));}''')
+ original=page.evaluate("localStorage.getItem('workbuddyCustomThemes')")
+ page.evaluate(source)
+ page.locator("#anonbuddy-skin-menu-settings-entry").click()
+ cards=page.locator("[data-wb-theme-id]")
+ assert cards.count()==2 and set(cards.evaluate_all("es=>es.map(e=>e.dataset.wbThemeId)"))=={"native","codex-minimal"}
+ assert cards.evaluate_all("es=>es.every(e=>!!e.querySelector('svg')&&Math.abs(e.getBoundingClientRect().width/e.getBoundingClientRect().height-4/3)<.04)")
+ assert page.evaluate("localStorage.getItem('workbuddyCustomThemes')")==original
+ assert page.evaluate("window.__anonbuddySkin.lastTheme()") in ("__native__",None)
+ assert page.locator("[data-wb-auto-theme=light] option").evaluate_all("es=>es.map(e=>e.value)")==["__native__","codex-minimal"]
+ assert page.locator("[data-wb-auto-theme=dark]").input_value()=="__native__"
+ assert page.evaluate("window.__anonbuddySkin.importFromDataUrl('data:image/png;base64,eA==','blocked').then(()=>false,()=>true)")
+ assert "上传图片作为新皮肤" not in page.locator("#anonbuddy-skin-menu-settings-pane").inner_text()
+ page.locator("[data-wb-theme-id=codex-minimal]").click()
+ assert page.evaluate("document.documentElement.dataset.anonbuddySkin")== "codex-minimal"
+ cards.locator("xpath=..").first.screenshot(path=str(repo.parent/"two-theme-cards-fixture.png"))
+ page.evaluate("window.__anonbuddySkin.setTheme('aisu')")
+ assert page.evaluate("document.documentElement.dataset.anonbuddySkin")=="codex-minimal"
+ page.locator("[data-wb-theme-id=native]").click()
+ assert page.evaluate("!document.documentElement.dataset.anonbuddySkin")
+ assert page.evaluate("localStorage.getItem('workbuddyCustomThemes')")==original
+ print("PASS production menu has native + Codex only, 4:3 SVG cards, migrates old selection, blocks old themes, retains saved data")
+ browser.close()

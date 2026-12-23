@@ -139,6 +139,7 @@
   //   deleteCustomTheme(id)             删除某个自定义主题（只对上传的主题有效）
   //   customThemes() / aliases() / lastTheme()   查看自定义主题、别名表、上次选用的主题
   const renameTheme = (id, name) => {
+    if(data.fixedThemePolicy&&(id===null||!String(id).startsWith("we-")))return null;
     const key = aliasKeyOf(id ?? null);
     const target = rows.get(id ?? null);
     const next = typeof name === "string" ? name.trim() : "";
@@ -157,7 +158,7 @@
     updateReady: Boolean(data.updateToken && data.updatePort),
     repo: data.repo,
     importFromDataUrl,
-    setTheme:id=>{if(manualThemeOverride())setTheme(id);},
+    setTheme:id=>{if((!data.fixedThemePolicy||canApplyTheme(id))&&manualThemeOverride())setTheme(id);},
     clearTheme:()=>{if(manualThemeOverride())clearTheme();},
     restorePersonalization:{paused:isRestorePaused,setPaused:setRestorePaused},
     resetPosition,

@@ -58,7 +58,8 @@ const SCRIPTS = [
 
 // vendor/ 是运行时依赖（WebWallGL 渲染库，scene 壁纸实时渲染用），必须进包：
 // 用户装完即可用，不引运行期外网依赖。它由 scripts/sync-webwallgl.mjs 同步，不许就地改。
-const TREES = ["src", "themes", "tools", "vendor"];
+// Only the supported Codex bundle is distributed; legacy files are not deleted.
+const TREES = ["src", "themes/codex-minimal", "tools", "vendor"];
 const ROOT_FILES = ["README.md", "package.json", "LICENSE", "SKILL.md", "apply-now.mjs"];
 
 // 模板里的 \{name\} 会被替换。注意 .bat 里还有 %~dp0 这类百分号语法，不受影响。
