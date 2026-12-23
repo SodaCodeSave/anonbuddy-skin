@@ -60,6 +60,7 @@
   const mkWeBtn = (text, primary) => {
     const btn = document.createElement("button");
     btn.type = "button";
+    nativeRole(btn,primary?"primary":"button");
     btn.textContent = text;
     btn.style.cssText = "border-radius:8px;cursor:pointer;font:500 12px/1 system-ui;padding:7px 11px;" +
       (primary
@@ -70,8 +71,10 @@
   const mkWeHeadRow = (labelText) => {
     const rowEl = document.createElement("div");
     rowEl.style.cssText = "display:flex;align-items:center;gap:10px;";
+    nativeRole(rowEl,"row");
     const labelEl = document.createElement("span");
     labelEl.textContent = labelText;
+    nativeRole(labelEl,"title");
     labelEl.style.cssText = "flex:none;font:400 12px/1.4 system-ui;opacity:.8;";
     rowEl.appendChild(labelEl);
     return rowEl;
@@ -101,10 +104,10 @@
       ".wb-p-setting-row+.wb-p-setting-row{border-top:1px solid var(--wb-pane-border);}",
       ".wb-p-setting-caption{display:block;font-size:12px;color:var(--wb-pane-muted);font-weight:400;margin-top:2px;}",
       ".wb-p-compact-input{min-width:0;width:min(245px,48%);border:1px solid var(--wb-pane-border);background:var(--wb-pane-input);color:inherit;border-radius:6px;padding:6px 8px;font:400 12px/1.4 system-ui;}",
-      ".wb-p-switch{appearance:none;-webkit-appearance:none;width:34px;height:20px;min-width:34px;position:relative;border:0!important;border-radius:999px;background:var(--wb-pane-switch-off);cursor:pointer;margin:0;box-shadow:none;}",
-      ".wb-p-switch:checked{background:var(--wb-pane-native-accent);}",
-      ".wb-p-switch::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:white;transition:transform .16s;}",
-      ".wb-p-switch:checked::after{transform:translateX(14px);}",
+      ".wb-p-switch{appearance:none;-webkit-appearance:none;width:var(--wb-native-switch-width,34px);height:var(--wb-native-switch-height,20px);min-width:var(--wb-native-switch-width,34px);position:relative;border:0!important;border-radius:999px;background:var(--wb-native-switch-off,var(--wb-pane-switch-off));cursor:pointer;margin:0;box-shadow:none;}",
+      ".wb-p-switch:checked{background:var(--wb-native-switch-on,var(--wb-pane-native-accent));}",
+      ".wb-p-switch::after{content:'';position:absolute;top:calc((var(--wb-native-switch-height,20px) - var(--wb-native-switch-thumb,16px))/2);left:2px;width:var(--wb-native-switch-thumb,16px);height:var(--wb-native-switch-thumb,16px);border-radius:50%;background:var(--wb-native-switch-thumb-bg,white);transition:transform .16s;}",
+      ".wb-p-switch:checked::after{transform:translateX(calc(var(--wb-native-switch-width,34px) - var(--wb-native-switch-thumb,16px) - 4px));}",
       ".wb-p-switch:focus-visible,.wb-p-wallpaper-pick:focus-visible{outline:2px solid var(--wb-pane-native-accent);outline-offset:-2px;}",
       ".wb-p-wallpaper-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,100px),1fr));gap:7px;padding:9px 12px;}",
       ".wb-p-wallpaper-cell{position:relative;min-width:0;border:1px solid transparent;border-radius:9px;overflow:hidden;isolation:isolate;}",
@@ -118,15 +121,16 @@
       ".wb-p-wallpaper-cell[data-selected='1'] .wb-p-wallpaper-status{background:var(--wb-pane-native-accent);}",
       ".wb-p-wallpaper-pin{position:absolute!important;top:4px;right:4px;background:rgba(0,0,0,.65)!important;color:white!important;border:0!important;font-size:10px!important;padding:4px 6px!important;border-radius:5px!important;}",
       ".wb-p-setting-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;}",
-      ".wb-p-slider{-webkit-appearance:none;appearance:none;width:100%;height:18px;margin:0;background:transparent;cursor:pointer;user-select:none;}",
-      ".wb-p-slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--wb-pane-track,rgba(0,0,0,.12));}",
-      ".wb-p-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--wb-pane-card,#fff);border:2px solid var(--wb-pane-accent,#24c9d7);box-shadow:none;transition:transform .12s cubic-bezier(.16,1,.3,1);}",
-      ".wb-p-slider:hover::-webkit-slider-thumb{transform:scale(1.12);}",
-      ".wb-p-slider:active::-webkit-slider-thumb{transform:scale(1.2);}",
+      ".wb-p-slider{width:100%;min-width:0;}",
+      ".wb-p-slider:not([data-wb-native-match=range]){-webkit-appearance:none;appearance:none;height:18px;margin:0;background:transparent;cursor:pointer;user-select:none;}",
+      ".wb-p-slider:not([data-wb-native-match=range])::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--wb-pane-track,rgba(0,0,0,.12));}",
+      ".wb-p-slider:not([data-wb-native-match=range])::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--wb-pane-card,#fff);border:2px solid var(--wb-pane-accent,#24c9d7);box-shadow:none;transition:transform .12s cubic-bezier(.16,1,.3,1);}",
+      ".wb-p-slider:not([data-wb-native-match=range]):hover::-webkit-slider-thumb{transform:scale(1.12);}",
+      ".wb-p-slider:not([data-wb-native-match=range]):active::-webkit-slider-thumb{transform:scale(1.2);}",
       ".wb-p-slider:focus-visible{outline:2px solid var(--wb-pane-accent,#24c9d7);outline-offset:2px;border-radius:4px;}",
       ".wb-p-value{flex:none;min-width:48px;padding:2px 8px;border-radius:999px;font:500 12px/1.4 ui-monospace,monospace;text-align:center;opacity:.9;background:var(--wb-pane-active,rgba(0,0,0,.06));}",
       ".wb-p-row{display:flex;align-items:center;gap:10px;min-height:32px;}",
-      "@media (prefers-reduced-motion: reduce){.wb-p-slider::-webkit-slider-thumb{transition:none;}}",
+      "@media (prefers-reduced-motion: reduce){.wb-p-slider:not([data-wb-native-match=range])::-webkit-slider-thumb{transition:none;}}",
     ].join("");
     document.head.appendChild(styleEl);
   };
@@ -136,6 +140,8 @@
     const pane = document.createElement("div");
     pane.id = pluginPaneId;
     pane.dataset.wbPluginPane = "1";
+    // Plugin controls own all events; prevent bubble delegation into host settings.
+    for(const type of ["click","change","input","submit","pointerdown","mousedown"])pane.addEventListener(type,event=>event.stopPropagation());
     pane.style.cssText = "display:none;flex-direction:column;height:100%;overflow:hidden;font:400 13px/1.45 system-ui;color:var(--wb-pane-text,#1a1a1a);";
 
     // 头部：和原生 settings-modal__header 对齐
@@ -143,9 +149,10 @@
     header.textContent = data.pluginName;
     header.style.cssText = "flex:none;padding:12px 18px 10px;font:600 16px/1.4 system-ui;";
     header.dataset.wbSettingsHeader="1";
+    nativeRole(header,"header");
     pane.appendChild(header);
 
-    const body = document.createElement("div");
+    const body = nativeRole(document.createElement("div"),"panel");
     body.style.cssText = "flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 18px 18px;";
 
     // ---- 分组 1：皮肤列表 ----
@@ -270,6 +277,7 @@
     const toggleDesc = document.createElement("div");
     toggleDesc.textContent = "关闭后隐藏页面上的悬浮按钮，仍可从本页切换皮肤。";
     toggleDesc.style.cssText = "font-size:12px;opacity:.55;margin-top:2px;";
+    nativeRole(toggleTitle,"title");nativeRole(toggleDesc,"caption");
     toggleCopy.append(toggleTitle, toggleDesc);
 
     // 开关：仿原生 wb-switch 的两态按钮
@@ -277,14 +285,15 @@
     switchEl.type = "button";
     switchEl.setAttribute("role", "switch");
     switchEl.dataset.wbIconToggle = "1";
-    switchEl.style.cssText = "flex:none;position:relative;width:34px;height:20px;border-radius:10px;border:none;padding:0;cursor:pointer;transition:background .18s;";
+    switchEl.style.cssText = "flex:none;position:relative;width:var(--wb-native-switch-width,34px);height:var(--wb-native-switch-height,20px);border-radius:999px;border:none;padding:0;cursor:pointer;transition:background .18s;";
     const knob = document.createElement("span");
-    knob.style.cssText = "position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:none;transition:transform .18s;";
+    knob.style.cssText = "position:absolute;top:calc((var(--wb-native-switch-height,20px) - var(--wb-native-switch-thumb,16px))/2);left:2px;width:var(--wb-native-switch-thumb,16px);height:var(--wb-native-switch-thumb,16px);border-radius:50%;background:var(--wb-native-switch-thumb-bg,#fff);box-shadow:none;transition:transform .18s;";
+    nativeRole(switchEl,"switch");nativeRole(knob,"switchThumb");
     switchEl.appendChild(knob);
     const syncSwitch = () => {
       switchEl.setAttribute("aria-checked", iconHidden ? "false" : "true");
-      switchEl.style.background = iconHidden ? "var(--wb-pane-switch-off)" : "var(--wb-pane-native-accent)";
-      knob.style.transform = iconHidden ? "translateX(0)" : "translateX(14px)";
+      switchEl.style.background = iconHidden ? "var(--wb-native-switch-off,var(--wb-pane-switch-off))" : "var(--wb-native-switch-on,var(--wb-pane-native-accent))";
+      knob.style.transform = iconHidden ? "translateX(0)" : "translateX(calc(var(--wb-native-switch-width,34px) - var(--wb-native-switch-thumb,16px) - 4px))";
       toggleDesc.textContent = iconHidden
         ? "\u5f53\u524d\u5df2\u9690\u85cf\uff0c\u4ecd\u53ef\u4ece\u672c\u9875\u5207\u6362\u76ae\u80a4\u3002"
         : "\u5173\u95ed\u540e\u9690\u85cf\u9875\u9762\u4e0a\u7684\u60ac\u6d6e\u6309\u94ae\uff0c\u4ecd\u53ef\u4ece\u672c\u9875\u5207\u6362\u76ae\u80a4\u3002";
@@ -317,7 +326,7 @@
     for(const [key,label] of [["brand","左上角应用名称"],["title","主页欢迎标题"]]){
       const line=document.createElement("label");
       line.className="wb-p-setting-row";
-      const labelWrap=document.createElement("span");labelWrap.textContent=label;
+      const labelWrap=nativeRole(document.createElement("span"),"title");labelWrap.textContent=label;
       const note=document.createElement("span");note.className="wb-p-setting-caption";note.textContent=key==="brand"?"显示在侧边栏顶部":"显示在新建任务的首页";labelWrap.append(note);line.append(labelWrap);
       const input=document.createElement("input");
       input.type="text";input.maxLength=160;input.dataset.wbCopy=key;
@@ -344,7 +353,7 @@
     for(const spec of NAV_SPECS){
       const line=document.createElement("label");
       line.className="wb-p-setting-row";
-      const name=document.createElement("span");name.textContent="隐藏"+spec.label;
+      const name=nativeRole(document.createElement("span"),"title");name.textContent="隐藏"+spec.label;
       const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.className="wb-p-switch";checkbox.setAttribute("role","switch");checkbox.dataset.wbNavHidden=spec.id;
       checkbox.onchange=()=>{saveNavigationVisibility(checkbox.checked?[...hiddenNav,spec.id]:hiddenNav.filter(id=>id!==spec.id));syncPersonalization();};
       line.append(name,checkbox);navCard.append(line);navChecks.set(spec.id,checkbox);
@@ -440,10 +449,12 @@
     const mkSlider = (spec) => {
       const rowEl = document.createElement("div");
       rowEl.style.cssText = "padding:12px 14px;";
+      nativeRole(rowEl,"row");
       const head = document.createElement("div");
       head.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:8px;";
       const name = document.createElement("span");
       name.textContent = spec.label;
+      nativeRole(name,"title");
       name.style.cssText = "flex:1;min-width:0;";
       const value = document.createElement("span");
       value.className = "wb-p-value";
@@ -501,6 +512,7 @@
         caption.style.cssText = "margin:0 0 6px;font:500 12px/1.4 system-ui;opacity:.5;";
         const card = document.createElement("div");
         card.style.cssText = "border-radius:12px;border:1px solid var(--wb-pane-border,rgba(0,0,0,.08));background:var(--wb-pane-card,#fff);margin-bottom:10px;";
+        nativeRole(caption,"sectionTitle");nativeRole(card,"card");
         bucket = { name, card, count: 0 };
         tuneBuckets.push(bucket);
         tuneGroup.append(caption, card);
@@ -574,11 +586,12 @@
     soundToggle.type = "button";
     soundToggle.dataset.wbWeSound = "1";
     soundToggle.setAttribute("role", "switch");
-    soundToggle.style.cssText = "flex:none;width:34px;height:20px;border-radius:10px;border:none;" +
+    soundToggle.style.cssText = "flex:none;width:var(--wb-native-switch-width,34px);height:var(--wb-native-switch-height,20px);border-radius:999px;border:none;" +
       "cursor:pointer;padding:0;position:relative;transition:background .15s;";
     const soundKnob = document.createElement("span");
-    soundKnob.style.cssText = "position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;" +
-      "background:#fff;box-shadow:none;transition:transform .15s;";
+    soundKnob.style.cssText = "position:absolute;top:calc((var(--wb-native-switch-height,20px) - var(--wb-native-switch-thumb,16px))/2);left:2px;width:var(--wb-native-switch-thumb,16px);height:var(--wb-native-switch-thumb,16px);border-radius:50%;" +
+      "background:var(--wb-native-switch-thumb-bg,#fff);box-shadow:none;transition:transform .15s;";
+    nativeRole(soundToggle,"switch");nativeRole(soundKnob,"switchThumb");
     soundToggle.appendChild(soundKnob);
     soundToggle.addEventListener("click", () => setWeSound(!weSound));
     // 面板里的暂停键：只在用视频壁纸时才有意义，文案与显隐由 syncWeButtons 同步
@@ -804,8 +817,8 @@
     };
 
     syncWeUi = () => {
-      soundToggle.style.background = weSound ? "var(--wb-pane-native-accent)" : "var(--wb-pane-switch-off)";
-      soundKnob.style.transform = weSound ? "translateX(14px)" : "translateX(0)";
+      soundToggle.style.background = weSound ? "var(--wb-native-switch-on,var(--wb-pane-native-accent))" : "var(--wb-native-switch-off,var(--wb-pane-switch-off))";
+      soundKnob.style.transform = weSound ? "translateX(calc(var(--wb-native-switch-width,34px) - var(--wb-native-switch-thumb,16px) - 4px))" : "translateX(0)";
       soundToggle.setAttribute("aria-checked", weSound ? "true" : "false");
       if (volumeInput.value !== String(weVolume)) volumeInput.value = String(weVolume);
       // 静音时标明状态：声音开关是独立的一行，只拖音量滑块不会解除静音
@@ -1055,6 +1068,35 @@
     if(aboutGroup)skinPage.append(aboutGroup);
     customPage.append(personalGroup,toggleGroup,hiddenGroup);
     for(const page of [skinPage,customPage])for(const group of page.children)group.style.marginBottom="14px";
+    // Mark the application-owned UI roles explicitly; no assumptions about host private JSX.
+    for(const title of [listLabel,addLabel,toggleLabel,hiddenTitle,tuneLabel,weLabel])nativeRole(title,"sectionTitle");
+    for(const card of [listCard,addCard,toggleCard,copyCard,navCard,hiddenCard,weCard])nativeRole(card,"card");
+    for(const row of [addRow,toggleRow,hiddenRow,dirRow,volumeRow,soundRow])nativeRole(row,"row");
+    for(const page of [skinPage,customPage]){
+      for(const el of page.querySelectorAll(".wb-p-section-label"))nativeRole(el,"sectionTitle");
+      for(const el of page.querySelectorAll(".wb-p-setting-row"))nativeRole(el,"row");
+      for(const el of page.querySelectorAll(".wb-p-setting-caption"))nativeRole(el,"caption");
+      for(const el of page.querySelectorAll("input[type=text],input[type=url],input[type=number]"))nativeRole(el,"input");
+      for(const el of page.querySelectorAll("input[type=range]"))nativeRole(el,"range");
+      for(const el of page.querySelectorAll('[role="switch"]'))nativeRole(el,"switch");
+    }
+    if(aboutGroup){nativeRole(aboutGroup.querySelector("p"),"sectionTitle");nativeRole(aboutGroup.querySelector("p+div"),"card");}
+    const diagnostic=document.createElement("div");
+    diagnostic.style.cssText="margin:10px 0;color:var(--wb-pane-muted);font-size:11px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
+    const diagnosticStatus=document.createElement("span");
+    diagnosticStatus.dataset.wbNativeDiagnostic="1";
+    const diagnosticCopy=mkWeBtn("复制样式诊断",false);
+    const diagnosticText=document.createElement("textarea");diagnosticText.readOnly=true;diagnosticText.hidden=true;diagnosticText.style.cssText="width:100%;height:120px;font:11px monospace;";
+    diagnosticCopy.onclick=async()=>{
+      const report=JSON.stringify(nativeAppearanceReport,null,2);
+      try{await navigator.clipboard.writeText(report);diagnosticStatus.textContent="已复制脱敏样式诊断";}catch{diagnosticText.hidden=false;diagnosticText.value=report;diagnosticText.select();diagnosticStatus.textContent="请选择文本并手动复制脱敏样式诊断";}
+    };
+    diagnostic.append(diagnosticStatus,diagnosticCopy,diagnosticText);skinPage.append(diagnostic);
+    pane.__syncNativeDiagnostic=report=>{
+      const count=Object.keys(report.applied).length;
+      diagnosticStatus.textContent=count+" 类原生样式已复用 · "+report.fallback.length+" 类未识别，兼容显示";
+    };
+    pane.__syncNativeDiagnostic(nativeAppearanceReport);
     body.append(skinPage,customPage);
     pane.__setSection=(section)=>{
       const custom=section==="custom";
@@ -1109,5 +1151,6 @@
     // 卡片底色由变量给，这里兜一个显式值，避免变量在极端情况下没生效就变透明
     const wantColor = dark ? "#f0f2f6" : "#1a1a1a";
     if (settingsPane.style.color !== wantColor) settingsPane.style.color = wantColor;
+    refreshNativeAppearance(resolveSettingsRoot(),settingsPane,surface);
   };
 

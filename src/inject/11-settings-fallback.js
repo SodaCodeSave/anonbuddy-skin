@@ -87,6 +87,7 @@
     const next=section==="custom"?"custom":"skin";
     if(!pluginEntryActive||pluginSection!==next)settingsPane.__setSection(next);
     pluginSection=next;pluginEntryActive=true;
+    nativeAppearanceDirty=true;
     settingsPane.__renderList();ensureModalSurface();syncPaneThemeVars();
     settingsPane.__syncSwitch();settingsPane.__syncHidden();settingsPane.__syncPersonalization();settingsPane.__syncTunables();
     settingsPane.style.display="flex";
@@ -131,7 +132,7 @@
         const content=overlay.querySelector(".settings-modal__content");
         if(!content)return;
         if(!settingsPane?.isConnected||settingsPane.parentElement!==content||settingsPane.style.display==="none")openPluginPane(pluginSection);
-        else hideNativePane(overlay,content);
+        else {if(nativeAppearanceDirty)syncPaneThemeVars();hideNativePane(overlay,content);}
       }
       return;
     }
@@ -161,8 +162,19 @@
   ensureSettingsEntry();
 
   // 设置面板整体是 React 渲染的，守着 body 补条目（幂等，开销可控）
-  const settingsObserver = new MutationObserver(() => ensureSettingsEntry());
+  const settingsObserver = new MutationObserver(records => {markNativeAppearanceDirty(records);ensureSettingsEntry();});
   settingsObserver.observe(document.body, { childList: true, subtree: true });
+  // Host theme / class changes can happen without remounting the settings DOM.
+  // Observe only visual structural changes; plugin writes are excluded, debounce to one microtask.
+  let nativeStyleScheduled=0;
+  const nativeStyleObserver=new MutationObserver(records=>{
+    if(stopped||!pluginEntryActive)return;
+    const changed=records.some(({target})=>isHostElement(target)&&
+      (target===document.body||target===document.documentElement||target.closest?.(".settings-modal__panel,.settings-modal__header,.settings-navigation")));
+    if(!changed||nativeStyleScheduled)return;
+    nativeStyleScheduled=setTimeout(()=>{nativeStyleScheduled=0;nativeAppearanceDirty=true;if(!stopped&&pluginEntryActive)syncPaneThemeVars();},120);
+  });
+  nativeStyleObserver.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:["class","style","data-vscode-theme-kind","data-theme","data-skin"]});
   const settingsTimer = setInterval(ensureSettingsEntry, 1200);
 
   // 悬浮图标的显隐：启动时按存档还原
@@ -206,6 +218,7 @@
       entryId: pluginEntryId,
       customEntryId,
       section:()=>pluginSection,
+      nativeAppearance:()=>JSON.parse(JSON.stringify(nativeAppearanceReport)),
       paneId: pluginPaneId,
       overlaySelector: data.settingsOverlaySelector,
       navGroup: data.settingsNavGroup,

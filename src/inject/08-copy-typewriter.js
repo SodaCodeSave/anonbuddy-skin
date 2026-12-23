@@ -252,6 +252,7 @@
     window.removeEventListener("resize", onResize);
     copyObserver.disconnect();
     settingsObserver.disconnect();
+    try { nativeStyleObserver.disconnect();clearTimeout(nativeStyleScheduled); } catch {}
     disposeHiddenElements();
     disposeNavigationVisibility();
     window.removeEventListener("storage",onCopyStorage);
@@ -260,6 +261,7 @@
     // 只 disconnect 观察器会留下一份"孤儿"条目/面板。重新 apply 时新实例
     // 又会插一份 → 导航栏出现两个同名条目、内容区出现两层列表。
     try { closePluginPane(); } catch {}
+    try { clearNativeAppearance(); } catch {}
     try { removeSettingsNavigationListener(); } catch {}
     try { document.getElementById(PANE_STYLE_ID)?.remove(); } catch {}
     try { document.getElementById(data.menuId + "-settings-group")?.remove(); } catch {}
