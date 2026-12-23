@@ -1596,3 +1596,129 @@ html[data-anonbuddy-flat="1"][data-anonbuddy-skin][data-anonbuddy-wallpaper-acti
 html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container .cr-model-selector__trigger-icon :is(svg,path,circle,ellipse,rect,polygon,polyline,line):is([fill="currentColor" i],[stroke="currentColor" i]) {
   color:var(--anonbuddy-input-ink,#20242b)!important;
 }
+
+/* Wallpaper conversations use a single, flat reading tint instead of
+   several opaque panels or a bottom fade. Keep the native scroll and layout. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is([data-view-id="main-content"],.layout-window-frame__body):has(:is(.conversation-shell,.conversation-timeline):not([hidden]):not([aria-hidden="true"])) {
+  background:rgba(var(--anonbuddy-chrome-rgb,18,22,29),var(--anonbuddy-chrome-alpha,.64))!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is([data-view-id="main-content"],.layout-window-frame__body):has(:is(.conversation-shell,.conversation-timeline):not([hidden]):not([aria-hidden="true"])) :is([data-view-id="main-content"],.layout-window-frame__body,.layout-window-frame__content,.layout-window-frame__row,.layout-window-frame__main,.layout-window-frame__outlet,.main-content,.main-content--conversation,.conversation-shell,.conversation-timeline) {
+  background:transparent!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.conversation-shell,.conversation-timeline) {
+  --wb-text:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --wb-text-secondary:var(--anonbuddy-chat-muted,#d6dce5)!important;
+  --cb-text-primary:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-text-secondary:var(--anonbuddy-chat-muted,#d6dce5)!important;
+  --cb-text-link:var(--anonbuddy-chat-link,#b7d9ff)!important;
+  --cb-vscode-foreground:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-vscode-descriptionForeground:var(--anonbuddy-chat-muted,#d6dce5)!important;
+  --cb-vscode-textLink-foreground:var(--anonbuddy-chat-link,#b7d9ff)!important;
+  --cb-markdown-hr-border-color:var(--anonbuddy-chat-edge,rgba(248,250,252,.18))!important;
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  background:transparent!important;
+  border-radius:0!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.conversation-shell,.conversation-timeline) :is(.conversation-header,.conversation-title,.conversation-header__title,.conversation-title-bar,.conversation-toolbar,.conversation-footer,.conversation-input-wrapper,.conversation-input-area,.conversation-input-shell,.conversation-composer,.conversation-bottom,.cr-message-list,.cr-message-content,.cr-markdown,.markdown-body) {
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+}
+/* Only conversation decorations: do not clear the composer material, menus,
+   images, or native tool buttons. Remove the legacy bottom veil even on pseudo-elements. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.conversation-shell,.conversation-timeline) :is([class*="conversation-"][class*="gradient"],[class*="conversation-"][class*="fade"],[class*="conversation-"][class*="scrim"],[class*="cr-"][class*="bottom-gradient"],[class*="cr-"][class*="scroll-fade"]) {
+  background:transparent!important;
+  box-shadow:none!important;
+  mask-image:none!important;
+  -webkit-mask-image:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.conversation-shell,.conversation-timeline,.conversation-footer,.conversation-input-wrapper,.conversation-input-area,.conversation-input-shell,.conversation-composer,.conversation-bottom,.conversation-header)::before,
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.conversation-shell,.conversation-timeline,.conversation-footer,.conversation-input-wrapper,.conversation-input-area,.conversation-input-shell,.conversation-composer,.conversation-bottom,.conversation-header)::after {
+  background:transparent!important;
+  box-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline :is(p,li,blockquote,h1,h2,h3,h4,h5,h6,td,th,strong,b,em):not(:is(pre,.cr-input-container,.cr-input-box,.wb-popover,[role="dialog"],[role="menu"],[class*="-dropdown-menu"],[class*="-context-menu"]) *) {
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  -webkit-text-fill-color:currentColor!important;
+  text-shadow:var(--anonbuddy-chat-shadow,none)!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline a:not(:is(.wb-popover,[role="dialog"],[role="menu"],[class*="-dropdown-menu"],[class*="-context-menu"]) *) {
+  color:var(--anonbuddy-chat-link,#b7d9ff)!important;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.conversation-shell,.conversation-timeline) :is(.cr-inline-code,.cr-tag,.cr-message-tag,.cr-tag-chip,.conversation-tag,.conversation-message-tag,[class*="cr-"][class*="__tag"],[class*="conversation-"][class*="__tag"],.cr-suggestion-chip,.cr-suggested-reply) {
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline :not(pre) > code:not(pre *) {
+  background:transparent!important;
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  border-color:transparent!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.conversation-shell,.conversation-timeline) :is(.cr-message-meta,.cr-message-actions,.cr-message-timestamp,.conversation-message-meta,.conversation-timestamp,.cr-message-footer) {
+  color:var(--anonbuddy-chat-muted,#d6dce5)!important;
+  background:transparent!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.conversation-shell,.conversation-timeline) .cr-self-bubble {
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  background:var(--anonbuddy-chat-soft,rgba(248,250,252,.10))!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline :is(.cr-widget-card,.cr-code-like-box,pre,table) {
+  background:var(--anonbuddy-chat-surface,rgba(14,17,22,.36))!important;
+  border-color:var(--anonbuddy-chat-edge,rgba(248,250,252,.18))!important;
+  box-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root .conversation-timeline :is(.cr-widget-header,.cr-code-like-box__header,table th) {
+  background:var(--anonbuddy-chat-soft,rgba(248,250,252,.10))!important;
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+}
+/* Preserve independent composer ink even when chat text is white. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"][data-anonbuddy-input-material="solid"] #root .conversation-shell :is(.cr-input-box,.cr-input-container,.cr-input-footer) {
+  --wb-text:#20242b!important;
+  --cb-text-primary:#20242b!important;
+  --cb-text-secondary:#4c5560!important;
+  --cb-vscode-foreground:#20242b!important;
+  --cb-vscode-editor-foreground:#20242b!important;
+  --cb-vscode-descriptionForeground:#4c5560!important;
+  color:#20242b!important;
+}
+
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is([data-view-id="main-content"],.layout-window-frame__body):has(:is(.conversation-shell,.conversation-timeline):not([hidden]):not([aria-hidden="true"])) :is(.conversation-header,.conversation-title-bar,.conversation-header__title,.conversation-title,.conversation-toolbar) {
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  border-color:var(--anonbuddy-chat-edge,rgba(248,250,252,.18))!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root :is(.conversation-header,.conversation-title-bar) :is(h1,h2,h3,.conversation-title,.conversation-header__title) {
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+
+/* Native chat composers sometimes paint a second gradient on their common
+   parent. In solid mode the actual editor stays white; only the surrounding
+   footer and shell reveal the same chat tint. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"][data-anonbuddy-input-material="solid"] #root .conversation-shell :is(.cr-input-box,.cr-input-box__main,.cr-input-container-wrapper,.cr-input-footer,.cr-input-footer__items) {
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"][data-anonbuddy-input-material="solid"] #root .conversation-shell :is(.cr-input-footer,.cr-input-footer__items,.cr-input-footer-item) {
+  --wb-text:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-text-primary:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  --cb-text-secondary:var(--anonbuddy-chat-muted,#d6dce5)!important;
+  color:var(--anonbuddy-chat-ink,#f8fafc)!important;
+  background-color:transparent!important;
+}

@@ -1,7 +1,7 @@
   // Independent, per-device surface choices: wallpapers, panel tint and
   // composer material. No theme files, media URLs, text or credentials stored.
   const SURFACE_KEY="anonbuddySkinSurfaceProfile";
-  const DEFAULT_SURFACE_PROFILE={chat:true,side:false,top:false,chromeAlpha:64,sideMaterial:"mask",topMaterial:"mask",sideAlpha:64,topAlpha:64,sideColor:"#ffffff",topColor:"#ffffff",sideBlur:14,topBlur:14,inputMaterial:"solid",inputAlpha:70,inputColor:"#ffffff",blur:14,ink:"auto"};
+  const DEFAULT_SURFACE_PROFILE={chat:true,side:false,top:false,chromeAlpha:64,chatColor:"#12161d",chatInk:"light",sideMaterial:"mask",topMaterial:"mask",sideAlpha:64,topAlpha:64,sideColor:"#ffffff",topColor:"#ffffff",sideBlur:14,topBlur:14,inputMaterial:"solid",inputAlpha:70,inputColor:"#ffffff",blur:14,ink:"auto"};
   const surfaceInt=(v,fallback,min,max)=>typeof v==="number"&&Number.isFinite(v)?Math.min(max,Math.max(min,Math.round(v))):fallback;
   const surfaceColor=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():"#ffffff";
   const surfaceRgb=v=>[1,3,5].map(i=>parseInt(surfaceColor(v).slice(i,i+2),16));
@@ -18,6 +18,8 @@
     chat:typeof v?.chat==="boolean"?v.chat:true,
     side:v?.side===true,top:v?.top===true,
     chromeAlpha:surfaceInt(v?.chromeAlpha,64,35,95),
+    chatColor:typeof v?.chatColor==="string"&&/^#[0-9a-f]{6}$/i.test(v.chatColor)?surfaceColor(v.chatColor):"#12161d",
+    chatInk:["auto","light","dark"].includes(v?.chatInk)?v.chatInk:"light",
     sideMaterial:["mask","glass","clear"].includes(v?.sideMaterial)?v.sideMaterial:"mask",
     topMaterial:["mask","glass","clear"].includes(v?.topMaterial)?v.topMaterial:"mask",
     sideAlpha:surfaceInt(v?.sideAlpha,surfaceInt(v?.chromeAlpha,64,35,95),20,95),
@@ -34,7 +36,7 @@
   const readSurfaceProfile=()=>{try{return cleanSurfaceProfile(JSON.parse(localStorage.getItem(SURFACE_KEY)||"null"));}catch{return {...DEFAULT_SURFACE_PROFILE};}};
   let surfaceProfile=readSurfaceProfile(),surfaceAutoInk="light";
   const SURFACE_ATTRS=["data-anonbuddy-wallpaper-chat","data-anonbuddy-wallpaper-side","data-anonbuddy-wallpaper-top","data-anonbuddy-side-material","data-anonbuddy-top-material","data-anonbuddy-input-material"];
-  const SURFACE_VARS=["--anonbuddy-chrome-alpha","--anonbuddy-chrome-rgb","--anonbuddy-panel-rgb","--anonbuddy-input-alpha","--anonbuddy-input-blur","--anonbuddy-input-rgb","--anonbuddy-input-ink","--anonbuddy-input-muted","--anonbuddy-input-border","--anonbuddy-input-shadow",...["side","top"].flatMap(k=>["fill","filter","ink","muted","shadow","group","selected","hover","edge"].map(v=>"--anonbuddy-"+k+"-"+v))];
+  const SURFACE_VARS=["--anonbuddy-chrome-alpha","--anonbuddy-chrome-rgb","--anonbuddy-chat-ink","--anonbuddy-chat-muted","--anonbuddy-chat-link","--anonbuddy-chat-soft","--anonbuddy-chat-surface","--anonbuddy-chat-edge","--anonbuddy-chat-hover","--anonbuddy-chat-shadow","--anonbuddy-panel-rgb","--anonbuddy-input-alpha","--anonbuddy-input-blur","--anonbuddy-input-rgb","--anonbuddy-input-ink","--anonbuddy-input-muted","--anonbuddy-input-border","--anonbuddy-input-shadow",...["side","top"].flatMap(k=>["fill","filter","ink","muted","shadow","group","selected","hover","edge"].map(v=>"--anonbuddy-"+k+"-"+v))];
   const clearSurfaceProfile=()=>{
     const root=document.documentElement;
     for(const key of SURFACE_ATTRS)root.removeAttribute(key);
@@ -53,9 +55,19 @@
     const inputAutoLight=p.inputMaterial==="clear"?(wallpaper&&surfaceAutoInk==="light"):tintLightInk(p.inputColor,p.inputAlpha/100,wallpaper,surfaceAutoInk);
     const lightInk=p.ink==="auto"?inputAutoLight:p.ink==="light";
     const darkChrome=wallpaper&&!isCodexLayout()&&surfaceAutoInk==="light";
+    const chatLight=p.chatInk==="auto"?tintLightInk(p.chatColor,p.chromeAlpha/100,wallpaper,surfaceAutoInk):p.chatInk==="light";
+    const chatInkRgb=chatLight?"248,250,252":"32,36,43";
     const vals={
       "--anonbuddy-chrome-alpha":String(p.chromeAlpha/100),
-      "--anonbuddy-chrome-rgb":darkChrome?"18,22,29":"255,255,255",
+      "--anonbuddy-chrome-rgb":surfaceRgb(p.chatColor).join(","),
+      "--anonbuddy-chat-ink":chatLight?"#f8fafc":"#20242b",
+      "--anonbuddy-chat-muted":chatLight?"#d6dce5":"#4c5560",
+      "--anonbuddy-chat-link":chatLight?"#b7d9ff":"#1b548c",
+      "--anonbuddy-chat-soft":"rgba("+chatInkRgb+",.10)",
+      "--anonbuddy-chat-surface":chatLight?"rgba(14,17,22,.36)":"rgba(255,255,255,.48)",
+      "--anonbuddy-chat-edge":"rgba("+chatInkRgb+",.18)",
+      "--anonbuddy-chat-hover":"rgba("+chatInkRgb+",.12)",
+      "--anonbuddy-chat-shadow":chatLight?"0 1px 2px #0008":"none",
       "--anonbuddy-panel-rgb":darkChrome?"22,27,35":"243,246,248",
       "--anonbuddy-input-alpha":String(p.inputAlpha/100),
       "--anonbuddy-input-blur":p.blur+"px",

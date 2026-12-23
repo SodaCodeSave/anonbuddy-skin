@@ -44,6 +44,12 @@ with tempfile.TemporaryDirectory() as d:
             failed=subprocess.run(["node","--input-type=module","-e",export_js,str(root/"reports")],cwd=repo,capture_output=True,text=True)
             assert failed.returncode!=0 and len(list((root/"reports").glob("*.json")))==1
             print("PASS hidden home fails closed without report")
+            main.evaluate("""()=>{document.querySelector('.wb-home-route').insertAdjacentHTML('afterend','<section class=conversation-shell><header class=conversation-header>SECRET_CHAT_TITLE</header><div class=conversation-timeline><p>SECRET_CHAT_BODY <code class=cr-inline-code>SECRET_CODE</code></p></div><div class=conversation-bottom-gradient style="height:22px;background-image:linear-gradient(transparent,#000)"></div><div class=cr-input-container><textarea>SECRET_CHAT_EDITOR</textarea></div></section>')}""")
+            result=json.loads(subprocess.check_output(["node","--input-type=module","-e",export_js,str(root/"reports")],cwd=repo,text=True))
+            raw=Path(result["file"]).read_text();chat=json.loads(raw)
+            assert chat["page"]=="chat" and chat["anchors"]["chatShell"] and chat["anchors"]["chatTimeline"] and chat["anchors"]["chatGradient"] and chat["anchors"]["chatTag"]
+            assert "SECRET_" not in raw and len(chat["nodes"])<=300 and chat["nodes"][chat["anchors"]["chatGradient"][0]]["backgroundImage"] is True
+            print("PASS chat diagnostics geometry only, excludes message, code, input and title text")
 
     finally:
         proc.terminate();proc.wait(timeout=10)

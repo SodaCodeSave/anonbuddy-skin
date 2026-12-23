@@ -742,18 +742,23 @@
       const row=makeSurfaceRow(label,caption,controls);target.append(row);
       return {row,slide,value,unit,key};
     };
-    const makeSurfaceColor=(key,label,target)=>{
+    const makeSurfaceColor=(key,label,target,defaultColor="#ffffff",caption="遮罩、毛玻璃共用颜色，透明度另外调整。")=>{
       const controls=document.createElement("span");controls.style.cssText="display:flex;align-items:center;gap:8px;";
       const field=document.createElement("input");field.type="color";field.dataset.wbSurface=key;field.setAttribute("aria-label",label);field.style.cssText="width:38px;height:28px;padding:2px;box-sizing:border-box;border:1px solid var(--wb-pane-border);border-radius:7px;background:var(--wb-pane-card);cursor:pointer;";
       const value=document.createElement("span");value.style.cssText="color:var(--wb-pane-muted);font:12px ui-monospace,monospace;";
       field.oninput=()=>value.textContent=field.value.toUpperCase();
-      field.onchange=()=>{setSurfaceProfile({[key]:field.value});syncSurfaceProfile();};
-      const white=mkWeBtn("默认",false);white.title="恢复白色";white.onclick=e=>{e.preventDefault();setSurfaceProfile({[key]:"#ffffff"});syncSurfaceProfile();};
+      field.onchange=()=>{setSurfaceProfile(key==="chatColor"?{chatColor:field.value,chatInk:"auto"}:{[key]:field.value});syncSurfaceProfile();};
+      const white=mkWeBtn("默认",false);white.title="恢复默认颜色";white.onclick=e=>{e.preventDefault();setSurfaceProfile(key==="chatColor"?{chatColor:defaultColor,chatInk:"light"}:{[key]:defaultColor});syncSurfaceProfile();};
       controls.append(field,value,white);
-      const row=makeSurfaceRow(label,"遮罩、毛玻璃共用颜色，透明度另外调整。",controls);target.append(row);
+      const row=makeSurfaceRow(label,caption,controls);target.append(row);
       return {row,field,value,white,key};
     };
-    const chromeSlider=makeSurfaceSlider("chromeAlpha","界面遮罩浓度","仅影响启用壁纸的聊天区。",35,95,"%",coverageCard);
+    const chromeSlider=makeSurfaceSlider("chromeAlpha","聊天遮罩浓度","仅影响启用壁纸的聊天区。",35,95,"%",coverageCard);
+    const chatColorField=makeSurfaceColor("chatColor","聊天遮罩颜色",coverageCard,"#12161d","默认深色遮罩，让消息正文更容易阅读。");
+    const chatInkSelect=document.createElement("select");chatInkSelect.className="wb-p-compact-input";chatInkSelect.dataset.wbSurface="chatInk";
+    for(const [value,label] of [["auto","自动匹配遮罩"],["light","浅色文字"],["dark","深色文字"]])chatInkSelect.append(new Option(label,value));
+    chatInkSelect.onchange=()=>{setSurfaceProfile({chatInk:chatInkSelect.value});syncSurfaceProfile();};
+    const chatInkRow=makeSurfaceRow("聊天文字颜色","不会修改输入框与侧栏的文字色。",chatInkSelect);coverageCard.append(chatInkRow);
     const chromeMaterials={};
     for(const [key,label] of [["side","侧栏"],["top","顶栏"]]){
       const card=document.createElement("div");card.className="wb-p-setting-card";
@@ -803,10 +808,11 @@
       const p=surfaceProfile,paused=autoRestorePaused();
       for(const [key,field] of Object.entries(coverageFields)){field.checked=p[key];field.disabled=paused;field.setAttribute("aria-checked",String(p[key]));}
       for(const s of [chromeSlider,opacitySlider,blurSlider,...Object.values(chromeMaterials).flatMap(v=>[v.alpha,v.blur])]){s.slide.value=String(p[s.key]);s.value.textContent=p[s.key]+s.unit;s.slide.disabled=paused;}
-      for(const c of [inputColorField,...Object.values(chromeMaterials).map(v=>v.color)]){
+      for(const c of [chatColorField,inputColorField,...Object.values(chromeMaterials).map(v=>v.color)]){
         if(c.field.value!==p[c.key])c.field.value=p[c.key];
         c.value.textContent=p[c.key].toUpperCase();c.field.disabled=paused;c.white.disabled=paused;
       }
+      chromeSlider.row.hidden=!p.chat;chatColorField.row.hidden=!p.chat;chatInkRow.hidden=!p.chat;chatInkSelect.value=p.chatInk;chatInkSelect.disabled=paused||!p.chat;
       for(const [key,m] of Object.entries(chromeMaterials)){
         const material=p[key+"Material"];m.select.value=material;m.select.disabled=paused||!p[key];
         m.color.row.hidden=!p[key]||material==="clear";m.alpha.row.hidden=!p[key]||material==="clear";m.blur.row.hidden=!p[key]||material!=="glass";
@@ -1415,9 +1421,9 @@
     devtoolsInfo.append(devtoolsName,devtoolsStatus);devtoolsRow.append(devtoolsInfo,devtoolsButton);
     const diagRow=document.createElement("div");diagRow.className="wb-p-setting-row";
     const diagInfo=document.createElement("div");diagInfo.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere;";
-    const diagName=document.createElement("div");diagName.textContent="主页布局诊断";
+    const diagName=document.createElement("div");diagName.textContent="主页 / 聊天布局诊断";
     const diagStatus=document.createElement("div");diagStatus.className="wb-p-setting-caption";diagStatus.style.userSelect="text";diagStatus.dataset.wbLayoutDiagnosisStatus="1";
-    diagStatus.textContent="先回到新建任务主页再打开设置。本地导出布局结构、尺寸、计算样式，不收集聊天文字、输入内容、图片、账号或存储。不会自动上传。";
+    diagStatus.textContent="先打开新建任务主页或出现问题的聊天页面，再打开设置。本地导出布局结构、尺寸、计算样式，不收集聊天文字、输入内容、图片、账号或存储。不会自动上传。";
     const diagButton=mkWeBtn("导出布局诊断",false);diagButton.dataset.wbLayoutDiagnosis="1";
     diagButton.onclick=async()=>{
       if(!data.updateToken||![10333,10334].includes(data.updatePort)){diagStatus.textContent="请通过新版一键换肤启动器开启本机守护后重试。";return;}

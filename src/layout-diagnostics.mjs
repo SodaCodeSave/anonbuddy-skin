@@ -18,12 +18,19 @@ export function collectHomeLayout(){
     titleWrap:'.wb-home-header__title-wrap', title:'.wb-home-header__title',
     inputSlot:'.wb-home-input-slot,.wb-home-composer__input-slot', composer:'.cr-input-container',
     composerShell:'.wb-home-composer', footer:'.wb-home-route__footer', inputFooter:'.cr-input-footer', editor:'.cr-input-container textarea,.cr-input-container [contenteditable=true]',
+    chatShell:'.conversation-shell', chatTimeline:'.conversation-timeline', chatHeader:'.conversation-header,.conversation-title-bar,.conversation-toolbar',
+    chatFooter:'.conversation-footer,.conversation-input-wrapper,.conversation-input-area,.conversation-input-shell,.conversation-composer,.conversation-bottom',
+    chatGradient:'[class*="conversation-"][class*="gradient"],[class*="conversation-"][class*="fade"],[class*="cr-"][class*="bottom-gradient"]',
+    chatTag:'.cr-tag,.cr-message-tag,.cr-inline-code,.conversation-tag', placeholder:'.cr-input-container [data-placeholder],.cr-input-container [class*=placeholder i]', modelIcon:'.cr-model-selector__trigger-icon',
     toolbar:'.cr-input-toolbar', toolbarLeft:'.cr-input-toolbar__left', toolbarRight:'.cr-input-toolbar__right', permission:'[data-anonbuddy-permission-offset],button[class*=permission i],button[class*=approval i],[role=button][class*=permission i],[role=combobox][class*=permission i]', menu:'.workbuddy-menubar-container,.codebuddy-menubar,.workbuddy-titlebar-left-slot,.workbuddy-window-controls-container'
   };
-  const visible=e=>!!(e&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&getComputedStyle(e).display!=="none"&&getComputedStyle(e).visibility!=="hidden");
+  const visible=e=>!!(e&&!e.closest("[hidden],[aria-hidden=true]")&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&getComputedStyle(e).display!=="none"&&getComputedStyle(e).visibility!=="hidden");
   const homes=[...document.querySelectorAll(selectors.route)].filter(visible);
-  if(homes.length!==1)return {error:"HOME_NOT_VISIBLE"};
-  const home=homes[0];
+  const chats=[...document.querySelectorAll(".conversation-shell,.conversation-timeline")].filter(e=>visible(e)&&e.closest('[data-view-id="main-content"],.layout-window-frame__body'));
+  const roots=chats.filter(e=>!chats.some(other=>other!==e&&other.contains(e)));
+  const page=roots.length===1?"chat":homes.length===1?"home":null;
+  if(!page)return {error:"LAYOUT_NOT_VISIBLE"};
+  const home=page==="chat"?(roots[0].closest('[data-view-id="main-content"],.layout-window-frame__body')||roots[0]):homes[0];
   const side=document.querySelector(selectors.sidebar);
   const nodes=[],refs=new Map(),anchors={};
   let truncated=false;
@@ -64,7 +71,14 @@ export function collectHomeLayout(){
   for(const el of home.querySelectorAll(".cr-input-toolbar,.cr-input-footer"))walk(el,6,70);
   for(const el of document.querySelectorAll(".conversation-list-brand-block"))walk(el,4,20);
   for(const el of document.querySelectorAll(selectors.menu))walk(el,3,30);
-  walk(home,8,170);walk(side,4,50);
+  // On chat routes, anchors identify the reading surface and decorations.
+  // Do not walk entire user message subtrees (e.g. code blocks or attachments).
+  if(page==="chat"){
+    for(const shell of roots)walk(shell,2,45);
+    for(const el of home.querySelectorAll(selectors.chatFooter))walk(el,3,35);
+    walk(home,4,65);
+  }else walk(home,8,170);
+  walk(side,4,50);
   const properties=("display position box-sizing width height min-width min-height max-width max-height "+
     "top right bottom left margin-top margin-right margin-bottom margin-left padding-top padding-right padding-bottom padding-left "+
     "flex-direction flex-wrap flex-basis flex-grow flex-shrink align-items align-self justify-content justify-self gap row-gap column-gap "+
@@ -95,7 +109,7 @@ export function collectHomeLayout(){
     if(["inactive","toolbar-unavailable","ambiguous","native-control-unavailable","no-safe-space","already-adjacent","native-transform","occluded","moved"].includes(status))permissionPlacement=status;
   }catch{}
   let compactEditor=null;try{const status=window.__anonbuddySkin?.settings?.compactEditorStatus?.();if(["inactive","unavailable","expanded-content","compact","native-height"].includes(status))compactEditor=status;}catch{}
-  return {permissionPlacement,compactEditor,layout:document.documentElement.dataset.anonbuddyLayout==="codex-minimal"?"codex-minimal":null,wallpaperActive:document.documentElement.dataset.anonbuddyWallpaperActive==="1",viewport:{width:innerWidth,height:innerHeight,dpr:round(devicePixelRatio)},theme:document.documentElement.getAttribute("data-anonbuddy-skin")==="codex-minimal"?"codex-minimal":document.documentElement.hasAttribute("data-anonbuddy-skin")?"other":"native",anchors,nodes:reportNodes,truncated};
+  return {page,permissionPlacement,compactEditor,layout:document.documentElement.dataset.anonbuddyLayout==="codex-minimal"?"codex-minimal":null,wallpaperActive:document.documentElement.dataset.anonbuddyWallpaperActive==="1",viewport:{width:innerWidth,height:innerHeight,dpr:round(devicePixelRatio)},theme:document.documentElement.getAttribute("data-anonbuddy-skin")==="codex-minimal"?"codex-minimal":document.documentElement.hasAttribute("data-anonbuddy-skin")?"other":"native",anchors,nodes:reportNodes,truncated};
 }
 
 export const LAYOUT_EXPRESSION="("+collectHomeLayout.toString()+")()";
@@ -105,7 +119,7 @@ export async function exportMainLayout(port,{commit=null,folder=join(homedir(),"
   let report;
   try{await session.open();report=await session.evaluate(LAYOUT_EXPRESSION);}
   finally{session.close();}
-  if(report?.error==="HOME_NOT_VISIBLE")throw Error("请先回到新建任务主页，再打开设置导出");
+  if(["HOME_NOT_VISIBLE","LAYOUT_NOT_VISIBLE"].includes(report?.error))throw Error("请先打开新建任务主页或一个聊天页面，再打开设置导出");
   if(!report||!Array.isArray(report.nodes)||report.nodes.length>300||!report.viewport)throw Error("布局报告无效");
   const json=JSON.stringify({schema:1,commit:/^[0-9a-f]{40}$/.test(commit||"")?commit:null,...report},null,2);
   if(Buffer.byteLength(json)>3*1024*1024)throw Error("布局报告过大");

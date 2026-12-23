@@ -37,6 +37,9 @@ with sync_playwright() as p:
  assert surface.is_visible()
  assert page.evaluate("window.__anonbuddySkin.surfaceProfile.get().inputColor")=="#ffffff" and page.evaluate("window.__anonbuddySkin.surfaceProfile.get().ink")=="auto"
  assert page.locator("[data-wb-surface=chat]").is_checked() and not page.locator("[data-wb-surface=side]").is_checked()
+ page.locator("[data-wb-surface=chatColor]").fill("#37323e")
+ assert page.locator("[data-wb-surface=chatInk]").input_value()=="auto"
+ page.locator("[data-wb-surface=chatInk]").select_option("light")
  page.locator("[data-wb-surface=side]").check()
  page.locator("[data-wb-surface=top]").check()
  page.locator("[data-wb-surface=sideMaterial]").select_option("glass")
@@ -54,7 +57,7 @@ with sync_playwright() as p:
  assert page.locator("[data-wb-surface=inputColor]").input_value()=="#ffbfd7"
  page.locator("[data-wb-surface=ink]").select_option("light")
  page.locator("[data-wb-surface=blur]").evaluate("e=>{e.value='20';e.dispatchEvent(new Event('change',{bubbles:true}))}")
- assert page.evaluate("window.__anonbuddySkin.surfaceProfile.get()")=={"chat":True,"side":True,"top":True,"chromeAlpha":64,"sideMaterial":"glass","topMaterial":"clear","sideAlpha":64,"topAlpha":64,"sideColor":"#18202a","topColor":"#ffffff","sideBlur":11,"topBlur":14,"inputMaterial":"glass","inputAlpha":70,"inputColor":"#ffbfd7","blur":20,"ink":"light"}
+ assert page.evaluate("window.__anonbuddySkin.surfaceProfile.get()")=={"chat":True,"side":True,"top":True,"chromeAlpha":64,"chatColor":"#37323e","chatInk":"light","sideMaterial":"glass","topMaterial":"clear","sideAlpha":64,"topAlpha":64,"sideColor":"#18202a","topColor":"#ffffff","sideBlur":11,"topBlur":14,"inputMaterial":"glass","inputAlpha":70,"inputColor":"#ffbfd7","blur":20,"ink":"light"}
  page.set_viewport_size({"width":970,"height":1100})
  page.locator(".settings-modal").evaluate("e=>e.style.height='1050px'")
  page.locator(".settings-modal__content").evaluate("e=>e.style.height='1050px'")
