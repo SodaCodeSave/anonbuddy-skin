@@ -17,6 +17,7 @@ with sync_playwright() as p:
  page.route("http://fixture.test/**",lambda r:r.fulfill(status=200,content_type="text/html; charset=utf-8",body=markup))
  page.goto("http://fixture.test/renderer/index.html");page.evaluate('''()=>{localStorage.setItem("anonbuddySkinLastTheme","aisu");localStorage.setItem("anonbuddySkinBootTheme","miku-sea");localStorage.setItem("anonbuddySkinAutomaticTheme",JSON.stringify({mode:"off",light:"aisu",dark:"custom-old",dayStart:"07:00",nightStart:"19:00"}));localStorage.setItem("workbuddyCustomThemes",JSON.stringify([{id:"custom-old",name:"old",dataUrl:"data:image/png;base64,eA==",colors:{accent:"#ff0000"}}]));}''')
  original=page.evaluate("localStorage.getItem('workbuddyCustomThemes')")
+ page.evaluate("localStorage.setItem('anonbuddySkinSurfaceProfile',JSON.stringify({inputMaterial:'mask',ink:'light',chromeAlpha:64}))")
  page.evaluate(source)
  page.locator("#anonbuddy-skin-menu-settings-entry").click()
  cards=page.locator("[data-wb-theme-id]")
@@ -34,6 +35,7 @@ with sync_playwright() as p:
  page.locator("[data-wb-settings-tab=appearance]").click()
  surface=page.locator("[data-wb-surface-profile]")
  assert surface.is_visible()
+ assert page.evaluate("window.__anonbuddySkin.surfaceProfile.get().inputColor")=="#ffffff" and page.evaluate("window.__anonbuddySkin.surfaceProfile.get().ink")=="auto"
  assert page.locator("[data-wb-surface=chat]").is_checked() and not page.locator("[data-wb-surface=side]").is_checked()
  page.locator("[data-wb-surface=side]").check()
  page.locator("[data-wb-surface=top]").check()
@@ -41,23 +43,29 @@ with sync_playwright() as p:
  assert page.locator("[data-wb-surface=sideBlur]").is_visible()
  page.locator("[data-wb-surface=topMaterial]").select_option("clear")
  assert not page.locator("[data-wb-surface=topAlpha]").is_visible()
+ page.locator("[data-wb-surface=sideColor]").fill("#18202a")
+ assert page.locator("[data-wb-surface=sideColor]").input_value()=="#18202a"
+ assert not page.locator("[data-wb-surface=topColor]").is_visible()
  page.locator("[data-wb-surface=sideBlur]").evaluate("e=>{e.value='11';e.dispatchEvent(new Event('change',{bubbles:true}))}")
  page.locator("[data-wb-material=glass]").click()
  assert page.locator("[data-wb-material=glass]").get_attribute("aria-pressed")=="true"
  assert page.locator("[data-wb-surface=blur]").is_visible()
+ page.locator("[data-wb-surface=inputColor]").fill("#ffbfd7")
+ assert page.locator("[data-wb-surface=inputColor]").input_value()=="#ffbfd7"
  page.locator("[data-wb-surface=ink]").select_option("light")
  page.locator("[data-wb-surface=blur]").evaluate("e=>{e.value='20';e.dispatchEvent(new Event('change',{bubbles:true}))}")
- assert page.evaluate("window.__anonbuddySkin.surfaceProfile.get()")=={"chat":True,"side":True,"top":True,"chromeAlpha":64,"sideMaterial":"glass","topMaterial":"clear","sideAlpha":64,"topAlpha":64,"sideBlur":11,"topBlur":14,"inputMaterial":"glass","inputAlpha":70,"blur":20,"ink":"light"}
+ assert page.evaluate("window.__anonbuddySkin.surfaceProfile.get()")=={"chat":True,"side":True,"top":True,"chromeAlpha":64,"sideMaterial":"glass","topMaterial":"clear","sideAlpha":64,"topAlpha":64,"sideColor":"#18202a","topColor":"#ffffff","sideBlur":11,"topBlur":14,"inputMaterial":"glass","inputAlpha":70,"inputColor":"#ffbfd7","blur":20,"ink":"light"}
  page.set_viewport_size({"width":970,"height":1100})
  page.locator(".settings-modal").evaluate("e=>e.style.height='1050px'")
  page.locator(".settings-modal__content").evaluate("e=>e.style.height='1050px'")
  page.locator("#anonbuddy-skin-menu-settings-pane .wb-p-panel-body").evaluate("e=>e.scrollTop=0")
  surface.screenshot(path=str(repo.parent/"codex-surface-settings-fixture.png"))
  page.locator("[data-wb-material=clear]").click()
- assert not page.locator("[data-wb-surface=blur]").is_visible() and not page.locator("[data-wb-surface=inputAlpha]").is_visible()
+ assert not page.locator("[data-wb-surface=inputColor]").is_visible() and not page.locator("[data-wb-surface=blur]").is_visible() and not page.locator("[data-wb-surface=inputAlpha]").is_visible()
  page.locator("[data-wb-surface-reset]").click()
  assert page.locator("[data-wb-material=solid]").get_attribute("aria-pressed")=="true"
  assert not page.locator("[data-wb-surface=side]").is_checked()
+ assert page.evaluate("window.__anonbuddySkin.surfaceProfile.get().inputColor")== "#ffffff"
  page.locator("[data-wb-settings-tab=theme]").click()
  print("PASS actual surface-profile settings controls and conditional fields")
  page.evaluate("window.__anonbuddySkin.setTheme('aisu')")

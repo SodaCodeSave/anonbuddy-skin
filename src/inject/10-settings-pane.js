@@ -742,6 +742,17 @@
       const row=makeSurfaceRow(label,caption,controls);target.append(row);
       return {row,slide,value,unit,key};
     };
+    const makeSurfaceColor=(key,label,target)=>{
+      const controls=document.createElement("span");controls.style.cssText="display:flex;align-items:center;gap:8px;";
+      const field=document.createElement("input");field.type="color";field.dataset.wbSurface=key;field.setAttribute("aria-label",label);field.style.cssText="width:38px;height:28px;padding:2px;box-sizing:border-box;border:1px solid var(--wb-pane-border);border-radius:7px;background:var(--wb-pane-card);cursor:pointer;";
+      const value=document.createElement("span");value.style.cssText="color:var(--wb-pane-muted);font:12px ui-monospace,monospace;";
+      field.oninput=()=>value.textContent=field.value.toUpperCase();
+      field.onchange=()=>{setSurfaceProfile({[key]:field.value});syncSurfaceProfile();};
+      const white=mkWeBtn("默认",false);white.title="恢复白色";white.onclick=e=>{e.preventDefault();setSurfaceProfile({[key]:"#ffffff"});syncSurfaceProfile();};
+      controls.append(field,value,white);
+      const row=makeSurfaceRow(label,"遮罩、毛玻璃共用颜色，透明度另外调整。",controls);target.append(row);
+      return {row,field,value,white,key};
+    };
     const chromeSlider=makeSurfaceSlider("chromeAlpha","界面遮罩浓度","仅影响启用壁纸的聊天区。",35,95,"%",coverageCard);
     const chromeMaterials={};
     for(const [key,label] of [["side","侧栏"],["top","顶栏"]]){
@@ -751,10 +762,11 @@
       select.onchange=()=>{setSurfaceProfile({[key+"Material"]:select.value});syncSurfaceProfile();};
       const row=makeSurfaceRow(label+"材质",key==="side"?"项目、分组与选中项跟随侧栏风格。":"仅影响标题栏，其他区域不变。",select);
       card.append(row);
+      const color=makeSurfaceColor(key+"Color","遮罩颜色",card);
       const alpha=makeSurfaceSlider(key+"Alpha","遮罩浓度","数值越低，壁纸越清楚。",20,95,"%",card);
       const blur=makeSurfaceSlider(key+"Blur","模糊强度","单层毛玻璃，不重复模糊。",0,30,"px",card);
       const note=document.createElement("div");note.className="wb-p-setting-caption";note.style.cssText="padding:0 12px 10px;";card.append(note);
-      chromeMaterials[key]={card,select,row,alpha,blur,note};
+      chromeMaterials[key]={card,select,row,color,alpha,blur,note};
     }
     const designs=[
       ["solid","实色","清爽稳定"],
@@ -763,7 +775,7 @@
       ["clear","纯透明","仅细边框"]
     ];
     const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;";
-    const materialButtons=new Map();
+    const materialButtons=new Map(),materialSwatches=new Map();
     for(const [id,label,caption] of designs){
       const button=document.createElement("button");button.type="button";button.dataset.wbMaterial=id;button.style.cssText="text-align:left;min-width:0;border:1px solid var(--wb-pane-border);border-radius:11px;background:var(--wb-pane-card);color:inherit;padding:8px;cursor:pointer;font:inherit;";
       const backdrop=document.createElement("span");backdrop.style.cssText="height:60px;display:flex;align-items:flex-end;justify-content:center;padding:7px;box-sizing:border-box;border-radius:7px;background:radial-gradient(ellipse at 16% 20%,#f0d6da 0,transparent 55%),linear-gradient(125deg,#72869c,#ccd8d6 65%,#b08ba3);overflow:hidden;";
@@ -774,15 +786,16 @@
       const title=document.createElement("span");title.textContent=label;title.style.cssText="display:block;margin:7px 2px 0;font-weight:600;";
       const hint=document.createElement("span");hint.className="wb-p-setting-caption";hint.textContent=caption;hint.style.cssText="display:block;margin:2px;";
       button.append(backdrop,title,hint);button.onclick=()=>{setSurfaceProfile({inputMaterial:id});syncSurfaceProfile();};
-      grid.append(button);materialButtons.set(id,button);
+      grid.append(button);materialButtons.set(id,button);materialSwatches.set(id,mini);
     }
     materialCard.append(grid);
+    const inputColorField=makeSurfaceColor("inputColor","输入框遮罩颜色",materialCard);
     const opacitySlider=makeSurfaceSlider("inputAlpha","输入框遮罩浓度","越高越接近实色。仅遮罩和毛玻璃使用。",20,95,"%",materialCard);
     const blurSlider=makeSurfaceSlider("blur","毛玻璃模糊","只作用于输入框，不影响壁纸清晰度。",0,30,"px",materialCard);
     const inkSelect=document.createElement("select");inkSelect.className="wb-p-compact-input";inkSelect.dataset.wbSurface="ink";
-    for(const [value,label] of [["auto","自动（依据壁纸预览）"],["light","浅色文字"],["dark","深色文字"]])inkSelect.append(new Option(label,value));
+    for(const [value,label] of [["auto","自动（遮罩或壁纸对比度）"],["light","浅色文字"],["dark","深色文字"]])inkSelect.append(new Option(label,value));
     inkSelect.onchange=()=>{setSurfaceProfile({ink:inkSelect.value});syncSurfaceProfile();};
-    const inkRow=makeSurfaceRow("透明输入框文字","纯透明背景下可手动选择文字对比度。",inkSelect);materialCard.append(inkRow);
+    const inkRow=makeSurfaceRow("透明输入框文字","自动匹配遮罩颜色，纯透明时参考壁纸；也可手动选择。",inkSelect);materialCard.append(inkRow);
     const materialNote=document.createElement("div");materialNote.className="wb-p-setting-caption";materialNote.style.cssText="padding:0 12px 10px;";materialCard.append(materialNote);
     const resetRow=document.createElement("div");resetRow.className="wb-p-setting-actions";
     const resetSurface=mkWeBtn("恢复默认风格",false);resetSurface.dataset.wbSurfaceReset="1";resetSurface.onclick=()=>{setSurfaceProfile(DEFAULT_SURFACE_PROFILE);syncSurfaceProfile();};resetRow.append(resetSurface);materialCard.append(resetRow);
@@ -790,12 +803,19 @@
       const p=surfaceProfile,paused=autoRestorePaused();
       for(const [key,field] of Object.entries(coverageFields)){field.checked=p[key];field.disabled=paused;field.setAttribute("aria-checked",String(p[key]));}
       for(const s of [chromeSlider,opacitySlider,blurSlider,...Object.values(chromeMaterials).flatMap(v=>[v.alpha,v.blur])]){s.slide.value=String(p[s.key]);s.value.textContent=p[s.key]+s.unit;s.slide.disabled=paused;}
+      for(const c of [inputColorField,...Object.values(chromeMaterials).map(v=>v.color)]){
+        if(c.field.value!==p[c.key])c.field.value=p[c.key];
+        c.value.textContent=p[c.key].toUpperCase();c.field.disabled=paused;c.white.disabled=paused;
+      }
       for(const [key,m] of Object.entries(chromeMaterials)){
         const material=p[key+"Material"];m.select.value=material;m.select.disabled=paused||!p[key];
-        m.alpha.row.hidden=!p[key]||material==="clear";m.blur.row.hidden=!p[key]||material!=="glass";
+        m.color.row.hidden=!p[key]||material==="clear";m.alpha.row.hidden=!p[key]||material==="clear";m.blur.row.hidden=!p[key]||material!=="glass";
         m.note.textContent=p[key]?"":"开启上方显示壁纸开关后，可调整此区域的材质。";m.note.hidden=p[key];
       }
       for(const [id,button] of materialButtons){const active=p.inputMaterial===id;button.disabled=paused;button.setAttribute("aria-pressed",String(active));button.style.borderColor=active?"var(--wb-pane-accent)":"var(--wb-pane-border)";button.style.background=active?"var(--wb-pane-active)":"var(--wb-pane-card)";}
+      const previewInk=tintLightInk(p.inputColor,p.inputAlpha/100,false,surfaceAutoInk)?"#f8fafc":"#20242b";
+      for(const [id,mini] of materialSwatches)if(id==="mask"||id==="glass"){mini.style.background="rgba("+surfaceRgb(p.inputColor).join(",")+","+p.inputAlpha/100+")";mini.style.color=previewInk;mini.style.borderColor="transparent";}
+      inputColorField.row.hidden=!["mask","glass"].includes(p.inputMaterial);
       opacitySlider.row.hidden=!["mask","glass"].includes(p.inputMaterial);
       blurSlider.row.hidden=p.inputMaterial!=="glass";inkRow.hidden=p.inputMaterial==="solid";inkSelect.value=p.ink;inkSelect.disabled=paused;resetSurface.disabled=paused;
       materialNote.textContent=paused?"个性化已暂停，恢复后继续使用已保存风格。":p.inputMaterial==="clear"?"纯透明仅保留边框和文字阴影；动态画面变化较大时建议使用遮罩。":p.inputMaterial==="glass"?"克制的单层模糊，不使用液态高光。":"";
