@@ -37,12 +37,17 @@ with sync_playwright() as p:
  assert page.locator("[data-wb-surface=chat]").is_checked() and not page.locator("[data-wb-surface=side]").is_checked()
  page.locator("[data-wb-surface=side]").check()
  page.locator("[data-wb-surface=top]").check()
+ page.locator("[data-wb-surface=sideMaterial]").select_option("glass")
+ assert page.locator("[data-wb-surface=sideBlur]").is_visible()
+ page.locator("[data-wb-surface=topMaterial]").select_option("clear")
+ assert not page.locator("[data-wb-surface=topAlpha]").is_visible()
+ page.locator("[data-wb-surface=sideBlur]").evaluate("e=>{e.value='11';e.dispatchEvent(new Event('change',{bubbles:true}))}")
  page.locator("[data-wb-material=glass]").click()
  assert page.locator("[data-wb-material=glass]").get_attribute("aria-pressed")=="true"
  assert page.locator("[data-wb-surface=blur]").is_visible()
  page.locator("[data-wb-surface=ink]").select_option("light")
  page.locator("[data-wb-surface=blur]").evaluate("e=>{e.value='20';e.dispatchEvent(new Event('change',{bubbles:true}))}")
- assert page.evaluate("window.__anonbuddySkin.surfaceProfile.get()")=={"chat":True,"side":True,"top":True,"chromeAlpha":64,"inputMaterial":"glass","inputAlpha":70,"blur":20,"ink":"light"}
+ assert page.evaluate("window.__anonbuddySkin.surfaceProfile.get()")=={"chat":True,"side":True,"top":True,"chromeAlpha":64,"sideMaterial":"glass","topMaterial":"clear","sideAlpha":64,"topAlpha":64,"sideBlur":11,"topBlur":14,"inputMaterial":"glass","inputAlpha":70,"blur":20,"ink":"light"}
  page.set_viewport_size({"width":970,"height":1100})
  page.locator(".settings-modal").evaluate("e=>e.style.height='1050px'")
  page.locator(".settings-modal__content").evaluate("e=>e.style.height='1050px'")

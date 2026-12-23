@@ -742,7 +742,20 @@
       const row=makeSurfaceRow(label,caption,controls);target.append(row);
       return {row,slide,value,unit,key};
     };
-    const chromeSlider=makeSurfaceSlider("chromeAlpha","界面遮罩浓度","影响启用壁纸的聊天区、侧栏和顶栏；数值越低，壁纸越清楚。",35,95,"%",coverageCard);
+    const chromeSlider=makeSurfaceSlider("chromeAlpha","界面遮罩浓度","仅影响启用壁纸的聊天区。",35,95,"%",coverageCard);
+    const chromeMaterials={};
+    for(const [key,label] of [["side","侧栏"],["top","顶栏"]]){
+      const card=document.createElement("div");card.className="wb-p-setting-card";
+      const select=document.createElement("select");select.className="wb-p-compact-input";select.dataset.wbSurface=key+"Material";
+      for(const [v,t] of [["mask","遮罩"],["glass","毛玻璃"],["clear","纯透明"]])select.append(new Option(t,v));
+      select.onchange=()=>{setSurfaceProfile({[key+"Material"]:select.value});syncSurfaceProfile();};
+      const row=makeSurfaceRow(label+"材质",key==="side"?"项目、分组与选中项跟随侧栏风格。":"仅影响标题栏，其他区域不变。",select);
+      card.append(row);
+      const alpha=makeSurfaceSlider(key+"Alpha","遮罩浓度","数值越低，壁纸越清楚。",20,95,"%",card);
+      const blur=makeSurfaceSlider(key+"Blur","模糊强度","单层毛玻璃，不重复模糊。",0,30,"px",card);
+      const note=document.createElement("div");note.className="wb-p-setting-caption";note.style.cssText="padding:0 12px 10px;";card.append(note);
+      chromeMaterials[key]={card,select,row,alpha,blur,note};
+    }
     const designs=[
       ["solid","实色","清爽稳定"],
       ["mask","遮罩","半透明，无模糊"],
@@ -776,13 +789,18 @@
     const syncSurfaceProfile=()=>{
       const p=surfaceProfile,paused=autoRestorePaused();
       for(const [key,field] of Object.entries(coverageFields)){field.checked=p[key];field.disabled=paused;field.setAttribute("aria-checked",String(p[key]));}
-      for(const s of [chromeSlider,opacitySlider,blurSlider]){s.slide.value=String(p[s.key]);s.value.textContent=p[s.key]+s.unit;s.slide.disabled=paused;}
+      for(const s of [chromeSlider,opacitySlider,blurSlider,...Object.values(chromeMaterials).flatMap(v=>[v.alpha,v.blur])]){s.slide.value=String(p[s.key]);s.value.textContent=p[s.key]+s.unit;s.slide.disabled=paused;}
+      for(const [key,m] of Object.entries(chromeMaterials)){
+        const material=p[key+"Material"];m.select.value=material;m.select.disabled=paused||!p[key];
+        m.alpha.row.hidden=!p[key]||material==="clear";m.blur.row.hidden=!p[key]||material!=="glass";
+        m.note.textContent=p[key]?"":"开启上方显示壁纸开关后，可调整此区域的材质。";m.note.hidden=p[key];
+      }
       for(const [id,button] of materialButtons){const active=p.inputMaterial===id;button.disabled=paused;button.setAttribute("aria-pressed",String(active));button.style.borderColor=active?"var(--wb-pane-accent)":"var(--wb-pane-border)";button.style.background=active?"var(--wb-pane-active)":"var(--wb-pane-card)";}
       opacitySlider.row.hidden=!["mask","glass"].includes(p.inputMaterial);
       blurSlider.row.hidden=p.inputMaterial!=="glass";inkRow.hidden=p.inputMaterial==="solid";inkSelect.value=p.ink;inkSelect.disabled=paused;resetSurface.disabled=paused;
       materialNote.textContent=paused?"个性化已暂停，恢复后继续使用已保存风格。":p.inputMaterial==="clear"?"纯透明仅保留边框和文字阴影；动态画面变化较大时建议使用遮罩。":p.inputMaterial==="glass"?"克制的单层模糊，不使用液态高光。":"";
     };
-    pane.__syncSurfaceProfile=syncSurfaceProfile;surfaceGroup.append(mkSectionTitle("壁纸显示范围"),coverageCard,mkSectionTitle("输入框材质"),materialCard);syncSurfaceProfile();
+    pane.__syncSurfaceProfile=syncSurfaceProfile;surfaceGroup.append(mkSectionTitle("壁纸显示范围"),coverageCard,mkSectionTitle("侧栏材质"),chromeMaterials.side.card,mkSectionTitle("顶栏材质"),chromeMaterials.top.card,mkSectionTitle("输入框材质"),materialCard);syncSurfaceProfile();
 
     // ---- 分组 5：Wallpaper Engine 壁纸（本机）----
     // 面板结构对齐 dsh 皮肤中心的壁纸库：声音/音量 -> 手动目录 -> 评级筛选 -> 分页 -> 卡片。

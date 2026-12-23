@@ -88,7 +88,7 @@
     for(const e of elements)composerPermissionResize.observe(e);
   };
   const composerPermissionObserver=new MutationObserver(scheduleComposerPermission);
-  composerPermissionObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-anonbuddy-skin","data-anonbuddy-layout"]});
+  composerPermissionObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-anonbuddy-skin","data-anonbuddy-layout","data-anonbuddy-input-material"]});
   composerPermissionObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["readonly","disabled","contenteditable","hidden","aria-hidden"]});
   window.addEventListener("resize",scheduleComposerPermission);
   const disposeComposerPermission=()=>{
