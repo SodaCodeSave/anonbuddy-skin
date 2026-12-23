@@ -1071,13 +1071,14 @@ html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([
 }
 html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-input-slot,
 html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer {
-  width: min(580px,calc(100% - 40px)) !important;
-  max-width: 580px !important;
+  width: min(740px,calc(100% - 40px)) !important;
+  max-width: 740px !important;
 }
 html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) .cr-input-container {
   height: auto !important;
-  min-height: 96px !important;
-  padding-top: 8px !important;
+  min-height: 88px !important;
+  padding-top: 6px !important;
+  padding-bottom: 0 !important;
   border-radius: 19px !important;
 }
 html[data-anonbuddy-skin="codex-minimal"]:has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route :is(.wb-home-input-slot,.wb-home-composer) .cr-input-toolbar {
@@ -1118,6 +1119,15 @@ html[data-anonbuddy-skin="codex-minimal"] .wb-home-route .cr-input-footer button
   z-index: 30 !important;
   white-space: nowrap !important;
 }
-html[data-anonbuddy-skin="codex-minimal"] .wb-home-route .cr-input-container :is(textarea,[contenteditable="true"]) {
-  min-height: 34px !important;
+
+/* Only the live draft editor's vertical area is compacted. Long drafts,
+   attachments and IME composition remove the markers and retain host sizing. */
+html[data-anonbuddy-skin="codex-minimal"] .wb-home-route .cr-input-container [data-anonbuddy-compact-editor="1"] {
+  box-sizing: border-box !important;
+  height: 36px !important;
+  min-height: 36px !important;
+}
+html[data-anonbuddy-skin="codex-minimal"] .wb-home-route .cr-input-container [data-anonbuddy-compact-wrapper="1"] {
+  height: auto !important;
+  min-height: 0 !important;
 }

@@ -173,6 +173,7 @@
       section:()=>pluginSection,
       buddyDiagnostic:()=>buddyDiagnostic(),
       composerPermissionStatus:()=>permissionStatus,
+      compactEditorStatus:()=>compactEditorStatus,
       paneId: pluginPaneId,
       overlaySelector: data.settingsOverlaySelector,
       navGroup: data.settingsNavGroup,

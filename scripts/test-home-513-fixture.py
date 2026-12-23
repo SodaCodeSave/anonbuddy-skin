@@ -31,13 +31,13 @@ markup='''<!doctype html><meta charset=utf-8><style>
 .wb-home-composer__input-slot,.wb-home-route__input-wrap{position:relative;width:100%}
 .cr-input-box__main{display:flex;flex-direction:column;position:static}
 .cr-input-container{display:flex;flex-direction:column;position:relative;height:143px;border:1px solid #ccc;min-height:96px;padding:12px;justify-content:space-between}
-.cr-input-container textarea{flex:1;resize:none;border:0;min-height:20px}.cr-input-toolbar{display:flex;align-items:center;justify-content:space-between;height:56px}.cr-input-toolbar__left,.cr-input-toolbar__right{display:flex;align-items:center;gap:8px}.cr-input-toolbar__right{justify-content:flex-end}
+.cr-input-editor-wrapper{min-height:72px;display:flex;flex-direction:column}.cr-input-container textarea{flex:1;resize:none;border:0;min-height:72px}.cr-input-toolbar{display:flex;align-items:center;justify-content:space-between;height:56px}.cr-input-toolbar__left,.cr-input-toolbar__right{display:flex;align-items:center;gap:8px}.cr-input-toolbar__right{justify-content:flex-end}
 .wb-home-composer__below-input{min-height:236px;margin-top:36px}.cr-input-footer{height:36px;margin-top:4px;display:flex;align-items:center;gap:4px;padding:0 12px}.cr-input-footer__items{display:flex;align-items:center;gap:4px}.cr-input-container{z-index:2}.cr-input-toolbar{z-index:16}.cr-input-footer-item{height:32px;white-space:nowrap}
 .wb-home-route__growth-buddy{position:absolute;top:-78px;right:0;width:120px;height:120px;pointer-events:none;background:transparent}
 .wb-growth-buddy{font-size:60px;text-align:center;color:#6986dc}.wb-home-route__footer{height:37px;flex:none;text-align:center;padding:8px;font-size:12px}
 </style><body data-platform="windows" data-application-name="workbuddy"><div class=codebuddy-menubar style="position:absolute;top:0;width:100%;height:30px;background:#fff">文件　编辑　窗口</div><div id=root><div class=layout-window-frame>
 <aside class=layout-window-frame__nav data-view-id=sidebar style="width:298px;left:0px"><div class=conversation-sidebar style="width:298px"><div class=conversation-list style="width:298px"><div class=conversation-list-header><div class=conversation-list-brand-block style="display:flex;flex-direction:column"><div class=conversation-list-brand-line><span class=logo-workbuddy-title>WorkBuddy</span></div><span id=version style="font-size:10px">5.13.2</span></div></div><button class="conversation-list-tab-button active">新建任务</button><button class=conversation-list-tab-button>定时任务</button></div></div></aside>
-<div class=layout-window-frame__body data-view-id=main-content style="width:calc(100% - 298px);left:298px"><div class=layout-window-frame__content><div class=layout-window-frame__row><div class=layout-window-frame__main><div class=layout-window-frame__outlet><div style="display:contents"><main class=wb-home-route><div class=route-top></div><div class=wb-home-route__body><div class="wb-home-page wb-home-page--no-scene-tabs wb-home-page--entered"><div class=wb-home-page__main-content><header class=wb-home-header><div class=wb-home-header__title-wrap><h1 class=wb-home-header__title><span>我们要构建什么？</span></h1></div></header><section class=wb-home-composer><div class=wb-home-recommend-transition>推荐入口</div><div class=wb-home-composer__input-slot><div class=wb-home-route__input-wrap><div class=wb-home-route__growth-buddy><div class=wb-growth-buddy>✧</div></div><div class=wb-home-route__input><div class="cr-theme cr-input-box"><div class=cr-input-box__main><div class=cr-input-container-wrapper><div class=cr-input-container><textarea id=prompt placeholder="随心输入"></textarea><div class=cr-input-toolbar><div class=cr-input-toolbar__left><button id=upload class=cr-add-menu__trigger aria-label="添加附件">＋</button></div><div class=cr-input-toolbar__right><button id=model>模型</button><button id=send>发送</button></div></div></div></div><div class="cr-input-footer cr-input-footer--single-line"><div class=cr-input-footer__items><button class=cr-input-footer-item id=workspace>工作目录</button><button id=permission class="cr-input-footer-item cr-permission-setting" aria-label="权限模式">帮我批准</button></div></div></div></div></div></div></div><div class=wb-home-composer__below-input>其他推荐</div></section></div></div></div><footer class=wb-home-route__footer>免责声明</footer></main></div></div></div></div></div></div></div></div><script>window.sends=0;window.approvalClicks=0;document.querySelector('#send').onclick=()=>window.sends++;document.querySelector('#permission').onclick=()=>window.approvalClicks++;</script>'''
+<div class=layout-window-frame__body data-view-id=main-content style="width:calc(100% - 298px);left:298px"><div class=layout-window-frame__content><div class=layout-window-frame__row><div class=layout-window-frame__main><div class=layout-window-frame__outlet><div style="display:contents"><main class=wb-home-route><div class=route-top></div><div class=wb-home-route__body><div class="wb-home-page wb-home-page--no-scene-tabs wb-home-page--entered"><div class=wb-home-page__main-content><header class=wb-home-header><div class=wb-home-header__title-wrap><h1 class=wb-home-header__title><span>我们要构建什么？</span></h1></div></header><section class=wb-home-composer><div class=wb-home-recommend-transition>推荐入口</div><div class=wb-home-composer__input-slot><div class=wb-home-route__input-wrap><div class=wb-home-route__growth-buddy><div class=wb-growth-buddy>✧</div></div><div class=wb-home-route__input><div class="cr-theme cr-input-box"><div class=cr-input-box__main><div class=cr-input-container-wrapper><div class=cr-input-container><div class=cr-input-editor-wrapper><textarea id=prompt placeholder="随心输入"></textarea></div><div class=cr-input-toolbar><div class=cr-input-toolbar__left><button id=upload class=cr-add-menu__trigger aria-label="添加附件">＋</button></div><div class=cr-input-toolbar__right><button id=model>模型</button><button id=send>发送</button></div></div></div></div><div class="cr-input-footer cr-input-footer--single-line"><div class=cr-input-footer__items><button class=cr-input-footer-item id=workspace>工作目录</button><button id=permission class="cr-input-footer-item cr-permission-setting" aria-label="权限模式">帮我批准</button></div></div></div></div></div></div></div><div class=wb-home-composer__below-input>其他推荐</div></section></div></div></div><footer class=wb-home-route__footer>免责声明</footer></main></div></div></div></div></div></div></div></div><script>window.sends=0;window.approvalClicks=0;document.querySelector('#send').onclick=()=>window.sends++;document.querySelector('#permission').onclick=()=>window.approvalClicks++;</script>'''
 def check(label,ok,details=""):
  assert ok,f"{label}: {details}"
  print("PASS",label,details,flush=True)
@@ -50,9 +50,10 @@ with sync_playwright() as p:
  page.evaluate("window.__anonbuddySkin.icon.setHidden(true)")
  def metrics():
   return page.evaluate('''()=>{const r=s=>{let a=document.querySelector(s).getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height,right:a.right,bottom:a.bottom}};return {nav:r('.layout-window-frame__nav'),list:r('.conversation-list'),main:r('.layout-window-frame__body'),body:r('.wb-home-route__body'),header:r('.wb-home-header'),title:r('.wb-home-header__title'),composer:r('.wb-home-composer'),input:r('.cr-input-container'),buddy:r('.wb-home-route__growth-buddy'),footer:r('.wb-home-route__footer')}}''')
+ page.wait_for_function("window.__anonbuddySkin.settings.compactEditorStatus()==='compact'")
  m=metrics();print(m)
  check("preserve host 298px sidebar and edge alignment",abs(m["nav"]["w"]-298)<1 and abs(m["list"]["right"]-m["main"]["x"])<1)
- check("compact 580px composer is centered on actual pane",abs(m["composer"]["w"]-580)<1 and abs(m["composer"]["x"]+m["composer"]["w"]/2-m["main"]["x"]-m["main"]["w"]/2)<1)
+ check("compact 740px composer is centered on actual pane",abs(m["composer"]["w"]-740)<1 and abs(m["composer"]["x"]+m["composer"]["w"]/2-m["main"]["x"]-m["main"]["w"]/2)<1)
  check("composer at body bottom above footer",abs(m["body"]["bottom"]-m["composer"]["bottom"]-14)<2,m)
  check("header above composer and centered",m["header"]["bottom"]<=m["composer"]["y"] and abs(m["title"]["x"]+m["title"]["w"]/2-m["main"]["x"]-m["main"]["w"]/2)<2,m)
  check("native input opaque and not blurred",page.locator(".cr-input-container").evaluate("e=>getComputedStyle(e).backgroundColor")== "rgb(255, 255, 255)" and page.locator(".cr-input-container").evaluate("e=>getComputedStyle(e).backdropFilter")=="none")
@@ -64,17 +65,43 @@ with sync_playwright() as p:
  page.locator("#permission").click();check("click is the native permission handler",page.evaluate("window.approvalClicks")==1)
  check("workspace native footer remains visible",page.locator("#workspace").is_visible())
 
- check("compact native input height",m["input"]["h"]<143,m["input"])
+ check("compact native input height",m["input"]["h"]<=102,m["input"])
  colors=[page.locator(sel).evaluate("e=>getComputedStyle(e).backgroundColor") for sel in [".codebuddy-menubar",".layout-window-frame__nav"]];check("menubar and sidebar background match",colors[0]==colors[1],colors)
  page.locator("#prompt").fill("local fixture");page.locator("#send").click();check("native input and send click retained",page.evaluate("window.sends")==1 and page.locator("#prompt").input_value()=="local fixture")
+ page.locator("#prompt").fill("第一行\n第二行")
+ page.wait_for_function("window.__anonbuddySkin.settings.compactEditorStatus()==='expanded-content'")
+ check("multi-line draft expands without clipping",metrics()["input"]["h"]>m["input"]["h"] and page.locator("#prompt").input_value()=="第一行\n第二行")
  page.locator("#prompt").fill("");page.locator("#prompt").blur()
+ page.wait_for_function("window.__anonbuddySkin.settings.compactEditorStatus()==='compact'")
+ check("cleared draft collapses",metrics()["input"]["h"]<=102)
+ page.locator("#prompt").dispatch_event("compositionstart")
+ page.wait_for_function("window.__anonbuddySkin.settings.compactEditorStatus()==='expanded-content'")
+ check("IME composition keeps native room",page.locator("[data-anonbuddy-compact-editor]").count()==0)
+ page.locator("#prompt").dispatch_event("compositionend")
+ page.wait_for_function("window.__anonbuddySkin.settings.compactEditorStatus()==='compact'")
+ page.evaluate("""()=>{const a=document.createElement('div');a.className='cr-attachment-preview';a.textContent='Attached fixture';document.querySelector('.cr-input-container').prepend(a)}""")
+ page.wait_for_function("window.__anonbuddySkin.settings.compactEditorStatus()==='expanded-content'")
+ check("attachment preview retains native editor height",page.locator(".cr-attachment-preview").is_visible())
+ page.evaluate("document.querySelector('.cr-attachment-preview').remove()")
+ page.wait_for_function("window.__anonbuddySkin.settings.compactEditorStatus()==='compact'")
+
+
  page.evaluate("window.__anonbuddySkin.copy.setLogoEnabled(true)")
  check("optional logo contains official mark and wordmark",page.locator("[data-anonbuddy-workbuddy-logo] svg").count()==2)
  brand=page.locator("[data-anonbuddy-workbuddy-logo]").bounding_box();version=page.locator("#version").bounding_box();row=page.locator(".conversation-list-brand-block").bounding_box()
  check("version right aligned and vertically centered",abs(version["x"]+version["width"]-row["x"]-row["width"])<2 and abs(version["y"]+version["height"]/2-brand["y"]-brand["height"]/2)<2)
  check("native toolbar button spacing restored",page.locator(".cr-input-toolbar__right").evaluate("e=>getComputedStyle(e).columnGap")=="12px")
 
- page.screenshot(path=str(repo.parent/"codex-513-compact-logo-v2-fixture.png"))
+ page.screenshot(path=str(repo.parent/"codex-513-compact-height-fixture.png"))
+ page.evaluate("""()=>{window.textareaFixture=document.querySelector('#prompt');const e=document.createElement('div');e.id='rich-fixture';e.contentEditable='true';e.style.cssText='min-height:72px;white-space:pre-wrap';window.textareaFixture.replaceWith(e)}""")
+ page.wait_for_function("document.querySelector('#rich-fixture').hasAttribute('data-anonbuddy-compact-editor')")
+ check("contenteditable empty draft also compact",page.locator("#rich-fixture").bounding_box()["height"]<=38)
+ page.locator("#rich-fixture").fill("第一行\n第二行")
+ page.wait_for_function("window.__anonbuddySkin.settings.compactEditorStatus()==='expanded-content'")
+ check("contenteditable multiline restored",page.locator("#rich-fixture").bounding_box()["height"]>=72)
+ page.evaluate("document.querySelector('#rich-fixture').replaceWith(window.textareaFixture)")
+ page.wait_for_function("window.__anonbuddySkin.settings.compactEditorStatus()==='compact'")
+
  # Host resizer keeps widths coupled. The theme must not interfere.
  page.evaluate('''()=>{const n=document.querySelector('.layout-window-frame__nav'),s=document.querySelector('.conversation-sidebar'),l=document.querySelector('.conversation-list'),b=document.querySelector('.layout-window-frame__body');for(const e of [n,s,l])e.style.width='340px';b.style.left='340px';b.style.width='calc(100% - 340px)'}''')
  m=metrics();check("host resize stays aligned",m["nav"]["w"]==340 and m["main"]["x"]==340 and m["list"]["right"]==340)

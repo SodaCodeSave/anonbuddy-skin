@@ -26,8 +26,55 @@
       permissionMoved=null;
     }
   };
+  const COMPACT_EDITOR="data-anonbuddy-compact-editor",COMPACT_WRAPPER="data-anonbuddy-compact-wrapper";
+  let compactEditorNodes=[],composerComposing=false,compactEditorStatus="inactive";
+  const clearCompactEditor=()=>{
+    for(const node of compactEditorNodes){node.removeAttribute(COMPACT_EDITOR);node.removeAttribute(COMPACT_WRAPPER);}
+    compactEditorNodes=[];
+  };
+  const compactCandidate=editor=>{
+    // Inspect only whether the local draft fits, never save/export its text.
+    const value=editor.matches("textarea")?editor.value:editor.textContent||"";
+    return !composerComposing&&value.length<=100&&!/[\r\n]/.test(value)&&!editor.querySelector("img,video,canvas,[contenteditable=false]");
+  };
+  const applyCompactEditor=()=>{
+    if(stopped||isRestorePaused()||isChildWindow||document.documentElement.dataset.anonbuddySkin!=="codex-minimal"){
+      clearCompactEditor();compactEditorStatus="inactive";return;
+    }
+    const containers=[...document.querySelectorAll(".wb-home-route .cr-input-container")].filter(permissionControlVisible);
+    const box=containers.length===1?containers[0]:null;
+    if(!box){clearCompactEditor();compactEditorStatus="unavailable";return;}
+    const editors=[...box.querySelectorAll('textarea:not([readonly]),[contenteditable="true"]')].filter(e=>permissionControlVisible(e)&&!e.parentElement?.closest('[contenteditable="true"]'));
+    if(editors.length!==1){clearCompactEditor();compactEditorStatus="unavailable";return;}
+    const editor=editors[0];
+    const attachmentSelector='[class*="attachment-preview" i],[class*="file-preview" i],[class*="file-chip" i],[class*="image-preview" i],[class*="upload-preview" i]';
+    if(!compactCandidate(editor)||[...box.querySelectorAll(attachmentSelector)].some(permissionControlVisible)){
+      clearCompactEditor();compactEditorStatus="expanded-content";return;
+    }
+    const nodes=[editor];
+    // Only shrink editor-only wrappers; never shrink toolbar, attachments,
+    // independent action buttons or ancestors containing other interactive nodes.
+    for(let parent=editor.parentElement;parent&&parent!==box;parent=parent.parentElement){
+      if(parent.querySelector(".cr-input-toolbar,.cr-input-footer")||
+        [...parent.querySelectorAll('button,a,input,textarea,[contenteditable=true],img,video,canvas,[role=button],'+attachmentSelector)]
+          .some(e=>e!==editor&&!editor.contains(e)&&permissionControlVisible(e)))break;
+      nodes.push(parent);
+    }
+    if(nodes.length!==compactEditorNodes.length||nodes.some((el,i)=>el!==compactEditorNodes[i])){
+      clearCompactEditor();
+      editor.setAttribute(COMPACT_EDITOR,"1");for(const parent of nodes.slice(1))parent.setAttribute(COMPACT_WRAPPER,"1");
+      compactEditorNodes=nodes;
+    }
+    // If one line wraps or the native editor is too tall, immediately restore
+    // normal host sizing rather than clipping or covering the draft.
+    if(editor.scrollHeight>editor.clientHeight+3){
+      clearCompactEditor();compactEditorStatus="expanded-content";return;
+    }
+    compactEditorStatus="compact";
+  };
   const refreshComposerPermission=()=>{
     permissionTimer=0;
+    applyCompactEditor();
     if(stopped||isRestorePaused()||isChildWindow||document.documentElement.dataset.anonbuddySkin!=="codex-minimal"){
       clearPermissionLayout();observePermissionSizes([]);permissionStatus="inactive";return;
     }
@@ -90,9 +137,18 @@
   const composerPermissionObserver=new MutationObserver(scheduleComposerPermission);
   composerPermissionObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-anonbuddy-skin"]});
   composerPermissionObserver.observe(document.body,{childList:true,subtree:true});
+  const onComposerDraftInput=event=>{
+    const editor=event.target?.closest?.('.wb-home-route .cr-input-container textarea,.wb-home-route .cr-input-container [contenteditable="true"]');
+    if(!editor)return;
+    if(event.type==="compositionstart"){composerComposing=true;clearCompactEditor();}
+    else if(event.type==="compositionend")composerComposing=false;
+    if(composerComposing||!compactCandidate(editor)||editor.scrollHeight>editor.clientHeight+3)clearCompactEditor();
+    scheduleComposerPermission();
+  };
+  for(const type of ["input","compositionstart","compositionend"])document.addEventListener(type,onComposerDraftInput,true);
   window.addEventListener("resize",scheduleComposerPermission);
   const disposeComposerPermission=()=>{
     clearTimeout(permissionTimer);permissionTimer=0;composerPermissionObserver.disconnect();composerPermissionResize?.disconnect();permissionObserved=[];
-    window.removeEventListener("resize",scheduleComposerPermission);clearPermissionLayout();
+    window.removeEventListener("resize",scheduleComposerPermission);for(const type of ["input","compositionstart","compositionend"])document.removeEventListener(type,onComposerDraftInput,true);clearPermissionLayout();clearCompactEditor();
   };
   scheduleComposerPermission();
