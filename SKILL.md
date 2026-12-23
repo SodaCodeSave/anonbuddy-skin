@@ -1,226 +1,120 @@
 ---
 name: anonbuddy-skin
 description: >-
-  Apply a reversible theme/skin to the WorkBuddy desktop app (Tencent AI office
-  agent) on Windows via local Chromium DevTools Protocol (CDP) injection. Use
-  when the user wants to change WorkBuddy's appearance/theme/skin, references an
-  open-source WorkBuddy theming project by GitHub URL, or says phrases like
-  "帮我换 WorkBuddy 主题/皮肤", "用这个开源项目帮我更换 WorkBuddy 的主题", or
-  "change my WorkBuddy theme". Never modifies app.asar, the official install
-  directory, or code signing. Windows only.
+  Windows WorkBuddy 桌面端换肤（本机 CDP 注入）。当用户要求安装或使用
+  SodaCodeSave/anonbuddy-skin、切换原生或 Codex 简约主题、Wallpaper Engine
+  壁纸、调整个性化或还原 WorkBuddy 时使用。不要修改 app.asar、应用签名或
+  官方安装目录；不适用于网页版和 macOS。
 ---
 
 # AnonBuddy Skin
 
-Reversible WorkBuddy desktop theming through local CDP injection. The tool
-restarts WorkBuddy with `--remote-debugging-port` (9333 for the international
-build, 9334 for the China build), discovers its renderer
-(`renderer/index.html`), and injects CSS + a 🎨 theme menu into the live UI.
-No official files are touched.
+通过本机 CDP 注入 CSS 与 JavaScript。先明确要操作的 WorkBuddy 国内版或国际版，再按下面步骤安装；不要使用旧 Release，当前 Fork 以 main 的完整提交哈希作为版本。
 
-**Windows only.** The macOS launchers were retired because they were never
-validated on real hardware. If the user is on macOS, say so and stop.
+## 前置检查
 
-## When this skill applies
+- Windows 10/11 和 WorkBuddy 桌面端。当前源码要求 Node.js 20+；安装包优先使用 WorkBuddy 自带的 Node。
+- 使用 `Get-Process | Where-Object { $_.ProcessName -like '*WorkBuddy*' } | Select-Object -Unique ProcessName` 判断正在运行的版本。没有运行进程不代表未安装，也可使用仓库的 `node scripts/find-workbuddy.mjs` 查找。
+- 需要以调试端口启动，先提醒用户保存 WorkBuddy 中未保存的工作；若宿主仍以普通方式运行，请让用户从托盘退出，不要强杀受保护的进程。
 
-- The user gives you a GitHub URL for `anonbuddy-skin` (or similar) and
-  asks you to install / apply / use it to theme WorkBuddy.
-- The user wants to change WorkBuddy's look (color theme, background image,
-  custom uploaded image) without editing the official app.
-- The user reports the theme disappeared after a WorkBuddy restart and wants it
-  reapplied, or wants to revert to the native look.
+| 版本 | 主程序 | 默认 CDP 端口 | 安装包后缀 |
+|:---|:---|:---:|:---|
+| 国内版 | WorkBuddy.exe | 9334 | -cn.zip |
+| 国际版 | WorkBuddyAI.exe | 9333 | -intl.zip |
 
-## Which build is installed (decide this first)
+两版都安装时明确用户要操作哪一版。`--prefer` 是软偏好，仅安装另一版时会回退；不要误将另一版当作所选版本。
 
-WorkBuddy ships as two product lines and the release packages differ. The
-plugin itself supports both; only the launcher defaults differ.
+## 安装与验证
 
-| | International | China |
-|:---|:---|:---|
-| Site | `workbuddy.ai` | `workbuddy.cn` |
-| Executable | `WorkBuddyAI.exe` | `WorkBuddy.exe` |
-| Data dir | `~/.workbuddy-ai` | `~/.workbuddy` |
-| Default CDP port | 9333 | 9334 |
-| Package suffix | `-intl` | `-cn` |
+1. 从 GitHub 克隆官方 Fork 的 main，检查 `git rev-parse HEAD` 和工作区状态。使用干净源码，不要下载旧 Release 安装包。
 
-Detect it:
+   ```powershell
+   git clone https://github.com/SodaCodeSave/anonbuddy-skin.git
+   cd anonbuddy-skin
+   git rev-parse HEAD
+   git status --short
+   ```
+
+2. 临时从源码启动（不绑定日常启动入口）：
+
+   ```powershell
+   node scripts/launch-and-skin.mjs --prefer cn
+   # 国际版改为 --prefer intl
+   ```
+
+   或从干净源码构建安装包：
+
+   ```powershell
+   node packaging/build-package.mjs --edition cn
+   # 国际版 --edition intl；省略 --edition 则构建两版
+   ```
+
+   `dist/chihayaanon-skin-<完整提交哈希>-cn.zip`（或 intl）解压至固定目录。安装包包含 `一键换肤.bat` / `一键换肤.vbs`，会在启动时绑定快捷方式、开始菜单和开机自启。在执行会改动这些入口的包内启动器之前，先用 `scripts/setup-autoskin.ps1 -ListOnly -Prefer cn` 检查、展示变更并确认；已有授权后才执行真正的绑定。未获得绑定授权则使用源码临时启动。
+
+   工作区不干净时打包器可能回退 package.json 版本；不要将这种包宣称为已验证的固定提交构建。
+
+3. 已运行且存在对应 CDP 端口时，可直接注入：
+
+   ```powershell
+   node src/cli.mjs apply --theme last --port 9334
+   # 国际版端口改为 9333
+   ```
+
+   如找不到应用，运行 `node scripts/find-workbuddy.mjs`。非标准安装位置可设置 `WORKBUDDY_EXE` 指向实际 exe（用户环境变量仅影响新打开的终端）。
+
+4. 验证状态，不把启动命令执行成功当作注入成功：
+
+   ```powershell
+   node src/cli.mjs doctor
+   node src/cli.mjs status --port 9334
+   node --check src/cli.mjs
+   ```
+
+   对应国际版用 9333。以目标 renderer 返回 `installed: true`、`menu: true` 为准，检查版本、提交与实际目录。如命令失败，保留现状并报告实情。
+
+## 选择主题和个性化
+
+- 「皮肤 → 主题」只有原生界面（`__native__`）、Codex 简约（`codex-minimal`）。不要再用旧主题 ID 或 CLI create，不生成新主题文件。旧用户数据保留。
+- `node src/cli.mjs list` 列出可选主题；`apply --theme codex-minimal` 或 `--theme last`。指定准确端口。
+- 「皮肤 → 壁纸」可选择本机 Wallpaper Engine 动态/静态壁纸，独立叠加到当前布局；选择关闭壁纸不会关闭 Codex。
+- 「皮肤 → 外观性能」选择聊天页、侧栏、顶栏显示壁纸及独立材质、颜色浓度、模糊、文字深浅。输入框可使用实色、遮罩、单层毛玻璃或纯透明；旧液态玻璃与自动调优面板已移除。
+- 「自动换肤」按系统深浅色或本机时间安排原生、Codex 或本机壁纸，手动选择会暂停自动规则。
+- 「自定义页面 → 主页」修改欢迎语、应用名称、图文 Logo 和 Buddy 形象；「界面」管理入口、悬浮按钮及元素隐藏；「功能」设置回复作者模型显示及用户明确开启的免费积分领取。
+- 不使用带 UI 的截图当作壁纸，不重新分发创意工坊素材。
+
+## 更新
+
+「皮肤 → 更新工具 → 插件更新」先检查 main 并核对完整提交哈希，再经用户确认安装固定提交归档。更新会校验 Git tree 与全部 blob 哈希，在新目录构建，不覆盖旧安装及已有配置。完成后按提示切换新版或启动新目录。
+
+更新失败先看具体请求阶段；可设置代理或受支持的 HTTPS 镜像下载归档。GitHub 官方 API 的提交/tree 核验仍需成功，不能关闭证书或文件校验，也不要执行不明镜像脚本。
+
+## 启动入口与还原
+
+绑定之前先预览：
 
 ```powershell
-Get-Process | Where-Object { $_.ProcessName -like '*WorkBuddy*' } | Select-Object -Unique ProcessName
+.\scripts\setup-autoskin.ps1 -ListOnly -Prefer cn
+# 用户确认允许绑定后
+.\scripts\setup-autoskin.ps1 -Prefer cn
+# 从原始备份撤销
+.\scripts\setup-autoskin.ps1 -Undo
 ```
 
-→ `WorkBuddyAI` = international, `WorkBuddy` = China. Both = ask the user which
-one they want themed. Neither = WorkBuddy isn't installed; stop and tell them.
+皮肤的 UI「一键还原原生界面」会暂停个性化但保留设置，用户可再次恢复。CLI `node src/cli.mjs pause --port 9334` 尝试移除当前注入样式和菜单；后台守护可能补注入。彻底停用时从托盘退出并撤销启动入口绑定，正常启动 WorkBuddy。
 
-The package choice is a convenience, not a constraint: the launcher's `-Prefer`
-only pre-selects the executable name and port, and falls back to the generic
-resolver when that name is absent, so downloading the "wrong" package still
-works. When both builds are installed side by side, pass the matching `-Prefer`
-so you theme the one the user meant.
+## 注意事项
 
-## Prerequisites
+- CDP 端口绑定本机回环，但同用户的其他进程可访问；不要运行来源不明的本地程序。
+- 注入寿命随 renderer 结束；手动裸启动后需重新启用。不要绕过宿主的图灵盾或权限，不改官方文件。
+- 主页错位时可通过「皮肤 → 更新工具 → 开发工具 → 导出布局诊断」输出有限布局信息到用户的 Downloads 目录；先检查文件，未经用户同意不发送。开发控制台入口只打开本地 inspector 或浏览器 inspect 列表。
+- 给用户报告实测结果：实际主题、应用版本、提交、目标端口以及 status；没有真实 Windows/CDP 验证时明确说明，不声称安装已验证。
 
-- **Windows 10/11** and the **WorkBuddy desktop app** (this themes the desktop
-  app, not the web version).
-- **Node.js 18+** on PATH, or the copy WorkBuddy unpacks under
-  `%USERPROFILE%\.workbuddy-ai\binaries\node\versions\` (international) /
-  `%USERPROFILE%\.workbuddy\binaries\node\versions\` (China). The launchers scan
-  both.
-- Warn the user once: applying **restarts WorkBuddy** and any unsaved in-app
-  work is lost. Ask them to save first.
+## 资源
 
-## Workflow
-
-1. From the repo directory. If WorkBuddy is not already running *with* the CDP
-   port, use the one-step launcher (plain Node — no PowerShell, no execution
-   policy involved):
-
-   ```powershell
-   # launch with CDP + inject, one step
-   node scripts\launch-and-skin.mjs
-
-   # both product lines installed? pick the one the user wants
-   node scripts\launch-and-skin.mjs --prefer cn
-   ```
-
-   If it is already running with the port, the CLI alone is enough:
-
-   ```powershell
-   node src\cli.mjs apply
-   node src\cli.mjs apply --theme chunzhi-night
-   ```
-2. If the launcher cannot locate WorkBuddy, run the locator — it prints every
-   candidate it tried and reads the registry, so a drive change or reinstall is
-   usually handled automatically:
-
-   ```powershell
-   node scripts\find-workbuddy.mjs
-   ```
-
-   If WorkBuddy lives somewhere unusual, set the env var once instead of passing
-   `-WorkBuddyExe` every time. It only reaches **newly opened** terminals:
-
-   ```powershell
-   [Environment]::SetEnvironmentVariable('WORKBUDDY_EXE', 'D:\path\to\WorkBuddyAI.exe', 'User')
-   ```
-
-3. Verify:
-
-   ```powershell
-   node src/cli.mjs status
-   ```
-
-   Expect `installed: true` and `menu: true`.
-
-4. A 🎨 button appears at the top-right of WorkBuddy. Tell the user they can
-   switch between Codex and native, or use the separate Wallpaper Engine library.
-
-## Choosing a theme
-
-- Only native and `codex-minimal` are selectable. Native restores host appearance.
-- `node src/cli.mjs list` lists available themes; `apply --theme codex-minimal` applies
-  the Codex layout, `apply --theme last` restores the last supported selection.
-- Creating custom themes or uploading images as themes is disabled; don't instruct
-  users to add new theme manifests. Old personal theme files are kept untouched.
-- Wallpaper Engine wallpapers are managed separately from the two theme cards.
-- The floating and settings entry icons use the vendored Lucide palette SVG, offline.
-  Verify with `node scripts/test-menu-icon.mjs`.
-
-## Auto-start with the skin
-
-Nothing in the skin survives a manual restart, and the default launch entries
-(desktop shortcut, Start Menu, auto-start) start WorkBuddy *without* the debug
-port, so the injector has nothing to attach to. `scripts/setup-autoskin.ps1`
-binds those entries to `scripts/autoskin-launch.vbs`, which starts the app with
-the port, waits for the renderer, injects, and exits — no console window, no
-resident process.
-
-```powershell
-.\scripts\setup-autoskin.ps1 -ListOnly    # dry run: show what would change
-.\scripts\setup-autoskin.ps1 -Prefer cn   # bind the China build
-.\scripts\setup-autoskin.ps1 -Undo        # restore from backup
-```
-
-It only touches entries whose target executable matches exactly, so two
-installed builds don't interfere. Always start with `-ListOnly` and show the
-user what will change before running it for real.
-
-## Pause / restore to native
-
-```powershell
-node src\cli.mjs pause
-```
-
-This removes the injected skin and relaunches WorkBuddy normally. The official
-install is always left untouched.
-
-## Guardrails
-
-- Never replace, edit, or take ownership of `WorkBuddy.app`, `app.asar`, or the
-  Windows install directory. This tool only injects into the live renderer.
-- CDP binds to loopback `127.0.0.1` only. Tell the user not to run untrusted
-  local software while a skin is active (Chromium CDP has no same-user auth).
-- Injection lives for the renderer's lifetime. After a **manual** WorkBuddy
-  restart the skin disappears by design — re-run `apply` to bring it back.
-- WorkBuddy's process is protected (Turing Shield): `Stop-Process` and
-  `taskkill /F` are refused, and even reading its process owner fails. To close
-  it, tell the user to right-click the tray icon and pick 退出; clicking the
-  window's × only minimizes it to the tray.
-- Do not import README/preview screenshots or images with baked-in UI as a
-  theme background; use clean wallpapers / character art.
-
-## Checks (sanity before reporting done)
-
-```powershell
-node src/cli.mjs doctor   # platform, app path, CDP port, renderer hint
-node src/cli.mjs status   # injection state
-node --check src/cli.mjs  # syntax
-```
-
-`doctor` should report `appFound: true`, a `source` of either
-`env:WORKBUDDY_EXE` or `registry:uninstall`, and the renderer hint
-`renderer/index.html`.
-
-## Resources
-
-- `src/cli.mjs` — entry point: `list` / `create` / `apply` / `status` / `pause` / `doctor`.
-- `src/cdp-client.mjs` — CDP connection + renderer discovery.
-- `src/skin-css.mjs` — `--cb-*` variable overrides + background + container transparency.
-- `src/skin-menu.mjs` — the 🎨 in-app menu (switch / upload / delete / rename / native).
-  Right-clicking a row opens a small menu with 重命名 / 删除 (delete only for uploaded
-  custom themes, two clicks to confirm; renames and deletions never touch `theme.json`
-  or the theme folder on disk). Custom themes live in
-  `localStorage["workbuddyCustomThemes"]` as an **array** — every upload adds an entry,
-  nothing is overwritten — and the legacy single-theme key `workbuddyCustomTheme` is
-  migrated automatically on first run. Theme display names are overridden via
-  `localStorage["anonbuddySkinAliases"]` (id → display name). Scriptable through
-  `window.__anonbuddySkin`: `renameTheme(id, name)` (pass `""` to restore the default,
-  `null` for the native row), `deleteCustomTheme(id)`, `importFromDataUrl(dataUrl, name)`,
-  plus `customThemes()` / `aliases()` inspectors.
-- `src/injector.mjs` — idempotent CSS+menu injection and removal.
-- `src/constants.mjs`, `src/theme-schema.mjs`, `src/theme-store.mjs` — config & theme model.
-- `scripts/launch-and-skin.mjs` — start WorkBuddy with CDP + inject, in one step (Node).
-- `scripts/find-workbuddy.mjs` — print every candidate path it tried, plus the hit.
-- `src/platform/workbuddy-path.mjs` — the single source of truth for locating the app,
-  its bundled Node and the per-edition port (reads the registry via `reg.exe`).
-- `scripts/setup-autoskin.ps1` + `autoskin-launch.vbs` — bind launch entries for auto-start.
-  These two stay PowerShell/VBScript on purpose: they drive the `WScript.Shell` COM
-  interface to rewrite `.lnk` shortcuts, which Node has no equivalent for, and a `.vbs`
-  is the only way to start a child process without a console window flashing.
-- `scripts/workbuddy-path.ps1` — only dot-sourced by `setup-autoskin.ps1`; the Node
-  module above is the real entry point.
-- `scripts/skin-guard.mjs` — resident guard (started by the launcher): attaches to the CDP
-  browser endpoint with `Target.setAutoAttach`, so every new renderer is injected *before*
-  its document is created (Settings is its own window in 5.6.x). `scripts/watch-targets.mjs`
-  is the older 2-second polling fallback, still used when the guard is missing.
-- `src/skin-guard.mjs` / `src/active-state.mjs` — the guard implementation and the atomic
-  state document (`%LOCALAPPDATA%\AnonBuddySkin\state.json`) that records the active skin.
-- `themes/` — built-in theme folders (`theme.json` + `hero.webp`).
-- `packaging/build-package.mjs` — builds the `-cn` / `-intl` release zips (Node only, no Python).
-- `README.md` — full human-readable documentation.
-
-## One-line summary for the user
-
-> "I cloned anonbuddy-skin, restarted WorkBuddy in debug mode, and injected
-> the theme. Use the 🎨 button (top-right) to switch or revert. Re-run apply if
-> you restart WorkBuddy manually."
+- `src/cli.mjs`：list / apply / status / pause / doctor / we。
+- `src/injector.mjs`、`src/skin-menu.mjs`、`src/inject/`：renderer 注入与设置交互。
+- `scripts/launch-and-skin.mjs`、`scripts/find-workbuddy.mjs`：启动和定位。
+- `scripts/skin-guard.mjs`、`src/skin-guard.mjs`：新窗口补注入；`src/active-state.mjs` 记录激活状态。
+- `src/commit-update.mjs`、`src/github-http.mjs`：提交检查、归档与网络。
+- `packaging/build-package.mjs`：按完整 commit 构建两种安装包。
+- `README.md`：安装与当前功能说明。
