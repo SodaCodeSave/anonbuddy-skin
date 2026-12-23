@@ -1,5 +1,7 @@
 """Production two-theme loader + real local WebM playback + Codex route styling."""
 import ast,os,subprocess,tempfile
+from io import BytesIO
+from PIL import Image,ImageStat
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 repo=Path(__file__).resolve().parents[1]
@@ -51,6 +53,7 @@ with tempfile.TemporaryDirectory() as d:
   check("project/group and selected rows follow mask without opaque fill",group.evaluate("e=>getComputedStyle(e).backgroundColor").startswith("rgba(") and selected.evaluate("e=>getComputedStyle(e).backgroundColor").startswith("rgba(") and selected.evaluate("e=>getComputedStyle(e).backgroundColor")!=group.evaluate("e=>getComputedStyle(e).backgroundColor"))
   main.evaluate("window.__anonbuddySkin.surfaceProfile.set({sideMaterial:'glass',sideBlur:9,sideAlpha:40,topMaterial:'clear'})")
   check("sidebar glass and top clear have independent fill and blur",side.evaluate("e=>getComputedStyle(e).backdropFilter")=="blur(9px)" and side.evaluate("e=>getComputedStyle(e).backgroundColor")=="rgba(243, 246, 248, 0.4)" and top.evaluate("e=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)" and top.evaluate("e=>getComputedStyle(e).backdropFilter")=="none")
+  check("glass side has no white border",side.evaluate("e=>getComputedStyle(e).borderRightColor")=="rgba(0, 0, 0, 0)" and main.locator(".conversation-list").evaluate("e=>getComputedStyle(e).borderRightColor")=="rgba(0, 0, 0, 0)" and selected.evaluate("e=>getComputedStyle(e).boxShadow")=="none")
   check("sidebar selected and project rows use one composited blur",selected.evaluate("e=>getComputedStyle(e).backdropFilter")=="none" and main.locator("._headerTopPadding_fixture").evaluate("e=>getComputedStyle(e).backgroundColor")==selected.evaluate("e=>getComputedStyle(e).backgroundColor"))
   main.evaluate("window.__anonbuddySkin.surfaceProfile.set({sideMaterial:'clear',topMaterial:'glass',topBlur:17,topAlpha:32})")
   check("sidebar clear and top glass independently switch",side.evaluate("e=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)" and side.evaluate("e=>getComputedStyle(e).backdropFilter")=="none" and group.evaluate("e=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)" and top.evaluate("e=>getComputedStyle(e).backdropFilter")=="blur(17px)" and top.evaluate("e=>getComputedStyle(e).backgroundColor")=="rgba(243, 246, 248, 0.32)")
@@ -75,9 +78,36 @@ with tempfile.TemporaryDirectory() as d:
    main.locator("#permission").click()
    return abs(p["x"]-a["x"]-a["width"]-12)<2 and main.evaluate("window.approvalClicks")==before+1
 
+  check("mask no border",parent.evaluate("e=>getComputedStyle(e).boxShadow")=="none" and box.evaluate("e=>getComputedStyle(e).borderColor")=="rgba(0, 0, 0, 0)")
   check("mask surface is translucent without blur",parent.evaluate("e=>getComputedStyle(e).backgroundColor")=="rgba(255, 255, 255, 0.65)" and parent.evaluate("e=>getComputedStyle(e).backdropFilter")=="none" and clear_inner())
   main.evaluate("window.__anonbuddySkin.surfaceProfile.set({inputMaterial:'glass',blur:12,ink:'light'})")
-  check("glass uses controlled blur and dark mask",parent.evaluate("e=>getComputedStyle(e).backgroundColor")=="rgba(18, 22, 29, 0.65)" and parent.evaluate("e=>getComputedStyle(e).backdropFilter")=="blur(12px)" and clear_inner())
+  check("glass backdrop uses overscanned clipped layer",parent.evaluate("e=>getComputedStyle(e,'::before').backgroundColor")=="rgba(18, 22, 29, 0.65)" and parent.evaluate("e=>getComputedStyle(e,'::before').backdropFilter")=="blur(12px)" and parent.evaluate("e=>getComputedStyle(e,'::before').clipPath")=="inset(36px round 22px)" and parent.evaluate("e=>getComputedStyle(e).backdropFilter")=="none" and clear_inner())
+  check("glass no white border",parent.evaluate("e=>getComputedStyle(e).boxShadow")=="none" and box.evaluate("e=>getComputedStyle(e).borderColor")=="rgba(0, 0, 0, 0)")
+  # Actual host uses separate icon/label nodes; simulate stubborn black styles.
+  main.evaluate("""()=>{const model=document.querySelector('#model');model.classList.add('cr-model-selector__trigger');model.innerHTML='<span class=cr-model-selector__trigger-icon style="color:black"><svg width=18 height=18 style="color:black"><path id=black-model-path fill="#000" d="M0 0h8v8H0Z"/><path id=colored-model-path fill="#e63946" d="M9 0h8v8H9Z"/><path id=stroke-model-path stroke="#000" fill="none" d="M0 12h17"/></svg><img id=raster-model-logo width=1 height=1></span><span class=cr-model-selector__trigger-label style="color:black">Hy4 flash</span>';document.querySelector('#prompt').insertAdjacentHTML('afterend','<div id=test-rich-editor contenteditable=true style="color:black"><p class=is-editor-empty data-placeholder="测试"><span class=editor-placeholder style="color:black;-webkit-text-fill-color:black">提示</span></p></div>');const st=document.createElement('style');st.id='test-placeholder-style';st.textContent='#prompt::placeholder{color:#000!important;-webkit-text-fill-color:#000!important} #test-rich-editor p::before,#test-rich-editor p::after{content:attr(data-placeholder);color:#000!important;-webkit-text-fill-color:#000!important}';document.head.append(st)}""")
+  def ink_check(light):
+   ink="rgb(248, 250, 252)" if light else "rgb(32, 36, 43)"
+   muted="rgb(224, 229, 235)" if light else "rgb(76, 85, 96)"
+   return main.locator("#prompt").evaluate("e=>getComputedStyle(e,'::placeholder').color")==muted and main.locator("#prompt").evaluate("e=>getComputedStyle(e,'::placeholder').webkitTextFillColor")==muted and main.locator(".editor-placeholder").evaluate("e=>getComputedStyle(e).color")==muted and main.locator("#test-rich-editor p").evaluate("e=>getComputedStyle(e,'::before').webkitTextFillColor")==muted and main.locator("#test-rich-editor p").evaluate("e=>getComputedStyle(e,'::after').webkitTextFillColor")==muted and main.locator(".cr-model-selector__trigger-label").evaluate("e=>getComputedStyle(e).color")==ink and main.locator("#black-model-path").evaluate("e=>getComputedStyle(e).fill")==ink and main.locator("#stroke-model-path").evaluate("e=>getComputedStyle(e).stroke")==ink and main.locator("#stroke-model-path").evaluate("e=>getComputedStyle(e).fill")=="none" and main.locator("#colored-model-path").evaluate("e=>getComputedStyle(e).fill")=="rgb(230, 57, 70)" and main.locator("#raster-model-logo").evaluate("e=>getComputedStyle(e).filter")=="none"
+  check("glass light placeholder and monochrome model logo, colored logo unchanged",ink_check(True))
+  main.evaluate("window.__anonbuddySkin.surfaceProfile.set({inputMaterial:'mask',ink:'dark'})")
+  check("mask dark placeholder and model logo",ink_check(False))
+  main.evaluate("window.__anonbuddySkin.surfaceProfile.set({inputMaterial:'mask',ink:'light'})")
+  check("mask light placeholder and model logo",ink_check(True))
+  main.evaluate("window.__anonbuddySkin.surfaceProfile.set({inputMaterial:'glass',ink:'light'})")
+  main.evaluate("()=>{document.querySelector('#test-rich-editor').remove();document.querySelector('#test-placeholder-style').remove();document.querySelector('#model').innerHTML='模型'}")
+  # Real raster check: high-frequency wallpaper must be blurred right up to
+  # the inside edge, but not beyond it. Use the same injected media layer.
+  main.evaluate("""()=>{const bg=document.querySelector('#anonbuddy-skin-bg'),pattern=document.createElement('div');pattern.id='test-glass-edge-pattern';pattern.style.cssText='position:absolute;inset:0;z-index:100;background:repeating-linear-gradient(90deg,#000 0 5px,#fff 5px 10px)';bg.append(pattern)}""")
+  main.wait_for_timeout(100)
+  im=Image.open(BytesIO(main.screenshot()))
+  rect=parent.bounding_box();x=int(rect['x']+rect['width']*.35);w=int(rect['width']*.30);y=int(rect['y']);h=int(rect['height'])
+  std=lambda yy: ImageStat.Stat(im.crop((x,yy,x+w,yy+1)).convert('L')).stddev[0]
+  # Compare both interior edges and center with unfiltered wallpaper above.
+  outside=std(y-4);inside=[std(y+2),std(y+8),std(y+h//2),std(y+h-3)]
+  check("glass blur reaches both card edges, outside stays crisp",outside>80 and max(inside)<outside*.18)
+  main.evaluate("""()=>{document.querySelector('#test-glass-edge-pattern').remove()}""")
+  main.screenshot(path=str(repo.parent/"codex-overscan-glass-fixture.png"))
   check("glass preserves original permission click",permission_works())
   main.evaluate("window.__anonbuddySkin.surfaceProfile.set({inputMaterial:'clear'})")
   check("clear material has no fill or blur",parent.evaluate("e=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)" and parent.evaluate("e=>getComputedStyle(e).backdropFilter")=="none" and clear_inner())

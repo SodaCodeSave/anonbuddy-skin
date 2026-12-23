@@ -20,7 +20,7 @@
   });
   const readSurfaceProfile=()=>{try{return cleanSurfaceProfile(JSON.parse(localStorage.getItem(SURFACE_KEY)||"null"));}catch{return {...DEFAULT_SURFACE_PROFILE};}};
   let surfaceProfile=readSurfaceProfile(),surfaceAutoInk="light";
-  const SURFACE_ATTRS=["data-anonbuddy-wallpaper-chat","data-anonbuddy-wallpaper-side","data-anonbuddy-wallpaper-top","data-anonbuddy-input-material"];
+  const SURFACE_ATTRS=["data-anonbuddy-wallpaper-chat","data-anonbuddy-wallpaper-side","data-anonbuddy-wallpaper-top","data-anonbuddy-side-material","data-anonbuddy-top-material","data-anonbuddy-input-material"];
   const SURFACE_VARS=["--anonbuddy-chrome-alpha","--anonbuddy-chrome-rgb","--anonbuddy-panel-rgb","--anonbuddy-input-alpha","--anonbuddy-input-blur","--anonbuddy-input-rgb","--anonbuddy-input-ink","--anonbuddy-input-muted","--anonbuddy-input-border","--anonbuddy-input-shadow",...["side","top"].flatMap(k=>["fill","filter","ink","muted","shadow","group","selected","hover","edge"].map(v=>"--anonbuddy-"+k+"-"+v))];
   const clearSurfaceProfile=()=>{
     const root=document.documentElement;
@@ -34,6 +34,8 @@
     root.setAttribute("data-anonbuddy-wallpaper-side",p.side?"1":"0");
     root.setAttribute("data-anonbuddy-wallpaper-top",p.top?"1":"0");
     root.setAttribute("data-anonbuddy-input-material",p.inputMaterial);
+    root.setAttribute("data-anonbuddy-side-material",p.sideMaterial);
+    root.setAttribute("data-anonbuddy-top-material",p.topMaterial);
     const wallpaper=root.dataset.anonbuddyWallpaperActive==="1";
     const lightInk=(p.ink==="auto"?(wallpaper?surfaceAutoInk:"dark"):p.ink)==="light";
     const darkChrome=wallpaper&&!isCodexLayout()&&surfaceAutoInk==="light";

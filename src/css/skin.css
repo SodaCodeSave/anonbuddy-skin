@@ -1512,3 +1512,87 @@ html[data-anonbuddy-flat="1"][data-anonbuddy-input-material="clear"] #root .cr-i
   outline:1px solid var(--anonbuddy-input-border,rgba(27,35,44,.36))!important;
   outline-offset:2px!important;
 }
+
+/* Glass should be a real backdrop filter, not a fading transparent border.
+   Overscan the sampling area by three blur radii, then clip only the painted
+   result to the card. Never clip the editor, its menus or the native controls. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material][data-anonbuddy-input-material="glass"] #root .cr-input-box__main:has(> .cr-input-container-wrapper > .cr-input-container, > .cr-input-container) {
+  --anonbuddy-glass-overscan:calc(var(--anonbuddy-input-blur,14px) * 3);
+  position:relative!important;
+  z-index:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material][data-anonbuddy-input-material="glass"] #root .cr-input-box__main:has(> .cr-input-container-wrapper > .cr-input-container, > .cr-input-container)::before {
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  inset:calc(-1 * var(--anonbuddy-glass-overscan))!important;
+  border:0!important;
+  pointer-events:none!important;
+  z-index:-1!important;
+  clip-path:inset(var(--anonbuddy-glass-overscan) round 22px)!important;
+  background:var(--anonbuddy-composer-fill,rgba(255,255,255,.7))!important;
+  backdrop-filter:var(--anonbuddy-composer-filter,blur(14px))!important;
+  -webkit-backdrop-filter:var(--anonbuddy-composer-filter,blur(14px))!important;
+  box-shadow:none!important;
+  filter:none!important;
+  opacity:1!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material][data-anonbuddy-input-material="mask"] #root .cr-input-box__main:has(> .cr-input-container-wrapper > .cr-input-container, > .cr-input-container) {
+  box-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"]:is([data-anonbuddy-input-material="glass"],[data-anonbuddy-input-material="mask"]) #root .cr-input-container {
+  border-color:transparent!important;
+  box-shadow:none!important;
+  outline:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-skin][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-side="1"]:is([data-anonbuddy-side-material="glass"],[data-anonbuddy-side-material="mask"]) #root [data-view-id="sidebar"] {
+  border-color:transparent!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-skin][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-side="1"]:is([data-anonbuddy-side-material="glass"],[data-anonbuddy-side-material="mask"]) #root [data-view-id="sidebar"] :is(.conversation-list-tab-button.active,.conversation-list-tab-button-box.active,.conversation-list-tab-row.active,.cb-agent-card[class*="_selected_"],.cb-agent-card[class*="_active_"],.conversation-section-label[class*="_selected_"],[class*="_headerTopPadding_"][class*="_selected_"],[class*="_headerTopPadding_"][class*="_active_"],[role="treeitem"][aria-selected="true"],[role="tab"][aria-selected="true"],.collapsible-section:has(.cb-agent-card[class*="_selected_"]) > [class*="_headerTopPadding_"]) {
+  box-shadow:none!important;
+  border-color:transparent!important;
+}
+
+/* WorkBuddy uses both native placeholders and rich-editor placeholder nodes.
+   Override the actual foreground/text-fill, not just inherited color. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container {
+  --cb-vscode-input-placeholderForeground:var(--anonbuddy-input-muted,#4c5560)!important;
+  --wb-text-secondary:var(--anonbuddy-input-muted,#4c5560)!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container :is(textarea,[contenteditable]:not([contenteditable="false"]),[role="textbox"]) {
+  color:var(--anonbuddy-input-ink,#20242b)!important;
+  -webkit-text-fill-color:var(--anonbuddy-input-ink,#20242b)!important;
+  caret-color:var(--anonbuddy-input-ink,#20242b)!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container textarea::placeholder,
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container :is([data-placeholder],[class*="placeholder" i],[class*="editor-empty" i],[class*="is-empty" i])::before,
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container :is([data-placeholder],[class*="placeholder" i],[class*="editor-empty" i],[class*="is-empty" i])::after,
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container :is([class*="placeholder" i]):not([contenteditable]):not(textarea):not(input) {
+  color:var(--anonbuddy-input-muted,#4c5560)!important;
+  -webkit-text-fill-color:var(--anonbuddy-input-muted,#4c5560)!important;
+  opacity:1!important;
+}
+/* Restrict recoloring to the native model selector's vector mark. Preserve
+   colored paths, "none", raster logos and every other toolbar/Buddy image. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container .cr-model-selector__trigger :is(.cr-model-selector__trigger-label,.cr-model-selector__trigger-icon, .cr-model-selector__trigger-icon > svg) {
+  color:var(--anonbuddy-input-ink,#20242b)!important;
+  -webkit-text-fill-color:var(--anonbuddy-input-ink,#20242b)!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container .cr-model-selector__trigger-icon > svg:not([fill]),
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container .cr-model-selector__trigger-icon :is(svg,path,circle,ellipse,rect,polygon,polyline,line):is([fill="#000" i],[fill="#000000" i],[fill="black" i],[fill="rgb(0, 0, 0)" i],[fill="rgb(0,0,0)" i],[style*="fill:#000;" i],[style*="fill: #000;" i],[style*="fill: rgb(0, 0, 0)" i]) {
+  fill:currentColor!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container .cr-model-selector__trigger-icon :is(svg,path,circle,ellipse,rect,polygon,polyline,line):is([stroke="#000" i],[stroke="#000000" i],[stroke="black" i],[stroke="rgb(0, 0, 0)" i],[stroke="rgb(0,0,0)" i],[style*="stroke:#000;" i],[style*="stroke: #000;" i],[style*="stroke: rgb(0, 0, 0)" i]) {
+  stroke:currentColor!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-skin][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-side="1"]:is([data-anonbuddy-side-material="glass"],[data-anonbuddy-side-material="mask"]) #root [data-view-id="sidebar"] :is(.conversation-sidebar,.conversation-list) {
+  border-right-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-input-material]:not([data-anonbuddy-input-material="solid"]) #root .cr-input-container .cr-model-selector__trigger-icon :is(svg,path,circle,ellipse,rect,polygon,polyline,line):is([fill="currentColor" i],[stroke="currentColor" i]) {
+  color:var(--anonbuddy-input-ink,#20242b)!important;
+}
