@@ -358,6 +358,10 @@
     const buddyChoose=mkWeBtn("导入图片",false),buddyApply=mkWeBtn("应用图片",true),buddyReset=mkWeBtn("恢复默认 Buddy",false);
     buddyChoose.dataset.wbBuddyChoose="1";buddyApply.dataset.wbBuddyApply="1";buddyReset.dataset.wbBuddyReset="1";
     const buddyStatus=document.createElement("span");buddyStatus.dataset.wbBuddyStatus="1";buddyStatus.className="wb-p-setting-caption";buddyStatus.setAttribute("role","status");
+    const buddyLocate=mkWeBtn("定位 Buddy",false),buddyClear=mkWeBtn("清除定位",false),buddyCancel=mkWeBtn("取消定位",false);
+    buddyLocate.dataset.wbBuddyLocate="1";buddyClear.dataset.wbBuddyClearLocation="1";buddyCancel.dataset.wbBuddyCancelLocation="1";
+    const buddyLocateStatus=document.createElement("span");buddyLocateStatus.dataset.wbBuddyLocateStatus="1";buddyLocateStatus.className="wb-p-setting-caption";buddyLocateStatus.setAttribute("role","status");
+    const buddyLocationActions=document.createElement("div");buddyLocationActions.className="wb-p-setting-actions";buddyLocationActions.style.flexWrap="wrap";
     let draftBuddy=null, fileTicket=0;
     const syncBuddy=()=>{
       const value=draftBuddy?.value||buddyImage;
@@ -365,8 +369,15 @@
       if(value&&buddyPreview.getAttribute("src")!==value)buddyPreview.src=value;
       if(!value)buddyPreview.removeAttribute("src");
       buddyApply.disabled=!draftBuddy;buddyReset.disabled=!buddyImage&&!draftBuddy;
+      const request=readBuddyPick(),pending=request?.phase==="request"&&request.expires>Date.now();
+      buddyLocate.disabled=!!pending;buddyCancel.disabled=!pending;buddyClear.disabled=!buddyLocation;
+      const message=pending?"请切回主页，点击右上角 Buddy 蓝框并确认（60秒内）。":request?.phase==="failed"?"定位无法安全应用，原定位保持不变。":buddyLocation?"已保存手动定位；找不到原位置时不会误替其他元素。":request?.phase==="expired"?"定位已超时，可以重新开始。":request?.phase==="cancel"?"定位已取消。":request?.phase==="failed"?"定位保存失败。":"自动定位未命中时可手动定位。";
+      if(buddyLocateStatus.textContent!==message)buddyLocateStatus.textContent=message;
     };
     pane.__syncBuddy=syncBuddy;
+    buddyLocate.onclick=()=>{if(!startBuddyPick())buddyLocateStatus.textContent="本地存储失败，无法开始定位。";syncBuddy();};
+    buddyCancel.onclick=()=>{const request=readBuddyPick();if(request)finishBuddyPick("cancel",request.id);syncBuddy();};
+    buddyClear.onclick=()=>{clearBuddyLocation();syncBuddy();};
     buddyChoose.onclick=()=>buddyInput.click();
     buddyInput.onchange=async()=>{
       const file=buddyInput.files?.[0];buddyInput.value="";
@@ -390,7 +401,9 @@
     };
     const buddyHint=document.createElement("p");buddyHint.className="wb-p-setting-caption";
     buddyHint.style.cssText="padding:0 12px 9px;margin:0;";buddyHint.textContent="支持 PNG、JPEG、WebP（≤8 MB）。若主窗口没有变化，请提供 Buddy 样式诊断：主窗口开发者控制台运行 window.__anonbuddySkin.settings.buddyDiagnostic()，仅返回匹配数量和候选视觉类名。";
-    buddyActions.append(buddyChoose,buddyApply,buddyReset,buddyStatus,buddyInput);buddyCard.append(buddyRow,buddyActions,buddyHint);syncBuddy();
+    buddyActions.append(buddyChoose,buddyApply,buddyReset,buddyStatus,buddyInput);
+    buddyLocationActions.append(buddyLocate,buddyCancel,buddyClear,buddyLocateStatus);
+    buddyCard.append(buddyRow,buddyActions,buddyLocationActions,buddyHint);syncBuddy();
     const navCard=document.createElement("div");
     navCard.className="wb-p-setting-card";
     const navHint=document.createElement("p");navHint.textContent="独立控制各入口是否显示；未识别的版本不强制隐藏，设置及会话不受影响。";navHint.style.cssText="font-size:12px;color:var(--wb-pane-muted);margin:0;padding:9px 12px;";
@@ -1154,6 +1167,32 @@
       for(const el of page.querySelectorAll('[role="switch"]'))nativeRole(el,"switch");
     }
     if(aboutGroup){nativeRole(aboutGroup.querySelector("p"),"sectionTitle");nativeRole(aboutGroup.querySelector("p+div"),"card");}
+    const devtoolsGroup=document.createElement("div"),devtoolsTitle=document.createElement("p"),devtoolsCard=document.createElement("div");
+    devtoolsTitle.className="wb-p-section-label";devtoolsTitle.textContent="开发工具";
+    devtoolsCard.style.cssText="border-radius:12px;border:1px solid var(--wb-pane-border);background:var(--wb-pane-card);";
+    nativeRole(devtoolsCard,"card");
+    const devtoolsRow=document.createElement("div");devtoolsRow.className="wb-p-setting-row";nativeRole(devtoolsRow,"row");
+    const devtoolsInfo=document.createElement("div");devtoolsInfo.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere;";
+    const devtoolsName=document.createElement("div");devtoolsName.textContent="主页面开发控制台";
+    const devtoolsStatus=document.createElement("div");devtoolsStatus.className="wb-p-setting-caption";devtoolsStatus.style.userSelect="text";devtoolsStatus.dataset.wbMainDevtoolsStatus="1";devtoolsStatus.textContent="仅打开本机 WorkBuddy 主界面的调试入口，不调试设置窗口。";
+    const devtoolsButton=mkWeBtn("打开主页面开发控制台",false);devtoolsButton.dataset.wbMainDevtools="1";
+    devtoolsButton.onclick=async()=>{
+      if(!data.updateToken||![10333,10334].includes(data.updatePort)){devtoolsStatus.textContent="请通过新版一键换肤启动器开启本机守护后重试。";return;}
+      devtoolsButton.disabled=true;devtoolsStatus.textContent="正在查找主页面…";
+      try{
+        const res=await fetch("http://127.0.0.1:"+data.updatePort+"/main-devtools",{method:"POST",headers:{"x-anonbuddy-update-token":data.updateToken},signal:AbortSignal.timeout(12000)});
+        const result=await res.json();if(!res.ok||!result.ok)throw new Error(result.error||"开发工具不可用");
+        const address="127.0.0.1:"+(data.updatePort-1000);
+        if(result.debugAddress!==address||!/^[a-fA-F0-9]{32}$/.test(result.id)||!["frontend_requested","inspect_requested","manual"].includes(result.stage))throw new Error("调试目标校验失败");
+        const inspect=result.browser==="Edge"?"edge://inspect/#devices":"chrome://inspect/#devices";
+        const manual="如未出现控制台，请在 "+inspect+" 中启用 Discover network targets，点击 Configure 添加 "+address+"，找到无 windowKind/windowAppId 参数的 renderer/index.html 主页面（目标 ID："+result.id+"），点击 inspect → Console。";
+        const prefix=result.stage==="frontend_requested"?"已请求打开主页面调试前端，尚未确认控制台已打开。":result.stage==="inspect_requested"?"已请求打开浏览器调试目标列表。":"未自动打开浏览器。";
+        devtoolsStatus.textContent=prefix+manual+" 本机目标列表：http://"+address;
+      }catch(error){devtoolsStatus.textContent="打开失败："+(error.message||"本机守护不可达")+"。请使用新版启动器启动 WorkBuddy 后重试。";}
+      finally{devtoolsButton.disabled=false;}
+    };
+    devtoolsInfo.append(devtoolsName,devtoolsStatus);devtoolsRow.append(devtoolsInfo,devtoolsButton);
+    devtoolsCard.append(devtoolsRow);devtoolsGroup.append(devtoolsTitle,devtoolsCard);skinPage.append(devtoolsGroup);nativeRole(devtoolsTitle,"sectionTitle");
     const diagnostic=document.createElement("div");
     diagnostic.style.cssText="margin:10px 0;color:var(--wb-pane-muted);font-size:11px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
     const diagnosticStatus=document.createElement("span");

@@ -40,6 +40,7 @@ const SUITES = {
       { file: "test-scripts-registry.mjs", why: "新增或删除了脚本/主题后" },
       { file: "check-commit-upgrade.mjs", why: "提交更新 Git 校验和守护身份模拟" },
       { file: "check-github-network.mjs", why: "GitHub 网络代理、回退和错误诊断" },
+      { file: "check-main-devtools.mjs", why: "主窗口调试目标识别与打开校验" },
     ],
   },
   core: {

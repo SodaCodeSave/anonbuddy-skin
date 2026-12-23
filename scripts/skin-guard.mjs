@@ -26,6 +26,7 @@ import { DEFAULT_CDP_PORT, readProductInfo, resolveStudioPaths } from "../src/co
 import { buildInjectionPayload } from "../src/injector.mjs";
 import { SkinGuard } from "../src/skin-guard.mjs";
 import { detectEdition, editionFromPort, installedVersion } from "../src/self-update.mjs";
+import { requestMainDevtools } from "../src/main-devtools.mjs";
 import { activationFingerprint, readInstalledCommit, runCommitUpdate } from "../src/commit-update.mjs";
 
 // 守护是被启动器 detached 拉起来的（stdio: "ignore"），stdout 直接进黑洞 ——
@@ -165,6 +166,13 @@ async function main() {
           root: ROOT_DIR,
           cdpPort: args.port,
         });
+        return;
+      }
+      if(pathname==="/main-devtools"&&req.method==="POST"){
+        if(req.headers["x-anonbuddy-update-token"]!==updateToken){sendJson(res,403,{ok:false,error:"无效开发工具凭据"});return;}
+        if(req.url!=="/main-devtools"){sendJson(res,400,{ok:false,error:"不接受自定义调试地址或目标"});return;}
+        try{const result=await requestMainDevtools(args.port);sendJson(res,200,{ok:true,...result});}
+        catch(error){sendJson(res,502,{ok:false,error:error.message||"本机开发工具不可用"});}
         return;
       }
       if ((pathname === "/check" && req.method === "GET") || (pathname === "/update" && req.method === "POST") || (pathname === "/activate" && req.method === "POST")) {

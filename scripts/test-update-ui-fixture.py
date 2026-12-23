@@ -27,11 +27,17 @@ with sync_playwright() as p:
  ctx=browser.new_context()
  ctx.route("http://fixture.test/**",lambda route:route.fulfill(status=200,content_type="text/html; charset=utf-8",body=markup))
  calls=[]
+ devtools_calls=[]
  def respond(route):
   req=route.request
   head={"access-control-allow-origin":"*","access-control-allow-headers":"x-anonbuddy-update-token,x-anonbuddy-update-proxy,x-anonbuddy-update-mirror,content-type","access-control-allow-methods":"GET,POST,OPTIONS"}
   if req.method=="OPTIONS":route.fulfill(status=204,headers=head);return
   assert req.headers.get("x-anonbuddy-update-token")=="f"*64
+  if req.url.endswith("/main-devtools"):
+   assert req.method=="POST"
+   devtools_calls.append(req.url)
+   body={"ok":True,"stage":"inspect_requested","browser":"Edge","id":"a"*32,"debugAddress":"127.0.0.1:9334"} if len(devtools_calls)==1 else {"ok":False,"error":"DEVTOOLS_MAIN_NOT_FOUND"}
+   route.fulfill(status=200 if body["ok"] else 502,headers=head,content_type="application/json",body=json.dumps(body));return
   assert req.headers.get("x-anonbuddy-update-proxy")=="http://127.0.0.1:7890/"
   assert req.headers.get("x-anonbuddy-update-mirror")=="https://mirror.example.com/{url}"
   calls.append((req.method,req.url))
@@ -75,5 +81,9 @@ with sync_playwright() as p:
  check("清除独立代理恢复系统环境模式", page.evaluate("localStorage.getItem('anonbuddySkinUpdateProxy')")=="" )
  page.locator("[data-wb-update-mirror-clear]").click()
  check("镜像关闭恢复官方源",page.evaluate("localStorage.getItem('anonbuddySkinUpdateMirror')")=="")
+ page.locator("[data-wb-main-devtools]").click();page.wait_for_function("document.querySelector('[data-wb-main-devtools-status]').textContent.includes('已请求打开浏览器调试目标列表')")
+ check("主页面开发工具按钮请求认证固定入口且提示未验证打开", "127.0.0.1:9334" in page.locator("[data-wb-main-devtools-status]").inner_text())
+ page.locator("[data-wb-main-devtools]").click();page.wait_for_function("document.querySelector('[data-wb-main-devtools-status]').textContent.includes('DEVTOOLS_MAIN_NOT_FOUND')")
+ check("无目标时开发工具提示具体失败",len(devtools_calls)==2)
  check("无注入运行错误",not errors)
  browser.close()

@@ -436,4 +436,5 @@
     setBootTheme: (id) => { writeBootTheme(id); return readBootTheme(); },
   };
   applyBuddyImage();
+  syncBuddyPicker();
   return true;
