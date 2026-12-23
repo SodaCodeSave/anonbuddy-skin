@@ -1,4 +1,4 @@
-// 端到端测试：设置面板集成 —— 「ChihayaAnon 插件」条目、皮肤列表、上传、悬浮图标开关。
+// 端到端测试：设置面板集成 —— 「皮肤」条目、皮肤列表、上传、悬浮图标开关。
 // 用法：node scripts/test-settings-panel.mjs [port]
 // 状态中性：自己造的自定义主题与图标开关都会还原，绝不碰用户已有的主题与别名。
 //
@@ -99,16 +99,16 @@ try {
     { waitMs: 6000, stepMs: 200 },
   );
   check("导航栏出现插件条目", !!entry, JSON.stringify(entry));
-  check("条目名称为 ChihayaAnon 插件", entry?.text.includes("ChihayaAnon"), entry?.text);
+  check("条目名称为 皮肤", entry?.text === "皮肤", entry?.text);
   check("条目复用原生导航样式类", (entry?.cls ?? "").includes("settings-navigation__item"), entry?.cls);
 
-  // 条目挂在「功能」分组下
+  // 条目挂在「外观设置」分组下
   const inFeatureGroup = await evaluate(`(() => {
     const el = document.getElementById(window.__anonbuddySkin.settings.entryId);
     const group = el?.closest(".settings-navigation__group");
     return group ? (group.querySelector(".settings-navigation__group-title")?.textContent || "").trim() : null;
   })()`);
-  check("条目位于「功能」分组", inFeatureGroup === "功能", String(inFeatureGroup));
+  check("条目位于「外观设置」分组", inFeatureGroup === "外观设置", String(inFeatureGroup));
 
   // ---- 2. 条目可重复 ensure，不会插出第二份 ----
   const dupCount = await evaluate(`(() => {
@@ -125,7 +125,7 @@ try {
     return {
       panes: document.querySelectorAll("#" + sk.settings.paneId).length,
       headers: [...document.querySelectorAll(".settings-modal__content > div")]
-        .filter((el) => el.textContent.includes("ChihayaAnon 插件")).length,
+        .filter((el) => el.id === sk.settings.paneId).length,
     };
   })()`);
   check("重复打开不叠出第二个面板", dupPane.panes === 1, JSON.stringify(dupPane));
@@ -341,7 +341,7 @@ try {
       visible: sk.icon.visible(),
       hidden: sk.icon.isHidden(),
       stored: localStorage.getItem(sk.icon.key),
-      aria: (() => { const b = sk.settings.pane()?.querySelector('[role=switch]'); return b ? b.getAttribute("aria-checked") : null; })(),
+      aria: (() => { const b = sk.settings.pane()?.querySelector('[data-wb-icon-toggle]'); return b ? b.getAttribute("aria-checked") : null; })(),
     };
   })()`);
   check("开关关闭后悬浮图标隐藏", hidden.visible === false, JSON.stringify(hidden));
@@ -360,7 +360,7 @@ try {
   const clickedSwitch = await evaluate(`(() => {
     const sk = window.__anonbuddySkin;
     sk.icon.setHidden(false);
-    const b = sk.settings.pane()?.querySelector('[role=switch]');
+    const b = sk.settings.pane()?.querySelector('[data-wb-icon-toggle]');
     if (!b) return { err: "no switch" };
     b.click();
     const afterFirst = sk.icon.isHidden();

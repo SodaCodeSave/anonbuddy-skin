@@ -29,7 +29,7 @@ anonbuddy-skin/
 │   ├── workbuddy-path.ps1 # 跨机器的 WorkBuddy 发现（PS 脚本共用）
 │   └── archive/           # 已完成使命的一次性脚本
 ├── themes/<id>/           # 内置主题：theme.json + hero.webp
-├── assets/menu-icon.*     # 插件图标素材（放进去再 apply 一次即生效）
+├── vendor/lucide/        # 离线 SVG 图标与许可证
 └── docs/                  # 截图等
 ```
 
@@ -55,6 +55,8 @@ hero.webp  ─┼─> injector.applySkin
 | `anonbuddySkinMenuPos` | 图标位置，**贴边锚点** `{ax,dx,y}` |
 | `anonbuddySkinAliases` | 显示名别名表（只改显示名，不动磁盘） |
 | `anonbuddySkinIconHidden` | 主窗口悬浮球是否隐藏（`"1"`/`"0"`；子窗口总是隐藏） |
+| `anonbuddySkinCopy` | 自定义品牌与首页标题文本 |
+| `anonbuddySkinNavHidden` | 需要隐藏的内置功能入口 ID 列表 |
 | `anonbuddySkinHiddenElements` | 用户隐藏的简单 CSS 选择器数组；最多 50 条，设置窗口及关键控件受保护 |
 | `workbuddyCustomTheme` | **旧版遗留**，首次运行会迁移进 `workbuddyCustomThemes` 后删除 |
 
@@ -138,7 +140,7 @@ npm run lint     # 语法解析 + 花括号配平 + 关键实现存在性 + 占�
 
 ---
 
-## 三·五、设置面板集成（ChihayaAnon 插件）
+## 三·五、设置面板集成（皮肤）
 
 插件在 WorkBuddy 设置面板里有一个自己的页面。入口与内容都由注入脚本创建，
 **不修改 `app.asar`**，卸载皮肤时一并移除。
@@ -149,7 +151,7 @@ npm run lint     # 语法解析 + 花括号配平 + 关键实现存在性 + 占�
 |---|---|---|
 | 设置弹窗根 | `.settings-modal-overlay` | 打开才存在 |
 | 左侧导航 | `.settings-navigation` | React 每次打开都会重建 |
-| 分组 | `.settings-navigation__group` + `__group-title` | 我们插进「功能」分组 |
+| 分组 | `.settings-navigation__group` + `__group-title` | 独立「外观设置」分组 |
 | 我们的条目 | `#anonbuddy-skin-menu-settings-entry` | `button.settings-navigation__item` |
 | 右侧内容区 | `.settings-modal__content` | 原生面板与其同级 |
 | 原生面板 | `.settings-modal__header` / `.settings-modal__panel` | 我们**只隐藏不删除**（React 要管） |

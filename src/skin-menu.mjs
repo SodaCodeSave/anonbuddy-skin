@@ -31,6 +31,7 @@ const SCRIPT_PARTS = [
   "08-copy-typewriter.js",   // 文案替换 + 逐字拆分
   "09-tunables-icon.js",     // 悬浮球位置/拖动、外观调节项、背景媒体层
   "09b-hidden-elements.js", // 自定义元素隐藏（仅展示、不删除）
+  "09c-navigation.js", // 功能导航开关
   "10-settings-pane.js",     // 设置面板集成
   "11-settings-fallback.js", // 设置界面可读性兜底 + window.__anonbuddySkin
 ];
@@ -60,7 +61,6 @@ function readInjectedScript() {
 const HEX_COLOR = /^#[0-9a-f]{3,8}$/i;
 const DEFAULT_ACCENT = "#24c9d7";
 // 插件图标：允许的图片 data URL（png/jpeg/webp/gif/svg）
-const ICON_DATA_URL = /^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,[a-z0-9+/=]+$/i;
 
 // 客户端 CSS 由 Node 端模板加哨兵生成，替换后与内置主题同源，避免两套模板漂移
 export const CSS_SENTINELS = {
@@ -72,7 +72,7 @@ export const CSS_SENTINELS = {
   text: "#0a0b0c",
 };
 
-export function buildSkinMenuScript({ entries, activeId, styleId, menuId, cssTemplate = "", restoreLast = false, iconDataUrl = null, weItems = [], weRepkgAvailable = false, wwglUrl = null, activeHint = null, reportBinding = null, version = null, repo = null, updatePort = 0 }) {
+export function buildSkinMenuScript({ entries, activeId, styleId, menuId, cssTemplate = "", restoreLast = false, weItems = [], weRepkgAvailable = false, wwglUrl = null, activeHint = null, reportBinding = null, version = null, repo = null, updatePort = 0 }) {
   if (!Array.isArray(entries) || entries.length === 0) {
     throw new Error("皮肤菜单至少需要一个主题");
   }
@@ -96,8 +96,8 @@ export function buildSkinMenuScript({ entries, activeId, styleId, menuId, cssTem
     restoreLast: Boolean(restoreLast),
     themes,
     cssTemplate,
-    // 插件图标（可选）：给了就贴图，没给就用默认的 🎨 emoji
-    icon: ICON_DATA_URL.test(iconDataUrl ?? "") ? iconDataUrl : null,
+    // 离线 Lucide 矢量图标
+    paletteSvg: readFileSync(new URL("../vendor/lucide/palette.svg", import.meta.url), "utf8"),
     sentinels: CSS_SENTINELS,
     // Wallpaper Engine 壁纸目录（本机路径，方案 A：file:// 直读）。
     // 只含 id/标题/类型/体积/两个 file:// URL，几 KB —— 不传媒体字节。
@@ -120,12 +120,12 @@ export function buildSkinMenuScript({ entries, activeId, styleId, menuId, cssTem
     // 脚本里取不到函数就静默跳过 —— 状态文档在那种路径下由守护自己补记。
     reportBinding: typeof reportBinding === "string" && reportBinding.length > 0 ? reportBinding : null,
     // 设置面板集成：往「功能」分组插一个入口，右侧内容区渲染我们的面板
-    pluginName: "ChihayaAnon 插件",
+    pluginName: "皮肤",
     // 分组名直写中文即可：这个对象字面量在 Node 侧构造、再作为 payload 传进 renderer，
     // 并不在模板字符串里，所以不需要（也不能）写成双反斜杠的 \uXXXX ——
     // 写成 "\\u529f\\u80fd" 会被解析成 12 个字符的字面量，和分组标题 "功能" 永不相等，
     // 于是主匹配失效、只能落到兜底分组上（旧版恰好 groups[1] 就是「功能」，所以没暴露）。
-    settingsNavGroup: "功能",
+    settingsNavGroup: "外观设置",
     settingsNavSelector: ".settings-navigation__group",
     // 设置弹窗的根容器。5.6.x 把设置从「主窗口内弹层」改成了「独立窗口」：
     // 外层类名随之由 .settings-modal-overlay 变成 .settings-modal--window，

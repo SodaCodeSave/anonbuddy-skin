@@ -23,15 +23,20 @@
   const button = document.createElement("button");
   button.type = "button";
   button.title = "AnonBuddy Skin\uff08\u53ef\u62d6\u52a8\uff09";
-  // 按钮外形统一，只有"图标来源"分两种：自定义图片 / 默认 emoji
-  const buttonBase = "display:block;width:38px;height:38px;border-radius:50%;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.92);box-shadow:0 3px 12px rgba(0,0,0,.24);cursor:grab;line-height:1;padding:0;touch-action:none;";
-  if (data.icon) {
-    // 自定义图标：整图 cover 填满圆形（素材请用正方形、主体居中）
-    button.style.cssText = buttonBase + "background-image:url(" + JSON.stringify(data.icon) + ");background-size:cover;background-position:center;background-repeat:no-repeat;";
-  } else {
-    button.textContent = "\u{1F3A8}";
-    button.style.cssText = buttonBase + "backdrop-filter:blur(10px);font-size:19px;font-family:system-ui,'Segoe UI Emoji','Apple Color Emoji',sans-serif;";
-  }
+  // Lucide 0.468.0 palette，离线内联矢量图，不加载远程字体、图片或 CDN。
+  const makePaletteIcon = (size) => {
+    const svg = new DOMParser().parseFromString(data.paletteSvg, "image/svg+xml").documentElement;
+    const icon = document.importNode(svg, true);
+    icon.setAttribute("width", String(size));
+    icon.setAttribute("height", String(size));
+    icon.setAttribute("aria-hidden", "true");
+    icon.style.cssText = "display:block;flex:none;";
+    return icon;
+  };
+  const buttonBase = "display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.92);color:#17344f;box-shadow:0 3px 12px rgba(0,0,0,.24);cursor:grab;line-height:1;padding:0;touch-action:none;";
+  button.style.cssText = buttonBase;
+  button.appendChild(makePaletteIcon(20));
+  button.setAttribute("aria-label", "皮肤");
 
   const panel = document.createElement("div");
   panel.style.cssText = "display:none;position:absolute;top:46px;right:0;min-width:200px;max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:12px;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.94);backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(0,0,0,.18);color:#17344f;";

@@ -16,23 +16,6 @@ const STYLE_ID = "anonbuddy-skin-style";
 const MENU_ID = "anonbuddy-skin-menu";
 const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml" };
 
-// 插件图标：把素材丢进 assets/ 即可自动启用（文件名 menu-icon.* 或 icon.*，png/jpg/webp/gif/svg 都行）。
-// 找不到就退回默认的 🎨 emoji。
-const ICON_DIR = fileURLToPath(new URL("../assets", import.meta.url));
-const ICON_BASENAMES = ["menu-icon", "icon"];
-
-async function readMenuIcon() {
-  for (const base of ICON_BASENAMES) {
-    for (const [ext, mime] of Object.entries(MIME)) {
-      try {
-        const bytes = await readFile(join(ICON_DIR, base + ext));
-        return `data:${mime};base64,${bytes.toString("base64")}`;
-      } catch { /* 这个候选不存在，试下一个 */ }
-    }
-  }
-  return null;
-}
-
 async function evaluateTargets(targets, expression, Session) {
   const values = [];
   for (const target of targets) {
@@ -181,7 +164,6 @@ export async function buildInjectionPayload({ loadedTheme, themes, activeId, res
     menuId: MENU_ID,
     cssTemplate,
     restoreLast,
-    iconDataUrl: await readMenuIcon(),
     // Wallpaper Engine 壁纸目录（只含路径与标题，几 KB）。渲染层用它渲染"WE 壁纸"分组。
     // ⚠️ 只传路径不传字节：渲染进程本身是 file:// 页面，可以直接 <video src="file:///…">（已实测）。
     weItems: resolvedWe,

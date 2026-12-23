@@ -72,6 +72,7 @@
     syncPaneThemeVars();
     settingsPane.__syncSwitch();
     settingsPane.__syncHidden();
+    settingsPane.__syncPersonalization();
     settingsPane.__syncTunables();
     settingsPane.style.display = "flex";
     content.querySelectorAll(":scope > .settings-modal__header, :scope > .settings-modal__panel").forEach((el) => {
@@ -130,32 +131,25 @@
       return;
     }
 
-    const groups = [...nav.querySelectorAll(data.settingsNavSelector)];
-    // 定位「功能」分组：主匹配按分组标题文本走，不依赖分组数量与顺序。
-    // 兜底也不按索引（原来的 groups[1] ?? groups[0] 会在分组增删时插错位置）：
-    // 先挑第一个「里面已经有可点条目」的分组，再退到导航容器本身，
-    // 这样 WorkBuddy 无论改名、合并还是新增分组，入口都仍然插得进去。
-    const featureGroup = groups.find((g) =>
-      (g.querySelector(".settings-navigation__group-title")?.textContent || "").trim() === data.settingsNavGroup)
-      ?? groups.find((g) => g.querySelector(".settings-navigation__item"))
-      ?? nav;
-    if (!featureGroup) return;
+    // 自建独立的外观设置分组，不修改宿主「功能」分组。
+    const groupId = data.menuId + "-settings-group";
+    document.getElementById(groupId)?.remove();
+    const featureGroup = document.createElement("div");
+    featureGroup.id = groupId;
+    featureGroup.className = "settings-navigation__group";
+    const groupTitle = document.createElement("div");
+    groupTitle.className = "settings-navigation__group-title";
+    groupTitle.textContent = data.settingsNavGroup;
+    featureGroup.appendChild(groupTitle);
+    nav.appendChild(featureGroup);
 
     const entry = document.createElement("button");
     entry.type = "button";
     entry.id = pluginEntryId;
     entry.className = "settings-navigation__item";
-    // 图标：和插件悬浮按钮同源（有自定义图就贴图，否则用调色盘字符）
     const icon = document.createElement("span");
     icon.className = "settings-navigation__icon";
-    if (data.icon) {
-      const img = document.createElement("span");
-      img.style.cssText = "display:block;width:16px;height:16px;border-radius:4px;background-image:url(" + JSON.stringify(data.icon) + ");background-size:cover;background-position:center;";
-      icon.appendChild(img);
-    } else {
-      icon.textContent = "\u{1F3A8}";
-      icon.style.cssText = "font-size:13px;line-height:16px;";
-    }
+    icon.appendChild(makePaletteIcon(16));
     const label = document.createElement("span");
     label.textContent = data.pluginName;
     entry.append(icon, label);
@@ -167,13 +161,12 @@
     pluginEntry = entry;
 
     // 用户点了别的导航项 → 收起我们的面板
-    if (!nav.__wbPluginBound) {
-      nav.__wbPluginBound = true;
-      nav.addEventListener("click", (event) => {
-        if (event.target.closest?.("#" + pluginEntryId)) return;
-        closePluginPane();
-      }, true);
-    }
+    if (nav.__wbPluginClickHandler) nav.removeEventListener("click",nav.__wbPluginClickHandler,true);
+    nav.__wbPluginClickHandler = event => {
+      if (event.target.closest?.("#" + pluginEntryId)) return;
+      closePluginPane();
+    };
+    nav.addEventListener("click",nav.__wbPluginClickHandler,true);
   };
   ensureSettingsEntry();
 
@@ -257,6 +250,7 @@
       visible: () => button.style.display !== "none",
       key: ICON_HIDDEN_KEY,
     },
+    navigation: { list:()=>[...hiddenNav], set:saveNavigationVisibility, spec:()=>NAV_SPECS.map(({id,label})=>({id,label})) },
     hiddenElements: { list: () => [...hiddenElements], add: addHiddenElement, restore: (selector) => saveHiddenElements(hiddenElements.filter(x => x !== selector)), clear: () => saveHiddenElements([]) },
     // Wallpaper Engine 壁纸（本机、file:// 直读）—— 供测试与脚本化调用
     we: {
@@ -366,8 +360,10 @@
     // 文案替换（侧边栏应用名 / 欢迎页主标题）+ 主标题逐字拆分 —— 供测试与脚本化调用
     copy: {
       apply: applyCopy,
-      brand: BRAND_TEXT,
-      title: HERO_TITLE_TEXT,
+      get brand() { return BRAND_TEXT; },
+      get title() { return HERO_TITLE_TEXT; },
+      set: updateCopy,
+      reset: () => updateCopy(DEFAULT_COPY),
       originals: { brand: [...BRAND_ORIGINALS], title: [...HERO_ORIGINALS] },
       // 逐字拆分后的字节点（测试用：断言个数、延迟、文本）
       chars: () => [...document.querySelectorAll(".wb-home-header__title span > " + CHAR_TAG)],
@@ -385,32 +381,7 @@
       // 结果就是"pause 之后界面还留着一堆 <i>"（这个坑实测撞过）。
       // dispose() 里会把 stopped 置位，所以即使还有 rAF / interval 回调排在队列里，
       // 它们也只会空转，不会再把节点拆开。
-      restore: () => {
-        dispose();
-        // 先合并逐字节点，再还原文案（合并会丢内联的 background-size/position）
-        for (const host of document.querySelectorAll(".wb-home-header__title > span")) {
-          const chars = host.querySelectorAll(":scope > " + CHAR_TAG);
-          if (!chars.length) continue;
-          host.textContent = [...chars].map((c) => c.textContent).join("");
-        }
-        for (const el of document.querySelectorAll(".wb-home-header__title")) {
-          if ((el.textContent ?? "").trim() === HERO_TITLE_TEXT) {
-            // 还原成原生文案里最可能的那一条（中文简体优先）
-            const original = [...HERO_ORIGINALS].find((t) => /[一-龥]/.test(t) && !t.includes(",")) ?? [...HERO_ORIGINALS][0];
-            replaceText(el, original);
-            for (const child of el.children) {
-              if (child.tagName === "SPAN") replaceText(child, original);
-            }
-          }
-          el.style.gap = "";
-        }
-        for (const el of document.querySelectorAll(".logo-workbuddy-title")) {
-          if ((el.textContent ?? "").trim() === BRAND_TEXT) {
-            replaceText(el, "WorkBuddy AI");
-            el.setAttribute("title", "WorkBuddy AI");
-          }
-        }
-      },
+      restore: () => dispose(),
       // 只停机不还原（兼容旧调用名；也用于重新 apply 前清掉旧实例）
       stop: () => dispose(),
     },

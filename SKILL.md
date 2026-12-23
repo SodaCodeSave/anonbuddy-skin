@@ -136,9 +136,7 @@ so you theme the one the user meant.
   then `node src/cli.mjs apply --theme my-skin`. The in-app 🎨 menu also supports
   "＋ 自定义图片" with automatic color extraction; every upload is kept as its own
   theme instead of replacing the previous one.
-- Custom launcher icon: drop a square image at `assets/menu-icon.png` (or `assets/icon.*`;
-  png / jpg / webp / gif / svg all work) and re-apply — no code change needed. It is
-  inlined as a data URL and shown in the round 38×38 button; without it the 🎨 emoji is used.
+- The floating and settings entry icons use the vendored Lucide palette SVG, offline.
   Verify with `node scripts/test-menu-icon.mjs`.
 
 ## Auto-start with the skin

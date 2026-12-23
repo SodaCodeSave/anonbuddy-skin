@@ -14,7 +14,7 @@ const css = buildSkinCss({ theme:{id:'fixture'}, heroDataUrl:hero });
 const template = buildSkinCss({theme:{id:CSS_SENTINELS.id, colors:CSS_SENTINELS},heroDataUrl:CSS_SENTINELS.hero});
 console.log(buildSkinMenuScript({ weItems:[{id:'fixture-wallpaper', title:'Fixture wallpaper',kind:'static',fileUrl:hero,heroUrl:hero}], entries:[{id:'fixture',css,name:'Fixture'}],activeId:null,styleId:'anonbuddy-skin-style',menuId:'anonbuddy-skin-menu',cssTemplate:template }));
 """], cwd=repo, text=True)
-markup = """<!doctype html><style>html,body{margin:0} #root{height:240px;margin-top:var(--native-margin,0px)} .promo-banner{height:37px} .original{display:flex}</style>
+markup = """<!doctype html><style>html,body{margin:0} #root{height:240px;margin-top:var(--native-margin,0px)} .promo-banner{height:37px} .original{display:flex}.settings-modal__content{height:600px;overflow:hidden}.settings-modal__content > div{box-sizing:border-box}</style>
 <body data-platform="windows" data-application-name="workbuddy"><div id="root">
 <div id="page"><div class="promo-banner original" style="color:red">Promo</div><button aria-label="设置">Open settings</button><div class="guard"><input></div></div>
 <div class="settings-modal"><div class="settings-navigation"><div class="settings-navigation__group"><div class="settings-navigation__group-title">功能</div><button class="settings-navigation__item">原生</button></div></div><div class="settings-modal__content"><div class="settings-modal__header"></div><div class="settings-modal__panel"></div></div></div>
@@ -25,7 +25,7 @@ def check(name, result):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM", "/usr/bin/chromium"), args=["--no-sandbox"])
     context = browser.new_context()
-    context.route("http://fixture.test/**", lambda route: route.fulfill(status=200, content_type="text/html", body=markup))
+    context.route("http://fixture.test/**", lambda route: route.fulfill(status=200, content_type="text/html; charset=utf-8", body=markup))
     main = context.new_page(); errors=[]
     main.on("pageerror", lambda err: errors.append(str(err)))
     main.goto("http://fixture.test/renderer/index.html")
@@ -50,10 +50,10 @@ with sync_playwright() as p:
     check("子窗口悬浮球不显示", not child.locator("#anonbuddy-skin-menu").is_visible())
     child.locator("#anonbuddy-skin-menu-settings-entry").click()
     check("隐藏球后设置入口可用", child.locator("#anonbuddy-skin-menu-settings-pane").is_visible())
-    child.locator('[role=switch]').first.click()
+    child.locator('[data-wb-icon-toggle]').click()
     main.wait_for_function("!window.__anonbuddySkin.icon.visible()")
     check("设置窗口关闭悬浮球同步到主窗口", not main.locator("#anonbuddy-skin-menu").is_visible())
-    child.locator('[role=switch]').first.click()
+    child.locator('[data-wb-icon-toggle]').click()
     main.wait_for_function("window.__anonbuddySkin.icon.visible()")
     check("恢复仅主窗口显示", main.locator("#anonbuddy-skin-menu").is_visible() and not child.locator("#anonbuddy-skin-menu").is_visible())
     field=child.locator('[data-wb-hidden-input]')

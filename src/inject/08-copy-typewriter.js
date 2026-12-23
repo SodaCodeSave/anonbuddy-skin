@@ -7,8 +7,17 @@
   //     否则会把原生翻滚动画赖以工作的裁剪槽结构拆掉。
   // 用 MutationObserver 守着：React 每次重新渲染 / 重新挂载都会把文案写回原文，
   // 必须改回去（切页、切场景、启动都会重渲染）。
-  const BRAND_TEXT = "ChihayaAnon AI";
-  const HERO_TITLE_TEXT = "\u63a2\u7d22\u672a\u81f3\u4e4b\u5883";
+  const DEFAULT_COPY = { brand:"ChihayaAnon AI", title:"探索未至之境" };
+  const COPY_KEY = "anonbuddySkinCopy";
+  const cleanCopy = (value, fallback) => typeof value === "string" && value.trim() && !/[\u0000-\u001f\u007f]/.test(value) ? [...value.trim()].slice(0,80).join("") : fallback;
+  const readCopy = () => {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(COPY_KEY) || "{}") || {}; } catch {}
+    return { brand:cleanCopy(saved.brand,DEFAULT_COPY.brand), title:cleanCopy(saved.title,DEFAULT_COPY.title) };
+  };
+  let { brand: BRAND_TEXT, title: HERO_TITLE_TEXT } = readCopy();
+  const savedBrand = new Map();
+  const savedTitle = new Map();
   const BRAND_ORIGINALS = new Set(["WorkBuddy AI", "WorkBuddy"]);
   const HERO_ORIGINALS = new Set([
     "WorkBuddy, 我帮你",
@@ -93,43 +102,72 @@
   };
 
   const applyCopy = () => {
+    for (const node of savedBrand.keys()) if (!node.isConnected) savedBrand.delete(node);
+    for (const node of savedTitle.keys()) if (!node.isConnected) savedTitle.delete(node);
     document.querySelectorAll(".logo-workbuddy-title").forEach((el) => {
-      if (BRAND_ORIGINALS.has((el.textContent ?? "").trim())) {
-        replaceText(el, BRAND_TEXT);
-        el.setAttribute("title", BRAND_TEXT);
+      const current = (el.textContent ?? "").trim();
+      let record = savedBrand.get(el);
+      if (BRAND_ORIGINALS.has(current) && current !== record?.last) {
+        record = { original:current, originalTitle:el.getAttribute("title"), last:current };
+        savedBrand.set(el, record);
+      } else if (!record && current === DEFAULT_COPY.brand) {
+        record = {original:"WorkBuddy AI",originalTitle:null,last:current}; savedBrand.set(el,record);
       }
+      if (!record || (current !== record.last && !BRAND_ORIGINALS.has(current))) return;
+      replaceText(el, BRAND_TEXT);
+      el.setAttribute("title", BRAND_TEXT);
+      record.last = BRAND_TEXT;
     });
     document.querySelectorAll(".wb-home-header__title").forEach((el) => {
       const current = (el.textContent ?? "").trim();
-      const isMine = current === HERO_TITLE_TEXT;
-      if (!isMine && !HERO_ORIGINALS.has(current)) return;
-
-      if (!isMine) {
-        // 直接子文本节点（有些版本把文字直接放 h1 里）
-        const hitDirect = replaceText(el, HERO_TITLE_TEXT);
-        // 常见结构是 h1 > span > "文字"，也要照顾到
-        let hitSpan = false;
-        for (const child of el.children) {
-          if (child.tagName === "SPAN" && HERO_ORIGINALS.has((child.textContent ?? "").trim())) {
-            replaceText(child, HERO_TITLE_TEXT);
-            hitSpan = true;
-          }
-        }
-        // h1 是 inline-flex + gap:10px，多出来的子元素之间会被撑开间距。
-        // 已经替换成功且只剩一个子文本载体时，把 gap 收掉，保证视觉上还是一句话。
-        if (hitDirect || hitSpan) el.style.gap = "0px";
+      let record = savedTitle.get(el);
+      if (HERO_ORIGINALS.has(current) && current !== record?.last) {
+        const host = [...el.children].find(child => child.tagName === "SPAN" && (child.textContent ?? "").trim() === current) ?? el;
+        record = { original:current, host, gap:el.style.gap, last:current };
+        savedTitle.set(el,record);
+      } else if (!record && current === DEFAULT_COPY.title) {
+        const host = [...el.children].find(child => child.tagName === "SPAN" && (child.textContent ?? "").trim() === current) ?? el;
+        record = {original:document.documentElement.lang.startsWith("en")?"WorkBuddy, Ideas into reality":"WorkBuddy，我帮你",host,gap:"",last:current}; savedTitle.set(el,record);
       }
-
-      // 拆分 + 对齐渐变。拆完必须重新对一遍 —— 每个字都是新盒子，
-      // 而且字体加载 / 窗口尺寸变化都会让字宽变。
-      for (const host of el.querySelectorAll(":scope > span")) {
-        if (host.querySelector(":scope > " + CHAR_TAG)) continue;
-        if ((host.textContent ?? "").trim() !== HERO_TITLE_TEXT) continue;
-        splitTitle(host);
+      if (!record || !record.host.isConnected || current !== record.last) return;
+      if (current !== HERO_TITLE_TEXT) {
+        if (record.host.querySelector(":scope > " + CHAR_TAG)) record.host.textContent = HERO_TITLE_TEXT;
+        else if (!replaceText(record.host,HERO_TITLE_TEXT)) return;
+        el.style.gap = "0px";
+        record.last = HERO_TITLE_TEXT;
       }
+      if (record.host !== el && !record.host.querySelector(":scope > " + CHAR_TAG)) splitTitle(record.host);
       alignCharGradient(el);
     });
   };
+  const restoreCustomCopy = () => {
+    for (const [el, record] of savedBrand) {
+      if (!el.isConnected || (el.textContent ?? "").trim() !== record.last) continue;
+      replaceText(el, record.original);
+      if (record.originalTitle === null) el.removeAttribute("title"); else el.setAttribute("title",record.originalTitle);
+    }
+    for (const [el, record] of savedTitle) {
+      if (!el.isConnected || !record.host.isConnected || (el.textContent ?? "").trim() !== record.last) continue;
+      if (record.host.querySelector(":scope > " + CHAR_TAG)) record.host.textContent = record.original;
+      else replaceText(record.host,record.original);
+      el.style.gap = record.gap;
+    }
+    savedBrand.clear(); savedTitle.clear();
+  };
+  const updateCopy = (patch) => {
+    const next = {brand:cleanCopy(patch.brand, BRAND_TEXT), title:cleanCopy(patch.title,HERO_TITLE_TEXT)};
+    try { localStorage.setItem(COPY_KEY,JSON.stringify(next)); } catch { return false; }
+    BRAND_TEXT = next.brand; HERO_TITLE_TEXT = next.title;
+    applyCopy();
+    return true;
+  };
+  const onCopyStorage = (event) => {
+    if (event.key !== COPY_KEY && event.key !== null) return;
+    const next = readCopy();
+    BRAND_TEXT = next.brand; HERO_TITLE_TEXT = next.title;
+    applyCopy(); settingsPane?.__syncPersonalization?.();
+  };
+  window.addEventListener("storage",onCopyStorage);
 
   // 节流：MutationObserver 在 React 渲染期会疯狂回调，合并到下一帧统一处理
   // stopped：实例被 dispose 后，已经排进队列的 rAF / interval 回调必须变成空操作，
@@ -215,9 +253,14 @@
     copyObserver.disconnect();
     settingsObserver.disconnect();
     disposeHiddenElements();
+    disposeNavigationVisibility();
+    window.removeEventListener("storage",onCopyStorage);
+    restoreCustomCopy();
     // 设置面板里的注入物要一起收掉：它们是挂在 React 容器里的，
     // 只 disconnect 观察器会留下一份"孤儿"条目/面板。重新 apply 时新实例
     // 又会插一份 → 导航栏出现两个同名条目、内容区出现两层列表。
+    try { closePluginPane(); } catch {}
+    try { document.getElementById(data.menuId + "-settings-group")?.remove(); } catch {}
     try { pluginEntry?.remove(); } catch {}
     try { settingsPane?.remove(); } catch {}
     pluginEntry = null;

@@ -300,7 +300,7 @@
   const applyIconVisibility = () => {
     const hidden = iconHidden || isChildWindow || window.top !== window;
     root.style.display = hidden ? "none" : "";
-    button.style.display = hidden ? "none" : "block";
+    button.style.display = hidden ? "none" : "grid";
     if (hidden) { panel.style.display = "none"; closeCtxMenu(); }
   };
 

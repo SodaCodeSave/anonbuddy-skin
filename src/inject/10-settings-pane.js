@@ -243,6 +243,7 @@
     const switchEl = document.createElement("button");
     switchEl.type = "button";
     switchEl.setAttribute("role", "switch");
+    switchEl.dataset.wbIconToggle = "1";
     switchEl.style.cssText = "flex:none;position:relative;width:38px;height:22px;border-radius:11px;border:none;padding:0;cursor:pointer;transition:background .18s;";
     const knob = document.createElement("span");
     knob.style.cssText = "position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .18s;";
@@ -266,6 +267,62 @@
     toggleGroup.append(toggleLabel, toggleCard);
     // 开关状态可能被别处改（例如测试重置），每次打开面板都重读一次
     pane.__syncSwitch = syncSwitch;
+
+    // ---- 文字与具名入口精简 ----
+    const personalGroup = document.createElement("section");
+    personalGroup.style.cssText = "margin:18px 0;";
+    const mkSectionTitle = label => {
+      const el=document.createElement("p");
+      el.textContent=label;el.style.cssText="margin:8px 0;font:500 13px/1.4 system-ui;opacity:.7;";
+      return el;
+    };
+    const copyCard=document.createElement("div");
+    copyCard.style.cssText="border-radius:12px;padding:12px 14px;background:var(--wb-pane-card,#fff);border:1px solid var(--wb-pane-border,#ddd);";
+    const copyFields={};
+    for(const [key,label] of [["brand","左上角应用名称"],["title","主页欢迎标题"]]){
+      const line=document.createElement("label");
+      line.style.cssText="display:flex;flex-direction:column;gap:4px;margin-bottom:10px;";
+      line.append(document.createTextNode(label));
+      const input=document.createElement("input");
+      input.type="text";input.maxLength=160;input.dataset.wbCopy=key;
+      input.style.cssText="padding:8px;border:1px solid var(--wb-pane-border,#aaa);border-radius:8px;background:var(--wb-pane-card,#fff);color:inherit;";
+      line.append(input);copyCard.append(line);copyFields[key]=input;
+    }
+    const copyActions=document.createElement("div");
+    copyActions.style.cssText="display:flex;gap:8px;";
+    const copySave=mkWeBtn("保存文字",true),copyReset=mkWeBtn("恢复默认文字",false);
+    copySave.dataset.wbCopySave="1";copyReset.dataset.wbCopyReset="1";
+    const copyStatus=document.createElement("p");copyStatus.setAttribute("role","status");
+    copySave.onclick=()=>{
+      if(!copyFields.brand.value.trim()||!copyFields.title.value.trim()){copyStatus.textContent="名称与标题不能为空。";return;}
+      copyStatus.textContent=updateCopy({brand:copyFields.brand.value,title:copyFields.title.value})?"已保存。":"本地存储写入失败。";
+      syncPersonalization();
+    };
+    copyReset.onclick=()=>{copyStatus.textContent=updateCopy(DEFAULT_COPY)?"已恢复默认文字。":"本地存储写入失败。";syncPersonalization();};
+    copyActions.append(copySave,copyReset);copyCard.append(copyActions,copyStatus);
+    const navCard=document.createElement("div");
+    navCard.style.cssText="border-radius:12px;padding:12px 14px;background:var(--wb-pane-card,#fff);border:1px solid var(--wb-pane-border,#ddd);";
+    const navHint=document.createElement("p");navHint.textContent="独立控制各入口是否显示；未识别的版本不强制隐藏，设置及会话不受影响。";navHint.style.cssText="font-size:12px;opacity:.75;";
+    navCard.append(navHint);
+    const navChecks=new Map();
+    for(const spec of NAV_SPECS){
+      const line=document.createElement("label");
+      line.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;";
+      const name=document.createElement("span");name.textContent="隐藏"+spec.label;
+      const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.dataset.wbNavHidden=spec.id;
+      checkbox.onchange=()=>{saveNavigationVisibility(checkbox.checked?[...hiddenNav,spec.id]:hiddenNav.filter(id=>id!==spec.id));syncPersonalization();};
+      line.append(name,checkbox);navCard.append(line);navChecks.set(spec.id,checkbox);
+    }
+    const navReset=mkWeBtn("显示全部入口",false);navReset.dataset.wbNavReset="1";
+    navReset.onclick=()=>{saveNavigationVisibility([]);syncPersonalization();};navCard.append(navReset);
+    const syncPersonalization=()=>{
+      if(document.activeElement!==copyFields.brand)copyFields.brand.value=BRAND_TEXT;
+      if(document.activeElement!==copyFields.title)copyFields.title.value=HERO_TITLE_TEXT;
+      for(const [id,check] of navChecks)check.checked=hiddenNav.includes(id);
+    };
+    pane.__syncPersonalization=syncPersonalization;
+    personalGroup.append(mkSectionTitle("主页文字"),copyCard,mkSectionTitle("界面精简"),navCard);
+    syncPersonalization();
 
     // ---- 自定义元素隐藏（不删除、不影响宿主数据）----
     const hiddenGroup = document.createElement("div");
@@ -1119,7 +1176,7 @@
       aboutGroup.append(aboutLabel, aboutCard);
     }
 
-    body.append(listGroup, addGroup, toggleGroup, hiddenGroup, tuneGroup, weGroup);
+    body.append(listGroup, addGroup, weGroup, personalGroup, toggleGroup, hiddenGroup, tuneGroup);
     if (aboutGroup) body.append(aboutGroup);
     pane.append(body);
     pane.__renderList = renderList;
