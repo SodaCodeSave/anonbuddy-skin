@@ -119,7 +119,7 @@ so you theme the one the user meant.
 
 - List available themes: `node src/cli.mjs list`.
 - Built-ins shipped in `themes/`: `aisu`, `chunzhi-day`, `chunzhi-night`,
-  `miku-sea`, `summer-moon`. All of them ship with the repo, so anyone who
+  `miku-sea`, `summer-moon`, `codex-minimal`. All of them ship with the repo, so anyone who
   clones gets the full set out of the box; add your own by dropping
   `theme.json` + `hero.webp` into `themes/<id>/` and re-applying.
 - Pin a startup default via the row right-click menu ("set as boot theme"):

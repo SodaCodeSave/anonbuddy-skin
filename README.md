@@ -112,7 +112,7 @@ Get-Process | Where-Object { $_.ProcessName -like '*WorkBuddy*' } | Select-Objec
 | **场景壁纸实时渲染** | 本机跑真引擎，不是截图。见[壁纸库](#壁纸库) |
 | **提交更新** | 对比当前与 main 哈希，确认后下载固定对象并验证所有 Git blob 哈希、隔离构建、安装新目录 |
 | **外观调节 + 自动调优** | 六个参数两组，点「自动调优」按当前壁纸算一组协调值。见[外观](#外观) |
-| 五款内置主题 | 装上就有，右上角悬浮球点开即换，不用重启。选「原生界面」一秒还原 |
+| 六款内置主题 | 装上就有，右上角悬浮球点开即换，不用重启。选「原生界面」一秒还原 |
 | 壁纸音量与联动 | 视频壁纸的暂停与音量联动；场景壁纸的声音走渲染引擎，开关一样管用 |
 | 评级筛选与翻页 | 手动目录、评级筛选（全部 / G / PG-13 / R18）、每页九张 |
 | 文案替换 | 侧边栏应用名、欢迎页主标题都能改成你喜欢的句子，主标题还能逐字打出来 |
@@ -206,8 +206,9 @@ Get-Process | Where-Object { $_.ProcessName -like '*WorkBuddy*' } | Select-Objec
 | 春至双背景 · 夜 | `chunzhi-night` | `#5d81da` |
 | Hatsune Miku · 海色 | `miku-sea` | `#0d9cfa` |
 | Summer Moon Hana 4K | `summer-moon` | `#8284f3` |
+| Codex 简约 | `codex-minimal` | `#3b6fca` |
 
-明暗按 `theme.json` 的 `colors.surface` 判定，和 WorkBuddy 自带外观联动。自己加一款：把 `theme.json` 和 `hero.webp` 丢进 `themes/你的id/` 再 apply 一次，id 只能用小写字母、数字和连字符。
+明暗按 `theme.json` 的 `colors.surface` 判定，和 WorkBuddy 自带外观联动。自己加一款：把 `theme.json` 和清单所指的 hero 图片（PNG/JPG/WebP）丢进 `themes/你的id/` 再 apply 一次，id 只能用小写字母、数字和连字符。
 
 ## 界面
 
@@ -384,3 +385,9 @@ npm run test:ui       # 布局和视觉
 ### 主页面开发控制台
 
 在皮肤页下方「开发工具 → 打开主页面开发控制台」，使用新版启动器的本机守护查找唯一 WorkBuddy 主 renderer（排除设置等子窗口）。若本机调试端口提供可访问的本地 inspector 前端，尝试在已安装 Chrome/Edge 中打开；否则打开浏览器自带 inspect 设备列表，并提示实际目标 ID、端口及配置步骤。不会打开外部调试前端、增加监听端口或执行控制台代码；确认控制台是否出现仍由用户查看。
+
+### Codex 简约主题
+
+在皮肤设置的「主题」里选择 **Codex 简约**。它是独立的浅色主页布局：灰蓝侧栏、白色内容区、灰色 WorkBuddy 单色图标、居中正体欢迎语和底部输入框。保留 WorkBuddy 自己的输入框、工作区、权限、模型选择及发送控件，切换到其他主题或一键还原即可退出此布局；不会复制 Codex 的账号、项目和功能。欢迎语继续支持已有的自定义规则。
+
+图标来自 [LobeHub 的 WorkBuddy 单色 SVG](https://lobehub.com/zh/icons/workbuddy)，作为离线灰色 CSS mask 使用，来源与许可见 `vendor/lobehub/`。本主题使用宿主已知首页布局类；不同 WorkBuddy 版本的实际 DOM 仍需实机验收。

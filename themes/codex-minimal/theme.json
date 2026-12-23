@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "codex-minimal",
+  "name": "Codex 简约",
+  "hero": "hero.png",
+  "colors": {
+    "accent": "#3B6FCA",
+    "secondary": "#74839A",
+    "surface": "#F6F8FA",
+    "text": "#20242B"
+  }
+}
