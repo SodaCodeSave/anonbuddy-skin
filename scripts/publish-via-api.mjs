@@ -18,7 +18,7 @@
 //        --assets dist/chihayaanon-skin-1.0.5-cn.zip dist/chihayaanon-skin-1.0.5-intl.zip [--apply]
 //
 // 参数：
-//   --repo <owner/name>   默认 2939332182/anonbuddy-skin
+//   --repo <owner/name>   默认 SodaCodeSave/anonbuddy-skin
 //   --branch <name>       默认 main
 //   --base-sha <sha>      远端当前分支头（必填，脚本不会替你猜）
 //   --diff-base <rev>     本地这个 rev 之后变更的文件才推送（通常是远端基线提交）
@@ -50,7 +50,7 @@ const list = (name) => {
   return out;
 };
 
-const REPO = value("--repo", "2939332182/anonbuddy-skin");
+const REPO = value("--repo", "SodaCodeSave/anonbuddy-skin");
 const BRANCH = value("--branch", "main");
 /**
  * 短 sha 会在 `/git/commits/{sha}` 上 404（那个端点要完整 40 位），而手抄一长串又容易错。

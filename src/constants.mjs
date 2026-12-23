@@ -12,7 +12,7 @@ export const DEFAULT_CDP_PORT = 9333;
 export const EXPECTED_BUNDLE_ID = "com.workbuddy.workbuddy";
 
 // 项目主页。设置面板底部的链接与「检查更新」的兜底来源都用它。
-export const REPO_URL = "https://github.com/2939332182/anonbuddy-skin";
+export const REPO_URL = "https://github.com/SodaCodeSave/anonbuddy-skin";
 
 const PKG_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 

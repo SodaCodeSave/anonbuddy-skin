@@ -69,7 +69,9 @@ setup-autoskin.ps1 -Undo       ← 从备份还原成原来的快捷方式
 
 ## 装
 
-去 [Releases](https://github.com/2939332182/anonbuddy-skin/releases/latest) 下载对应版本的包，解压到哪儿都行，双击 `一键换肤.vbs`（或 `一键换肤.bat`）。
+> 此仓库是 [原项目](https://github.com/2939332182/anonbuddy-skin) 的个人 Fork，1.0.8 增加界面精简选项。若本 Fork 暂无 Release，可克隆后运行 `node packaging/build-package.mjs` 生成两个版本的安装 ZIP，或按文末从源码运行。
+
+去 [Releases](https://github.com/SodaCodeSave/anonbuddy-skin/releases/latest) 下载对应版本的包，解压到哪儿都行，双击 `一键换肤.vbs`（或 `一键换肤.bat`）。
 
 | 你装的是 | 下载 | 主程序 | 端口 |
 |:---|:---|:---|:---|
@@ -95,7 +97,7 @@ Get-Process | Where-Object { $_.ProcessName -like '*WorkBuddy*' } | Select-Objec
 懒得自己动手，就把下面这段整块复制给任意 AI 助手——Claude Code、Cursor、WorkBuddy 自己都行。它会自己判断版本、下载、安装并验证，你不用管中间步骤。
 
 ```text
-从 https://github.com/2939332182/anonbuddy-skin 给我装 AnonBuddy Skin，给 WorkBuddy 换肤。先读
+从 https://github.com/SodaCodeSave/anonbuddy-skin 给我装 AnonBuddy Skin，给 WorkBuddy 换肤。先读
 仓库里的 SKILL.md，然后按它执行：用 Get-Process 确认是国际版（WorkBuddyAI）还是国内版
 （WorkBuddy），下载对应的 release 包，解压后运行 一键换肤.vbs，最后用 node src/cli.mjs status
 确认 installed: true。apply 会重启 WorkBuddy，动手前提醒我存盘；不要修改 app.asar。
@@ -116,6 +118,15 @@ Get-Process | Where-Object { $_.ProcessName -like '*WorkBuddy*' } | Select-Objec
 | 文案替换 | 侧边栏应用名、欢迎页主标题都能改成你喜欢的句子，主标题还能逐字打出来 |
 | 自定义皮肤 | 传一张图就是一个主题，主色辅色自动从画面里取。右键可改名、删除、设为开机默认 |
 | 开机自带皮肤 | 双击一次就把桌面图标、开始菜单和开机自启接到静默启动器上，往后开机即带皮肤、全程不弹窗 |
+
+### 界面精简
+
+在 WorkBuddy 的设置 → 功能 → ChihayaAnon 插件中：
+
+- **悬浮图标** 默认仅显示于主窗口；关闭后所有窗口都隐藏悬浮球及旁边的壁纸播放按钮，依然可通过设置换肤。
+- **隐藏指定元素** 支持单个 CSS ID（例如 `#welcome-tip`）、类名（例如 `.promo-banner`）或 data 属性（例如 `[data-feature=promo]`），最多 50 条。可先用开发者工具查看元素标识；不建议使用可能匹配很多无关元素的通用类名。
+- 规则保存在本地，主窗口跨页面生效，不会删除任何数据。单条点击「恢复」或「恢复全部」即可撤销。设置独立窗口和关键操作区域不应用隐藏规则，停止插件也会恢复元素。
+- 插件不再给所有页面强制添加 30px 顶部留白，保留宿主原生标题栏布局。
 
 ## 壁纸库
 

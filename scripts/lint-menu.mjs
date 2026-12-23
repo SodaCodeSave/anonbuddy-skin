@@ -207,7 +207,7 @@ const requiredCss = [
   ["标题字距", "letter-spacing"],
   ["标题描边", "-webkit-text-stroke"],
   ["标题主题色渐变", "-webkit-background-clip"],
-  ["#root 顶栏偏移", "margin-top"],
+  ["独立固定背景层", "position: fixed"],
 ];
 const missingCss = requiredCss.filter(([, needle]) => !css.includes(needle)).map(([label]) => label);
 if (missingCss.length) {

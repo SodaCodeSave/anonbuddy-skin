@@ -295,10 +295,13 @@
   const writeIconHidden = (hidden) => {
     try { localStorage.setItem(ICON_HIDDEN_KEY, hidden ? "1" : "0"); } catch {}
   };
+  const isChildWindow = /[?&](?:windowKind|windowAppId)=/i.test(location.search);
   let iconHidden = readIconHidden();
   const applyIconVisibility = () => {
-    button.style.display = iconHidden ? "none" : "block";
-    if (iconHidden) { panel.style.display = "none"; closeCtxMenu(); }
+    const hidden = iconHidden || isChildWindow || window.top !== window;
+    root.style.display = hidden ? "none" : "";
+    button.style.display = hidden ? "none" : "block";
+    if (hidden) { panel.style.display = "none"; closeCtxMenu(); }
   };
 
   const SIZE = 38;
@@ -421,7 +424,7 @@
   // 主窗口没有这个安全区（面板贴着窗口边），所以国际版的设置弹层不会出现该现象。
   // 设置这类工具窗口本来也不需要底图，配色覆盖（skin.css 的 --cb-* 变量）照常生效。
   // 判断依据用 URL 里的 windowKind / windowAppId，两者都是稳定的原生查询参数。
-  const isChildWindow = /[?&](?:windowKind|windowAppId)=/.test(location.search);
+
   // 子窗口的 body 上没有 data-application-name，而 skin.css 的配色规则全部以
   // body[data-application-name=workbuddy] 开头 —— 不补这一下，设置窗口会停在原生灰白，
   // 深色主题下就成了"深色主窗口 + 纯白设置面板"。

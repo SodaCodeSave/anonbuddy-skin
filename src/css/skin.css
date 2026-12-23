@@ -1,12 +1,5 @@
 /* WORKBUDDY_SKIN:{{id}} */
-html,
-body {
-  width: 100%;
-  min-width: 100%;
-  height: 100%;
-  min-height: 100%;
-}
-
+/* 保留宿主页面原生尺寸；背景层使用 fixed/inset，不依赖正文盒子。 */
 /* WorkBuddy 的 #root 在部分版本中只负责标题栏，高度只有约 36px。
  * 背景放在 body 才能覆盖整个 renderer 视口，避免 cover 只裁出顶部一条。 */
 body {
@@ -168,21 +161,11 @@ body[data-wb-child-window="1"] {
 #root {
   position: relative;
   z-index: 0;
-  min-height: 100%;
   color: var(--wb-text) !important;
   background: transparent !important;
 }
 
-/* WorkBuddy 在模块初始化时注入 #workbuddy-desktop-layout-overrides，靠
- * body[data-platform="windows"] #root { margin-top: 30px } 给自绘标题栏让位。
- * 那条规则缺失或尚未生效时，匿名重置里的 html, body, #root { margin-top: 0 } 就会赢，
- * 整个界面向上顶 30px —— 侧边栏的「WorkBuddy AI」标题直接压在菜单栏上
- * （即"左上角 WorkBuddy 图标与顶栏重叠"）。
- * 皮肤自带同款兜底把偏移钉死；macOS 走原生红绿灯（MENUBAR_HEIGHT = 0），必须排除。 */
-body[data-platform="windows"] #root,
-body:not([data-platform="mac"]):not([data-platform="windows"]) #root {
-  margin-top: var(--wb-desktop-menubar-height, 30px) !important;
-}
+/* 顶栏与正文间距完全由宿主负责；不能假设所有窗口都有 30px 自绘顶栏。 */
 
 /* 某些 WorkBuddy 版本会把主界面挂在 body 的直接子节点上，而不是 #root。
  * 这些节点若保留默认不透明底色，会把 body 的整幅背景图盖掉。

@@ -233,7 +233,7 @@
     const toggleCopy = document.createElement("div");
     toggleCopy.style.cssText = "flex:1;min-width:0;";
     const toggleTitle = document.createElement("div");
-    toggleTitle.textContent = "显示悬浮小图标";
+    toggleTitle.textContent = "仅在主窗口显示悬浮小图标";
     const toggleDesc = document.createElement("div");
     toggleDesc.textContent = "关闭后隐藏页面上的悬浮按钮，仍可从本页切换皮肤。";
     toggleDesc.style.cssText = "font-size:12px;opacity:.55;margin-top:2px;";
@@ -266,6 +266,64 @@
     toggleGroup.append(toggleLabel, toggleCard);
     // 开关状态可能被别处改（例如测试重置），每次打开面板都重读一次
     pane.__syncSwitch = syncSwitch;
+
+    // ---- 自定义元素隐藏（不删除、不影响宿主数据）----
+    const hiddenGroup = document.createElement("div");
+    hiddenGroup.style.cssText = "margin:18px 0;";
+    const hiddenTitle = document.createElement("p");
+    hiddenTitle.textContent = "隐藏指定元素";
+    hiddenTitle.style.cssText = "margin:0 0 8px;font:500 13px/1.4 system-ui;opacity:.6;";
+    const hiddenHelp = document.createElement("p");
+    hiddenHelp.textContent = "输入元素的 CSS 选择器（如 .promo-banner、#welcome-tip、[data-feature=promo]）；规则跨页面保存，设置与关键控件受保护。";
+    hiddenHelp.style.cssText = "font-size:12px;opacity:.8;margin:4px 0;";
+    const hiddenRow = document.createElement("div");
+    hiddenRow.style.cssText = "display:flex;gap:8px;align-items:center;";
+    const hiddenInput = document.createElement("input");
+    hiddenInput.type = "text"; hiddenInput.placeholder = ".promo-banner"; hiddenInput.maxLength = 160;
+    hiddenInput.dataset.wbHiddenInput = "1";
+    hiddenInput.setAttribute("aria-label", "要隐藏的元素选择器");
+    hiddenInput.style.cssText = "min-width:0;flex:1;padding:8px;border:1px solid var(--wb-pane-border,#aaa);border-radius:8px;background:var(--wb-pane-card,#fff);color:inherit;";
+    const addHidden = mkWeBtn("隐藏", true);
+    addHidden.dataset.wbHiddenAdd = "1";
+    const hiddenStatus = document.createElement("p");
+    hiddenStatus.setAttribute("role", "status");
+    const hiddenList = document.createElement("div");
+    const clearHidden = mkWeBtn("恢复全部", false);
+    clearHidden.dataset.wbHiddenClear = "1";
+    const renderHidden = () => {
+      hiddenList.replaceChildren();
+      for (const selector of hiddenElements) {
+        const line = document.createElement("div");
+        line.style.cssText = "display:flex;gap:8px;align-items:center;padding:5px 0;";
+        const label = document.createElement("code");
+        label.textContent = selector;
+        label.style.cssText = "flex:1;overflow-wrap:anywhere;";
+        const restore = mkWeBtn("恢复", false);
+        restore.dataset.wbHiddenRestore = "1";
+        restore.onclick = () => {
+          hiddenStatus.textContent = saveHiddenElements(hiddenElements.filter(x => x !== selector)) ? "已恢复。" : "本地存储写入失败。";
+          renderHidden();
+        };
+        line.append(label, restore);
+        hiddenList.appendChild(line);
+      }
+      clearHidden.disabled = !hiddenElements.length;
+    };
+    const onHide = () => {
+      const result = addHiddenElement(hiddenInput.value);
+      hiddenStatus.textContent = result.message;
+      if (result.ok) { hiddenInput.value = ""; renderHidden(); }
+    };
+    addHidden.onclick = onHide;
+    hiddenInput.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); onHide(); } });
+    clearHidden.onclick = () => {
+      hiddenStatus.textContent = saveHiddenElements([]) ? "已恢复全部。" : "本地存储写入失败。";
+      renderHidden();
+    };
+    hiddenRow.append(hiddenInput, addHidden);
+    hiddenGroup.append(hiddenTitle, hiddenHelp, hiddenRow, hiddenStatus, hiddenList, clearHidden);
+    pane.__syncHidden = renderHidden;
+    renderHidden();
 
     // ---- 分组 4：外观调节（壁纸 / 液态玻璃 两组滑块）----
     // 2026-10-04 从"两个滑块"扩成一套外观系统。分组是必要的：六项平铺的话，
@@ -1061,7 +1119,7 @@
       aboutGroup.append(aboutLabel, aboutCard);
     }
 
-    body.append(listGroup, addGroup, toggleGroup, tuneGroup, weGroup);
+    body.append(listGroup, addGroup, toggleGroup, hiddenGroup, tuneGroup, weGroup);
     if (aboutGroup) body.append(aboutGroup);
     pane.append(body);
     pane.__renderList = renderList;

@@ -54,7 +54,8 @@ hero.webp  ─┼─> injector.applySkin
 | `anonbuddySkinLastTheme` | 上次选用的主题 id（`__native__` = 原生界面） |
 | `anonbuddySkinMenuPos` | 图标位置，**贴边锚点** `{ax,dx,y}` |
 | `anonbuddySkinAliases` | 显示名别名表（只改显示名，不动磁盘） |
-| `anonbuddySkinIconHidden` | 悬浮图标是否隐藏（`"1"`/`"0"`；设置面板里的开关） |
+| `anonbuddySkinIconHidden` | 主窗口悬浮球是否隐藏（`"1"`/`"0"`；子窗口总是隐藏） |
+| `anonbuddySkinHiddenElements` | 用户隐藏的简单 CSS 选择器数组；最多 50 条，设置窗口及关键控件受保护 |
 | `workbuddyCustomTheme` | **旧版遗留**，首次运行会迁移进 `workbuddyCustomThemes` 后删除 |
 
 ---

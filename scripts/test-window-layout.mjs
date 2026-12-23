@@ -1,6 +1,6 @@
 // 回归测试：窗口非最大化下的三处布局问题
 // 用法：node scripts/test-window-layout.mjs [port]
-//   1. 左上角标题与顶栏重叠 —— #root 丢了 30px 顶栏偏移（含兜底）
+//   1. 左上角标题与顶栏重叠 —— 皮肤不改变原生顶栏偏移
 //   2. 空间栏与列表项重叠 —— sticky 行背景被设成透明，滚动内容穿透
 //   3. 插件图标位置偏移 —— 绝对坐标被夹死后回不去
 // 全程只读 + 临时改禁用状态/视口尺寸，收尾一律还原。
@@ -32,15 +32,16 @@ let hadStoredPos = initial.storedPos !== null;
 
 try {
   // ---- 1. 顶栏偏移 ----
-  t.check("顶栏存在（30px 自绘标题栏）", initial.overrideExists === true);
-  t.check("正常状态下 #root 有 30px 顶栏偏移", initial.rootMarginTop === "30px", initial.rootMarginTop);
-
-  // 极端情况：WorkBuddy 那条覆盖规则缺失/未生效时，皮肤自带的兜底要顶住
-  await evaluate(`(() => { const el = document.getElementById(${JSON.stringify(OVERRIDE_ID)}); if (el) el.disabled = true; return true; })()`);
-  await sleep(200);
-  const fallback = await evaluate(`getComputedStyle(document.getElementById("root")).marginTop`);
-  t.check("覆盖规则失效时皮肤兜底仍保持 30px", fallback === "30px", fallback);
-  await evaluate(`(() => { const el = document.getElementById(${JSON.stringify(OVERRIDE_ID)}); if (el) el.disabled = false; return true; })()`);
+  const neutral = await evaluate(`(() => {
+    const style = document.querySelector("style[id=anonbuddy-skin-style]");
+    if (!style) return null;
+    const previous = style.disabled;
+    style.disabled = true;
+    const margin = getComputedStyle(document.getElementById("root")).marginTop;
+    style.disabled = previous;
+    return margin;
+  })()`);
+  t.check("启用皮肤不改变宿主 #root 顶栏偏移", neutral !== null && initial.rootMarginTop === neutral, initial.rootMarginTop + " vs " + neutral);
 
   // ---- 2. sticky 行必须能遮住滚动内容 ----
   const sticky = await evaluate(`(() => {
@@ -125,7 +126,7 @@ try {
   })()`);
   console.log("FINAL=" + JSON.stringify(final));
   t.check("收尾：视口还原", JSON.stringify(final.viewport) === JSON.stringify(initial.viewport), JSON.stringify(final.viewport));
-  t.check("收尾：#root 偏移正常", final.rootMarginTop === "30px", final.rootMarginTop);
+  t.check("收尾：#root 偏移正常", final.rootMarginTop === initial.rootMarginTop, final.rootMarginTop);
   t.check("收尾：图标贴边距离还原", final.btnRightGap === initial.btnRightGap, `${final.btnRightGap} vs ${initial.btnRightGap}`);
   session.close();
 }

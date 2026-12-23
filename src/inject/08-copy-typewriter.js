@@ -214,6 +214,7 @@
     window.removeEventListener("resize", onResize);
     copyObserver.disconnect();
     settingsObserver.disconnect();
+    disposeHiddenElements();
     // 设置面板里的注入物要一起收掉：它们是挂在 React 容器里的，
     // 只 disconnect 观察器会留下一份"孤儿"条目/面板。重新 apply 时新实例
     // 又会插一份 → 导航栏出现两个同名条目、内容区出现两层列表。

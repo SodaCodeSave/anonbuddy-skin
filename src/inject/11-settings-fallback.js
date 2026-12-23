@@ -71,6 +71,7 @@
     ensureModalSurface();
     syncPaneThemeVars();
     settingsPane.__syncSwitch();
+    settingsPane.__syncHidden();
     settingsPane.__syncTunables();
     settingsPane.style.display = "flex";
     content.querySelectorAll(":scope > .settings-modal__header, :scope > .settings-modal__panel").forEach((el) => {
@@ -256,6 +257,7 @@
       visible: () => button.style.display !== "none",
       key: ICON_HIDDEN_KEY,
     },
+    hiddenElements: { list: () => [...hiddenElements], add: addHiddenElement, restore: (selector) => saveHiddenElements(hiddenElements.filter(x => x !== selector)), clear: () => saveHiddenElements([]) },
     // Wallpaper Engine 壁纸（本机、file:// 直读）—— 供测试与脚本化调用
     we: {
       // ⚠️ 别在这里裁剪字段：面板内部用的是原始 weItems（带 heroUrl/canExtract），

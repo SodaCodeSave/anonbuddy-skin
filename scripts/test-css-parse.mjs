@@ -76,7 +76,7 @@ const ALLOWED = new Set(["id", "accent", "secondary", "surface", "text", "hero",
     !titleBlockHasFontSize,
     titleBlockHasFontSize ? "发现 font-size 声明！" : "",
   );
-  check("含 #root 顶栏偏移兜底", /margin-top:\s*var\(--wb-desktop-menubar-height/.test(noComment));
+  check("皮肤不强制顶栏偏移", !/margin-top:\s*var\(--wb-desktop-menubar-height/.test(noComment));
   // 侧边栏 sticky 行（分组标题 / 工作区行）必须有不透明实底，否则滚动的列表项会穿透出两层文字。
   // 注意：皮肤不重声明 position:sticky（那是原生带的），只负责给底色 —— 所以断言"有底色"而不是"有 sticky"。
   {

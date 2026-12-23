@@ -30,6 +30,7 @@ const SCRIPT_PARTS = [
   "07-wallpaper-engine.js",  // Wallpaper Engine 壁纸
   "08-copy-typewriter.js",   // 文案替换 + 逐字拆分
   "09-tunables-icon.js",     // 悬浮球位置/拖动、外观调节项、背景媒体层
+  "09b-hidden-elements.js", // 自定义元素隐藏（仅展示、不删除）
   "10-settings-pane.js",     // 设置面板集成
   "11-settings-fallback.js", // 设置界面可读性兜底 + window.__anonbuddySkin
 ];

@@ -92,6 +92,7 @@ const state = JSON.parse(await session.evaluate(`JSON.stringify({
   childFlag: document.body ? document.body.getAttribute("data-wb-child-window") : null,
   hasStyleEl: Boolean(document.getElementById("anonbuddy-skin-style")),
   hasMenuRoot: Boolean(document.getElementById("anonbuddy-skin-menu")),
+  menuHidden: getComputedStyle(document.getElementById("anonbuddy-skin-menu")).display === "none",
   hasBgLayer: Boolean(document.getElementById("anonbuddy-skin-bg")),
   sceneEls: document.querySelectorAll("div[data-wb-we-scene]").length,
   gradientEls: document.querySelectorAll("div[data-wb-we-gradient]").length,
@@ -122,9 +123,8 @@ check("子窗口里没有视频壁纸层", state.videos === 0, String(state.vide
 check("子窗口里没有 WebGL 渲染层", state.webwallglLayers === 0, String(state.webwallglLayers));
 check("皮肤样式已注入（配色覆盖生效）", state.hasStyleEl === true, String(state.hasStyleEl));
 check("子窗口标记已打上（我们的 CSS 靠它认窗口）", state.childFlag === "1", String(state.childFlag));
-// 悬浮球在子窗口里**是故意注入的**（用户可以在设置窗口里直接换肤）；
-// 只有背景媒体层才要禁掉 —— 这两件事在 09 分片里是分开判断的。
-check("悬浮菜单根在子窗口也注入（可在此换肤）", state.hasMenuRoot === true, String(state.hasMenuRoot));
+// 子窗口保留菜单 DOM 供内部功能使用，但界面上不显示球。
+check("悬浮菜单根存在但不显示", state.hasMenuRoot === true && state.menuHidden === true, String(state.menuHidden));
 check("插件设置条目已注入导航", state.panelEntry === true, String(state.panelEntry));
 
 if (CLOSE) {
