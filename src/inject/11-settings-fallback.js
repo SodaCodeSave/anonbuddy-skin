@@ -89,7 +89,7 @@
     pluginSection=next;pluginEntryActive=true;
     nativeAppearanceDirty=true;
     settingsPane.__renderList();ensureModalSurface();syncPaneThemeVars();
-    settingsPane.__syncSwitch();settingsPane.__syncHidden();settingsPane.__syncPersonalization();settingsPane.__syncTunables();
+    settingsPane.__syncSwitch();settingsPane.__syncHidden();settingsPane.__syncPersonalization();settingsPane.__syncBuddy();settingsPane.__syncTunables();
     settingsPane.style.display="flex";
     hideNativePane(modal,content);
     return true;
@@ -218,6 +218,7 @@
       entryId: pluginEntryId,
       customEntryId,
       section:()=>pluginSection,
+      buddyDiagnostic:()=>buddyDiagnostic(),
       nativeAppearance:()=>JSON.parse(JSON.stringify(nativeAppearanceReport)),
       paneId: pluginPaneId,
       overlaySelector: data.settingsOverlaySelector,
@@ -434,4 +435,5 @@
     bootTheme: () => readBootTheme(),
     setBootTheme: (id) => { writeBootTheme(id); return readBootTheme(); },
   };
+  applyBuddyImage();
   return true;

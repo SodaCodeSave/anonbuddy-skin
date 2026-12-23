@@ -3,6 +3,8 @@
 import {execFile,spawn} from "node:child_process";
 import {existsSync} from "node:fs";
 import {join} from "node:path";
+import {lookup} from "node:dns/promises";
+import {isIP,BlockList} from "node:net";
 import {promisify} from "node:util";
 const exec=promisify(execFile);
 const HOSTS=new Set(["api.github.com","codeload.github.com"]);
@@ -18,6 +20,39 @@ export function validateUpdateProxy(value,{allowCredentials=false}={}){
   try{url=new URL(value);}catch{throw new GithubError("INVALID_PROXY","代理地址无效：需要 http://、https:// 或 socks5h://");}
   if(!["http:","https:","socks5:","socks5h:"].includes(url.protocol)||!url.hostname||url.search||url.hash||!["","/"].includes(url.pathname)||(!allowCredentials&&(url.username||url.password)))throw new GithubError("INVALID_PROXY","代理地址无效：仅 HTTP/HTTPS/SOCKS5，独立代理不允许用户名、密码、路径或查询参数");
   return url.href;
+}
+// Explicit mirror only. URL is a prefix or a single trailing /{url} template.
+export function validateUpdateMirror(value){
+  if(value===undefined||value===null||value==="")return "";
+  if(typeof value!=="string"||value.length>512||/[^\x21-\x7e]/.test(value))throw new GithubError("INVALID_MIRROR","镜像地址无效：需要公网 HTTPS 前缀");
+  const prefix=value.endsWith("/{url}")?value.slice(0,-5):value.endsWith("/")?value:value+"/";
+  let u;try{u=new URL(prefix);}catch{throw new GithubError("INVALID_MIRROR","镜像地址无效");}
+  const h=u.hostname;
+  if(u.protocol!=="https:"||u.port||u.username||u.password||u.search||u.hash||
+    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$/.test(h)||
+    isIP(h)||/^(?:localhost|.*\.(?:localhost|local|lan|internal|home|test|invalid|example|onion))$/.test(h)||
+    !/^https:\/\/[a-z0-9.-]+(?:\/[A-Za-z0-9_-]+)*\/$/i.test(prefix))
+    throw new GithubError("INVALID_MIRROR","镜像仅接受无凭证、无端口、无查询参数的公网 HTTPS 路径");
+  return u.href+"{url}";
+}
+const blocked=new BlockList();
+for(const [ip,bits] of [["0.0.0.0",8],["10.0.0.0",8],["100.64.0.0",10],["127.0.0.0",8],["169.254.0.0",16],["172.16.0.0",12],["192.0.0.0",24],["192.0.2.0",24],["192.88.99.0",24],["192.168.0.0",16],["198.18.0.0",15],["198.51.100.0",24],["203.0.113.0",24],["224.0.0.0",3]])blocked.addSubnet(ip,bits);
+export async function resolveMirrorAddress(host,resolver=lookup){
+  let timer;
+  try{
+    const addresses=await Promise.race([resolver(host,{all:true}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new GithubError("MIRROR_DNS_TIMEOUT","镜像 DNS 超时")),5000);})]);
+    // Use only publicly routable IPv4 to pin the actual connection, including CONNECT.
+    const v4=addresses.filter(x=>x.family===4&&isIP(x.address)===4);
+    if(!v4.length||v4.some(x=>blocked.check(x.address)))throw new GithubError("MIRROR_PRIVATE_ADDRESS","镜像未解析到安全公网地址");
+    return v4[0].address;
+  }catch(e){throw e instanceof GithubError?e:new GithubError("MIRROR_DNS_FAILED","镜像 DNS 解析失败");}
+  finally{clearTimeout(timer);}
+}
+export function archiveMirrorUrl(raw,mirror){
+  const u=validateTarget(raw,"codeload.github.com");
+  if(!/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/zip\/[0-9a-f]{40}$/.test(u.pathname)||u.search)throw new GithubError("INVALID_MIRROR_TARGET","仅允许固定提交 ZIP 使用镜像");
+  const [,owner,repo,,sha]=u.pathname.split("/");
+  return validateUpdateMirror(mirror).replace("{url}","https://github.com/"+owner+"/"+repo+"/archive/"+sha+".zip");
 }
 function safeError(error){
   const explicit=error instanceof GithubError;
@@ -56,7 +91,7 @@ function systemCurlPath(platform=process.platform,env=process.env){
 }
 async function discoverWindowsProxy(host,{platform=process.platform,env=process.env}={}){
   if(platform!=="win32")return "";
-  if(!HOSTS.has(host))throw new GithubError("INVALID_TARGET");
+  if(!HOSTS.has(host)&&!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(host))throw new GithubError("INVALID_TARGET");
   const ps=join(env.SystemRoot||"C:\\Windows","System32","WindowsPowerShell","v1.0","powershell.exe");
   if(!existsSync(ps))return "";
   // Fixed GitHub origin only. WinINET proxy discovery (including configured system PAC/bypass).
@@ -88,12 +123,12 @@ function proxyEnvironment(env,proxy){
   child.no_proxy="";
   return child;
 }
-export async function requestWithCurl(raw,{limit,timeoutMs,curlPath,proxy="",env=process.env}){
+export async function requestWithCurl(raw,{limit,timeoutMs,curlPath,proxy="",env=process.env,pinAddress="",pinHost=""}){
   if(!curlPath)throw new GithubError("CURL_UNAVAILABLE","系统 curl 不可用");
   const seconds=Math.max(1,Math.ceil(timeoutMs/1000));
   // -q MUST be first: ignores ~/.curlrc, which could enable redirects, proxy credentials or --insecure.
   // Never use --location, --insecure or shell. Keep official host and strict TLS verification.
-  const args=["-q","--silent","--show-error","--globoff","--proto","=https","--proto-redir","=https","--max-redirs","0","--connect-timeout",String(Math.min(seconds,10)),"--max-time",String(seconds),"--max-filesize",String(limit),"--header","Accept: application/vnd.github+json","--user-agent","anonbuddy-skin","--write-out","\n%{http_code} %{http_connect}",raw];
+  const args=["-q","--silent","--show-error","--globoff","--proto","=https","--proto-redir","=https","--max-redirs","0","--connect-timeout",String(Math.min(seconds,10)),"--max-time",String(seconds),"--max-filesize",String(limit),"--header","Accept: application/vnd.github+json","--user-agent","anonbuddy-skin","--write-out","\n%{http_code} %{http_connect}",...(pinAddress?["--connect-to",pinHost+":443:"+pinAddress+":443"]:[]),raw];
   return new Promise((resolve,reject)=>{
     const child=spawn(curlPath,args,{shell:false,windowsHide:true,stdio:["ignore","pipe","pipe"],env:proxyEnvironment(env,proxy)});
     const chunks=[];let size=0,finished=false;
@@ -127,26 +162,35 @@ export async function requestWithCurl(raw,{limit,timeoutMs,curlPath,proxy="",env
     });
   });
 }
-export function createGithubClient({fetcher=fetch,proxy="",env=process.env,platform=process.platform,discover=discoverWindowsProxy,curl=requestWithCurl,curlPath=undefined,retries=true,useHostNetwork=fetcher===fetch}={}){
-  const explicit=validateUpdateProxy(proxy),cache=new Map();
+export function createGithubClient({fetcher=fetch,proxy="",mirror="",resolver=lookup,env=process.env,platform=process.platform,discover=discoverWindowsProxy,curl=requestWithCurl,curlPath=undefined,retries=true,useHostNetwork=fetcher===fetch}={}){
+  const explicit=validateUpdateProxy(proxy),mirrorTemplate=validateUpdateMirror(mirror),cache=new Map();
   const path=curlPath===undefined?systemCurlPath(platform,env):curlPath;
   // Injected test fetchers do not accidentally use the live machine's proxy/network.
   const customFetcher=!useHostNetwork;
   return async (raw,host,limit,phase="GitHub 请求")=>{
     validateTarget(raw,host);
+    const useMirror=Boolean(mirrorTemplate&&host==="codeload.github.com");
+    const target=useMirror?archiveMirrorUrl(raw,mirrorTemplate):raw;
+    const targetHost=useMirror?new URL(target).hostname:host;
+    let pinAddress="";
+    if(useMirror){
+      try{pinAddress=await resolveMirrorAddress(targetHost,resolver);}
+      catch(error){throw new GithubError("MIRROR_REQUEST",phase+"（镜像 "+targetHost+"）："+safeError(error).message);}
+    }
     const timeoutMs=host==="api.github.com"?15000:60000;
     const attempts=[];
     let selected=explicit,mode=explicit?"独立代理":"";
     if(!customFetcher&&!selected){
       if(envHasProxy(env))mode="环境代理";
       else{
-        if(!cache.has(host))cache.set(host,await discover(host,{platform,env}));
-        selected=cache.get(host);
+        if(!cache.has(targetHost))cache.set(targetHost,await discover(targetHost,{platform,env}));
+        selected=cache.get(targetHost);
         if(selected)mode="系统代理";
       }
     }
     const proxyMode=Boolean(mode);
-    const steps=customFetcher?[{name:"Node HTTPS",run:()=>readFetch(raw,limit,timeoutMs,fetcher)}]:
+    const steps=useMirror&&!customFetcher?[{name:"curl 镜像"+(mode?" "+mode:""),run:()=>curl(target,{limit,timeoutMs,curlPath:path,proxy:selected,env,pinAddress,pinHost:targetHost})},
+      ...(retries?[{name:"curl 镜像重试",run:()=>curl(target,{limit,timeoutMs,curlPath:path,proxy:selected,env,pinAddress,pinHost:targetHost})}]:[])]:customFetcher?[{name:"Node HTTPS",run:()=>readFetch(target,limit,timeoutMs,fetcher)}]:
       proxyMode?[{name:"curl "+mode,run:()=>curl(raw,{limit,timeoutMs,curlPath:path,proxy:selected,env})},
         ...(retries?[{name:"curl "+mode+" 重试",run:()=>curl(raw,{limit,timeoutMs,curlPath:path,proxy:selected,env})}]:[])]:
       [{name:"Node HTTPS",run:()=>readFetch(raw,limit,timeoutMs,fetcher)},...(path&&retries?[{name:"curl HTTPS 回退",run:()=>curl(raw,{limit,timeoutMs,curlPath:path,env})}]:[])];
@@ -161,6 +205,6 @@ export function createGithubClient({fetcher=fetch,proxy="",env=process.env,platf
         if(!e.retry&&!canFallback)break;
       }
     }
-    throw new GithubError("GITHUB_REQUEST",phase+"（"+host+"）："+attempts.join("；")+(proxyMode?"。检查代理地址/权限。":"。可在皮肤设置配置独立更新代理。"));
+    throw new GithubError("GITHUB_REQUEST",phase+"（"+(useMirror?"镜像 ":"")+targetHost+"）："+attempts.join("；")+(proxyMode?"。检查代理地址/权限。":"。可在皮肤设置配置独立更新代理。"));
   };
 }

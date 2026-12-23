@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
-import {createGithubClient,requestWithCurl,validateUpdateProxy} from "../src/github-http.mjs";
+import {createGithubClient,requestWithCurl,validateUpdateProxy,validateUpdateMirror,resolveMirrorAddress,archiveMirrorUrl} from "../src/github-http.mjs";
 const url="https://api.github.com/repos/SodaCodeSave/anonbuddy-skin/git/ref/heads/main";
 const get=(request)=>request(url,"api.github.com",1024,"读取 main 提交");
 const useHostNetwork=true,env={},platform="linux",curlPath="/usr/bin/curl";
@@ -39,8 +39,9 @@ if(process.platform!=="win32"&&curlPath){
  const server=createServer();
  let connects=0;
  let reply=407;
+ let expectedConnect="api.github.com:443";
  server.on("connect",(req,socket)=>{
-  connects++;assert.equal(req.url,"api.github.com:443");
+  connects++;assert.equal(req.url,expectedConnect);
   if(reply===0)return; // curl times out; destroy open socket after test
   socket.end("HTTP/1.1 "+reply+" Proxy test\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
  });
@@ -56,6 +57,21 @@ if(process.platform!=="win32"&&curlPath){
   reply=0;
   await assert.rejects(requestWithCurl(url,{limit:1024,timeoutMs:1000,curlPath,proxy,env:{...process.env}}),/CURL_28|TIMEOUT/);
   ok("真实 curl CONNECT 超时");
+  expectedConnect="8.8.8.8:443";reply=407;
+  await assert.rejects(requestWithCurl("https://mirror.example.com/zip",{limit:1024,timeoutMs:1500,curlPath,proxy,pinAddress:"8.8.8.8",pinHost:"mirror.example.com",env:{...process.env}}),/HTTP 407/);
+  ok("镜像 CONNECT 使用固定公网地址");
  }finally{for(const s of socks)s.destroy();await new Promise(r=>server.close(r));}
 }
 console.log("ALL PASS",count);
+
+const archive="https://codeload.github.com/SodaCodeSave/anonbuddy-skin/zip/"+"a".repeat(40);
+assert.equal(validateUpdateMirror("https://mirror.example.com/prefix"),"https://mirror.example.com/prefix/{url}");
+assert.equal(validateUpdateMirror(""),"");
+for(const value of ["http://mirror.example.com","https://u:p@mirror.example.com/","https://127.0.0.1/","https://a.local/","https://mirror.example.com:444/","https://mirror.example.com/?x=1","https://mirror.example.com/../","https://mirror.example.com/{url}/bad","https://mirror.example.com/\n"])assert.throws(()=>validateUpdateMirror(value));
+for(const ip of ["10.0.0.1","192.168.2.3","100.64.0.1","169.254.169.254","127.0.0.1","0.1.2.3"])await assert.rejects(resolveMirrorAddress("mirror.example.com",async()=>[{address:ip,family:4}]));
+assert.throws(()=>archiveMirrorUrl("https://codeload.github.com/SodaCodeSave/anonbuddy-skin/zip/main","https://mirror.example.com/"));
+const mirrorClient=createGithubClient({fetcher:nodeFailure,useHostNetwork,env,platform,curlPath,proxy:"http://127.0.0.1:7890",mirror:"https://mirror.example.com/",resolver:async()=>[{address:"8.8.8.8",family:4}],curl:async(target,opts)=>{
+ assert.equal(opts.proxy,"http://127.0.0.1:7890/");assert.equal(target,"https://mirror.example.com/https://github.com/SodaCodeSave/anonbuddy-skin/archive/"+"a".repeat(40)+".zip");assert.equal(opts.pinAddress,"8.8.8.8");assert.equal(opts.pinHost,"mirror.example.com");return Buffer.from("zip");
+}});
+assert.equal((await mirrorClient(archive,"codeload.github.com",1024)).toString(),"zip");
+console.log("PASS mirror URI, public address pinning, explicit proxy and pin retained");

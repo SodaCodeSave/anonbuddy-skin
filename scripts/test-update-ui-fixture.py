@@ -29,10 +29,11 @@ with sync_playwright() as p:
  calls=[]
  def respond(route):
   req=route.request
-  head={"access-control-allow-origin":"*","access-control-allow-headers":"x-anonbuddy-update-token,content-type","access-control-allow-methods":"GET,POST,OPTIONS"}
+  head={"access-control-allow-origin":"*","access-control-allow-headers":"x-anonbuddy-update-token,x-anonbuddy-update-proxy,x-anonbuddy-update-mirror,content-type","access-control-allow-methods":"GET,POST,OPTIONS"}
   if req.method=="OPTIONS":route.fulfill(status=204,headers=head);return
   assert req.headers.get("x-anonbuddy-update-token")=="f"*64
   assert req.headers.get("x-anonbuddy-update-proxy")=="http://127.0.0.1:7890/"
+  assert req.headers.get("x-anonbuddy-update-mirror")=="https://mirror.example.com/{url}"
   calls.append((req.method,req.url))
   if "/check" in req.url:body={"ok":True,"stage":"available","to":remote_commit,"from":new_commit}
   elif "/update?commit="+remote_commit in req.url:body={"ok":True,"installed":True,"to":remote_commit,"path":"C:/new-"+remote_commit}
@@ -59,6 +60,11 @@ with sync_playwright() as p:
  proxy.fill("http://127.0.0.1:7890");page.locator("[data-wb-update-proxy-save]").click()
  check("独立代理保存本地并规范化",page.evaluate("localStorage.getItem('anonbuddySkinUpdateProxy')")=="http://127.0.0.1:7890/")
 
+ mirror=page.locator("[data-wb-update-mirror]")
+ mirror.fill("https://u:p@mirror.example.com");page.locator("[data-wb-update-mirror-save]").click()
+ check("镜像拒绝凭证",page.evaluate("localStorage.getItem('anonbuddySkinUpdateMirror')") is None)
+ mirror.fill("https://mirror.example.com");page.locator("[data-wb-update-mirror-save]").click()
+ check("镜像保存且规范化",page.evaluate("localStorage.getItem('anonbuddySkinUpdateMirror')")=="https://mirror.example.com/{url}")
  btn.click();page.wait_for_function("document.querySelector('[data-wb-check-update]').textContent==='安装此提交'")
  check("检查使用本地认证接口及远端短哈希",remote_commit[:12] in desc.inner_text() and len(calls)==1)
  btn.click();page.wait_for_function("document.querySelector('[data-wb-check-update]').textContent==='切换到新版本'")
@@ -67,5 +73,7 @@ with sync_playwright() as p:
  check("切换仅确认请求、未伪造激活成功", "尚未确认切换成功" in desc.inner_text() and len(calls)==3)
  proxy.fill("");page.locator("[data-wb-update-proxy-save]").click()
  check("清除独立代理恢复系统环境模式", page.evaluate("localStorage.getItem('anonbuddySkinUpdateProxy')")=="" )
+ page.locator("[data-wb-update-mirror-clear]").click()
+ check("镜像关闭恢复官方源",page.evaluate("localStorage.getItem('anonbuddySkinUpdateMirror')")=="")
  check("无注入运行错误",not errors)
  browser.close()

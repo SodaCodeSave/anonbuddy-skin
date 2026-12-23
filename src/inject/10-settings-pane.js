@@ -345,6 +345,52 @@
     };
     copyReset.onclick=()=>{copyStatus.textContent=updateCopy(DEFAULT_COPY)?"已恢复默认文字。":"本地存储写入失败。";syncPersonalization();};
     copyActions.append(copySave,copyReset,copyStatus);copyCard.append(copyActions);
+    const buddyCard=nativeRole(document.createElement("div"),"card");
+    buddyCard.className="wb-p-setting-card";
+    const buddyRow=document.createElement("div");buddyRow.className="wb-p-setting-row";
+    const buddyLabel=nativeRole(document.createElement("span"),"title");buddyLabel.textContent="输入框 Buddy 形象";
+    const buddyCaption=document.createElement("span");buddyCaption.className="wb-p-setting-caption";buddyCaption.textContent="本地图片，等比缩放不裁切，透明背景保留。仅替换已识别的输入框 Buddy。";
+    buddyLabel.append(buddyCaption);
+    const buddyPreview=document.createElement("img");buddyPreview.dataset.wbBuddyPreview="1";buddyPreview.alt="Buddy 图片预览";buddyPreview.style.cssText="width:76px;height:56px;object-fit:contain;flex:none;border-radius:6px;";
+    buddyRow.append(buddyLabel,buddyPreview);
+    const buddyActions=document.createElement("div");buddyActions.className="wb-p-setting-actions";buddyActions.style.flexWrap="wrap";
+    const buddyInput=document.createElement("input");buddyInput.type="file";buddyInput.accept="image/png,image/jpeg,image/webp";buddyInput.hidden=true;buddyInput.dataset.wbBuddyFile="1";
+    const buddyChoose=mkWeBtn("导入图片",false),buddyApply=mkWeBtn("应用图片",true),buddyReset=mkWeBtn("恢复默认 Buddy",false);
+    buddyChoose.dataset.wbBuddyChoose="1";buddyApply.dataset.wbBuddyApply="1";buddyReset.dataset.wbBuddyReset="1";
+    const buddyStatus=document.createElement("span");buddyStatus.dataset.wbBuddyStatus="1";buddyStatus.className="wb-p-setting-caption";buddyStatus.setAttribute("role","status");
+    let draftBuddy=null, fileTicket=0;
+    const syncBuddy=()=>{
+      const value=draftBuddy?.value||buddyImage;
+      buddyPreview.hidden=!value;
+      if(value&&buddyPreview.getAttribute("src")!==value)buddyPreview.src=value;
+      if(!value)buddyPreview.removeAttribute("src");
+      buddyApply.disabled=!draftBuddy;buddyReset.disabled=!buddyImage&&!draftBuddy;
+    };
+    pane.__syncBuddy=syncBuddy;
+    buddyChoose.onclick=()=>buddyInput.click();
+    buddyInput.onchange=async()=>{
+      const file=buddyInput.files?.[0];buddyInput.value="";
+      if(!file)return;
+      const ticket=++fileTicket,epoch=buddyEpoch;
+      draftBuddy=null;syncBuddy();buddyStatus.textContent="正在处理图片…";
+      try{
+        const decoded=await decodeBuddyFile(file);
+        if(stopped||ticket!==fileTicket||epoch!==buddyEpoch||!pane.isConnected)return;
+        draftBuddy=decoded;syncBuddy();buddyStatus.textContent=decoded.width+" × "+decoded.height+" 像素 · 预览，请点击应用";
+      }catch(error){if(ticket===fileTicket&&!stopped)buddyStatus.textContent=error.message;}
+    };
+    buddyApply.onclick=()=>{
+      if(!draftBuddy)return;
+      if(!saveBuddyImage(draftBuddy.value)){buddyStatus.textContent="本地存储空间不足，原设置保持不变。";return;}
+      draftBuddy=null;syncBuddy();buddyStatus.textContent="已保存，打开支持的输入框查看效果。";
+    };
+    buddyReset.onclick=()=>{
+      fileTicket++;draftBuddy=null;
+      buddyStatus.textContent=saveBuddyImage(null)?"已恢复默认 Buddy。":"本地存储写入失败。";syncBuddy();
+    };
+    const buddyHint=document.createElement("p");buddyHint.className="wb-p-setting-caption";
+    buddyHint.style.cssText="padding:0 12px 9px;margin:0;";buddyHint.textContent="支持 PNG、JPEG、WebP（≤8 MB）。若主窗口没有变化，请提供 Buddy 样式诊断：主窗口开发者控制台运行 window.__anonbuddySkin.settings.buddyDiagnostic()，仅返回匹配数量和候选视觉类名。";
+    buddyActions.append(buddyChoose,buddyApply,buddyReset,buddyStatus,buddyInput);buddyCard.append(buddyRow,buddyActions,buddyHint);syncBuddy();
     const navCard=document.createElement("div");
     navCard.className="wb-p-setting-card";
     const navHint=document.createElement("p");navHint.textContent="独立控制各入口是否显示；未识别的版本不强制隐藏，设置及会话不受影响。";navHint.style.cssText="font-size:12px;color:var(--wb-pane-muted);margin:0;padding:9px 12px;";
@@ -366,7 +412,7 @@
       for(const [id,check] of navChecks)check.checked=hiddenNav.includes(id);
     };
     pane.__syncPersonalization=syncPersonalization;
-    personalGroup.append(mkSectionTitle("主页文字"),copyCard,mkSectionTitle("界面精简"),navCard);
+    personalGroup.append(mkSectionTitle("主页文字"),copyCard,mkSectionTitle("Buddy 形象"),buddyCard,mkSectionTitle("界面精简"),navCard);
     syncPersonalization();
 
     // ---- 自定义元素隐藏（不删除、不影响宿主数据）----
@@ -987,6 +1033,33 @@
         catch{updateDesc.textContent="本地代理设置无法保存。";}
       };
       proxyControls.append(proxyInput,proxySave);proxyRow.append(proxyLabel,proxyControls);
+      const UPDATE_MIRROR_KEY="anonbuddySkinUpdateMirror";
+      let updateMirror="";
+      try{updateMirror=localStorage.getItem(UPDATE_MIRROR_KEY)||"";}catch{}
+      const mirrorRow=document.createElement("div");mirrorRow.className="wb-p-setting-row";
+      const mirrorLabel=document.createElement("span");mirrorLabel.textContent="下载镜像（可选）";
+      const mirrorTip=document.createElement("span");mirrorTip.className="wb-p-setting-caption";
+      const refreshMirrorTip=()=>{let source="GitHub 官方";if(updateMirror){try{source=new URL(updateMirror).hostname;}catch{source="配置无效";}}mirrorTip.textContent="当前下载源："+source+"。仅加速固定提交 ZIP，提交与文件哈希仍由 GitHub 校验；速度取决于镜像。";};refreshMirrorTip();
+      mirrorLabel.append(mirrorTip);
+      const mirrorControls=document.createElement("div");mirrorControls.style.cssText="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;min-width:0;";
+      const mirrorInput=document.createElement("input");mirrorInput.type="text";mirrorInput.maxLength=512;mirrorInput.value=updateMirror;
+      mirrorInput.placeholder="https://镜像域名/{url}";mirrorInput.setAttribute("aria-label","GitHub ZIP 下载镜像");mirrorInput.dataset.wbUpdateMirror="1";mirrorInput.className="wb-p-compact-input";mirrorInput.style.width="min(245px,100%)";
+      const mirrorSave=mkWeBtn("保存",false);mirrorSave.dataset.wbUpdateMirrorSave="1";
+      const mirrorClear=mkWeBtn("恢复官方源",false);mirrorClear.dataset.wbUpdateMirrorClear="1";
+      function saveMirror(raw){
+        let value=raw.trim();
+        if(value){try{
+          const prefix=value.endsWith("/{url}")?value.slice(0,-5):value.endsWith("/")?value:value+"/";
+          const u=new URL(prefix),h=u.hostname;
+          if(u.protocol!=="https:"||u.port||u.username||u.password||u.search||u.hash||!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$/.test(h)||/^(?:localhost|.*\.(?:localhost|local|lan|internal|home|test|invalid|example|onion))$/.test(h)||!/^https:\/\/[a-z0-9.-]+(?:\/[A-Za-z0-9_-]+)*\/$/i.test(prefix))throw new Error();
+          value=u.href+"{url}";
+        }catch{updateDesc.textContent="镜像仅接受无账号密码的公网 HTTPS 前缀或 /{url} 模板。";return;}}
+        try{localStorage.setItem(UPDATE_MIRROR_KEY,value);updateMirror=value;mirrorInput.value=value;refreshMirrorTip();pendingCommit=null;if(!installedCommit)checkBtn.textContent="检查提交";updateDesc.textContent=value?"已保存镜像 "+new URL(value).hostname+"，需重新检查提交。":"已恢复 GitHub 官方 ZIP 下载源。";}
+        catch{updateDesc.textContent="本地镜像设置无法保存。";}
+      }
+      mirrorSave.onclick=()=>saveMirror(mirrorInput.value);mirrorClear.onclick=()=>saveMirror("");
+      mirrorControls.append(mirrorInput,mirrorSave,mirrorClear);mirrorRow.append(mirrorLabel,mirrorControls);
+
 
       const checkForUpdate=async()=>{
         const activating=Boolean(installedCommit&&data.updatePort&&data.updateToken);
@@ -997,11 +1070,11 @@
           if(data.updatePort&&data.updateToken){
             const url="http://127.0.0.1:"+data.updatePort+(activating?"/activate?commit="+installedCommit:updating?"/update?commit="+pendingCommit:"/check");
             let res;
-            try{res=await fetch(url,{method:updating||activating?"POST":"GET",headers:{"x-anonbuddy-update-token":data.updateToken,...(updateProxy?{"x-anonbuddy-update-proxy":updateProxy}:{})}});}
+            try{res=await fetch(url,{method:updating||activating?"POST":"GET",headers:{"x-anonbuddy-update-token":data.updateToken,...(updateProxy?{"x-anonbuddy-update-proxy":updateProxy}:{}),...(updateMirror?{"x-anonbuddy-update-mirror":updateMirror}:{})}});}
             catch{throw new Error("本机更新守护（127.0.0.1:"+data.updatePort+"）不可达，请通过新版一键换肤启动器重新启动守护。");}
             result=await res.json();
           }else{
-            if(updateProxy)throw new Error("独立更新代理需要新版守护，请先通过启动器开启。");
+            if(updateProxy||updateMirror)throw new Error("更新代理或镜像需要新版守护，请先通过启动器开启。");
             const slug=data.repo.replace(/^https:\/\/github\.com\//i,"");
             let res;
             try{res=await fetch("https://api.github.com/repos/"+slug+"/git/ref/heads/main",{signal:AbortSignal.timeout(12000)});}
@@ -1018,7 +1091,7 @@
           }else if(result.installed){
             pendingCommit=null;installedCommit=result.to;
             checkBtn.textContent="切换到新版本";
-            updateDesc.textContent="提交 "+result.to.slice(0,12)+" 已验证并安装到新目录："+result.path+"。点击切换将更换本插件守护、重新注入和绑定快捷方式，WorkBuddy 不会被强制结束；当前仍为旧版本。也可手动双击新目录一键换肤.bat。";
+            updateDesc.textContent="提交 "+result.to.slice(0,12)+" 已验证"+(result.downloadSource?"（来源："+result.downloadSource+"）":"")+"并安装到新目录："+result.path+"。点击切换将更换本插件守护、重新注入和绑定快捷方式，WorkBuddy 不会被强制结束；当前仍为旧版本。也可手动双击新目录一键换肤.bat。";
           }else if(result.to===data.commit){
             pendingCommit=null;checkBtn.textContent="检查提交";updateDesc.textContent="当前提交与远端一致："+result.to.slice(0,12);
           }else{
@@ -1034,7 +1107,7 @@
       checkBtn.addEventListener("click", checkForUpdate);
 
       // ---------- 行 2：项目地址 ----------
-      aboutCard.append(updateRow,proxyRow);
+      aboutCard.append(updateRow,proxyRow,mirrorRow);
 
       if (data.repo) {
         const repoRow = document.createElement("a");

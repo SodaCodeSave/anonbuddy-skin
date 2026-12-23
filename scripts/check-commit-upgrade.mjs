@@ -71,4 +71,19 @@ try{
  assert(existsSync(result.launcher));assert.equal((await runCommitUpdate({...base,root:result.path})).stage,"uptodate");
  assert((await runCommitUpdate({...base,expectedCommit:sha})).installed);
  console.log("PASS 10 pinned update, rejected changed/tampered commit, atomic install, old data and idempotence checks");
+ const mirror="https://mirror.example.com/{url}",resolver=async()=>[{address:"8.8.8.8",family:4}];
+ const calls=[];
+ const mirrored=async url=>{calls.push(url);return url.startsWith("https://mirror.example.com/")?new Response(zip):fetcher(url)};
+ const mirroredResult=await runCommitUpdate({...base,mirror,resolver,fetcher:mirrored,expectedCommit:sha});
+ assert(mirroredResult.installed);assert.equal(calls.filter(x=>x.startsWith("https://api.github.com/")).length,3);
+ assert.equal(calls.at(-1),"https://mirror.example.com/https://github.com/"+repo+"/archive/"+sha+".zip");
+ const before=built;
+ const bad=await runCommitUpdate({...base,mirror,resolver,fetcher:async url=>url.startsWith("https://mirror.example.com/")?new Response(evilZip):fetcher(url)});
+ assert(!bad.ok&&bad.error.includes("镜像 ZIP 校验失败"));assert.equal(built,before);
+ const redirect=await runCommitUpdate({...base,mirror,resolver,fetcher:async url=>url.startsWith("https://mirror.example.com/")?new Response("",{status:302}):fetcher(url)});
+ assert(!redirect.ok&&redirect.error.includes("302"));assert.equal(built,before);
+ const privateResult=await runCommitUpdate({...base,mirror,resolver:async()=>[{address:"127.0.0.1",family:4}],fetcher:mirrored});assert(!privateResult.ok);assert.equal(built,before);
+ assert.equal(readFileSync(join(install,"userdata"),"utf8"),"keep");
+ console.log("PASS mirror fixed ZIP success, official metadata, bad ZIP/redirect/private DNS rejected, old data preserved");
+
 }finally{rmSync(temp,{recursive:true,force:true});}

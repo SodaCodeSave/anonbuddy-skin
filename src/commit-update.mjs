@@ -1,10 +1,10 @@
-// Updates use immutable GitHub commit + verified Git tree/blob SHA, no Release or mirror needed.
+// Updates use immutable GitHub commit + verified Git tree/blob SHA, no Release; optional mirror only for verified archive.
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {existsSync,mkdtempSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import {readZipEntries,readZipFile} from "./zip-read.mjs";
-import {createGithubClient} from "./github-http.mjs";
+import {createGithubClient,validateUpdateMirror} from "./github-http.mjs";
 const HEX=/^[0-9a-f]{40}$/;
 const MAX=128*1024*1024;
 export const gitBlobSha=bytes=>createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
@@ -89,12 +89,13 @@ export function activationFingerprint(root){
 export function readInstalledCommit(root){
   try{const commit=JSON.parse(readFileSync(join(root,"build-info.json"),"utf8")).commit;return HEX.test(commit||"")?commit:null;}catch{return null;}
 }
-export async function runCommitUpdate({root,repo,edition,apply=true,expectedCommit=null,proxy="",log=()=>{},fetcher=fetch,build=({source,commit,edition})=>execFileSync(process.execPath,[join(source,"packaging","build-package.mjs"),"--edition",edition,"--version",commit,"--commit",commit,"--keep-stage"],{cwd:source,timeout:120000,stdio:"pipe",windowsHide:true})}){
+export async function runCommitUpdate({root,repo,edition,apply=true,expectedCommit=null,proxy="",mirror="",resolver,log=()=>{},fetcher=fetch,build=({source,commit,edition})=>execFileSync(process.execPath,[join(source,"packaging","build-package.mjs"),"--edition",edition,"--version",commit,"--commit",commit,"--keep-stage"],{cwd:source,timeout:120000,stdio:"pipe",windowsHide:true})}){
   const from=readInstalledCommit(root);
   if(!["cn","intl"].includes(edition))return {ok:false,stage:"edition",error:"无法确定国内/国际版"};
   let stage=null,to=null;
   try{
-    const request=createGithubClient({fetcher,proxy});
+    const request=createGithubClient({fetcher,proxy,mirror,resolver});
+    const downloadSource=mirror?new URL(validateUpdateMirror(mirror)).hostname:"codeload.github.com";
     to=await getMainCommit(repo,fetcher,{request});
     if(expectedCommit!==null && (!HEX.test(expectedCommit)||to!==expectedCommit))throw new Error("main 已变化，请重新检查后更新");
     if(from===to)return {ok:true,stage:"uptodate",from,to,applied:false};
@@ -104,7 +105,7 @@ export async function runCommitUpdate({root,repo,edition,apply=true,expectedComm
     const tree=await json(`https://api.github.com/repos/${repo}/git/trees/${commit.tree.sha}?recursive=1`,request,"读取 Git 目录树");
     const files=verifiedTree(tree,commit.tree.sha);
     const zip=await request(`https://codeload.github.com/${repo}/zip/${to}`,"codeload.github.com",MAX,"下载固定提交 ZIP");
-    const content=verifyArchive(zip,files);
+    let content;try{content=verifyArchive(zip,files);}catch(error){throw new Error((mirror?"镜像 ZIP 校验失败：":"ZIP 校验失败：")+error.message);}
     const pkg=JSON.parse(content.get("package.json")?.toString("utf8")||"{}");
     if(pkg.name!=="anonbuddy-skin"||!content.has("packaging/build-package.mjs")||!content.has("src/cli.mjs"))throw new Error("Missing runtime/build inputs");
     // Only now may verified code from the user-selected repository be staged and built.
@@ -112,14 +113,14 @@ export async function runCommitUpdate({root,repo,edition,apply=true,expectedComm
     stage=mkdtempSync(join(parent,".anonbuddy-update-"));
     const source=join(stage,"source");mkdirSync(source);
     for(const [path,bytes] of content){const dest=join(source,path);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,bytes,{flag:"wx"});}
-    log("Verified "+content.size+" Git blobs for "+to);
+    log("Verified "+content.size+" Git blobs for "+to+" via "+downloadSource);
     build({source,commit:to,edition});
     const name=`chihayaanon-skin-${to}-${edition}`,built=join(source,"dist",name),target=join(parent,name);
     if(readInstalledCommit(built)!==to||!existsSync(join(built,"scripts","launch-and-skin.mjs"))||!existsSync(join(built,"一键换肤.bat")))throw new Error("Build output verification failed");
     // Atomic sibling install. Never overwrite current package or user data. Reuse only identical output.
     if(existsSync(target)){if(!identicalDir(target,built))throw new Error("Destination already exists with different files: "+target);}
     else renameSync(built,target);
-    return {ok:true,stage:"installed",from,to,applied:false,installed:true,path:target,launcher:join(target,"一键换肤.bat"),fingerprint:activationFingerprint(target)};
+    return {ok:true,stage:"installed",from,to,applied:false,installed:true,downloadSource,path:target,launcher:join(target,"一键换肤.bat"),fingerprint:activationFingerprint(target)};
   }catch(error){return {ok:false,stage:"commit_update",from,to,error:error.message};}
   finally{if(stage)rmSync(stage,{recursive:true,force:true});}
 }

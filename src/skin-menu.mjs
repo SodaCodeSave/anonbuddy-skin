@@ -33,6 +33,7 @@ const SCRIPT_PARTS = [
   "09b-hidden-elements.js", // 自定义元素隐藏（仅展示、不删除）
   "09c-navigation.js", // 功能导航开关
   "09d-native-style.js", // 原生设置 DOM 样式复用
+  "09e-buddy-image.js", // 本地 Buddy 图片
   "10-settings-pane.js",     // 设置面板集成
   "11-settings-fallback.js", // 设置界面可读性兜底 + window.__anonbuddySkin
 ];

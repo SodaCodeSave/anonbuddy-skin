@@ -255,6 +255,7 @@
     try { nativeStyleObserver.disconnect();clearTimeout(nativeStyleScheduled); } catch {}
     disposeHiddenElements();
     disposeNavigationVisibility();
+    disposeBuddyImage();
     window.removeEventListener("storage",onCopyStorage);
     restoreCustomCopy();
     // 设置面板里的注入物要一起收掉：它们是挂在 React 容器里的，
