@@ -119,7 +119,7 @@
     }else if(resume){resumeTheme();}
     applyTunables();applyIconVisibility();
     applyCopy();applyHiddenElements();applyNavigationVisibility();applyBuddyImage();
-    settingsPane?.__syncRestore?.();settingsPane?.__syncSelection?.();syncWeList();syncWeButtons();syncWeUi();
+    settingsPane?.__syncRestore?.();settingsPane?.__syncSelection?.();settingsPane?.__syncSurfaceProfile?.();syncWeList();syncWeButtons();syncWeUi();
   };
   const setRestorePaused=paused=>{
     try{if(paused)localStorage.setItem(RESTORE_PAUSED_KEY,"1");else localStorage.removeItem(RESTORE_PAUSED_KEY);}
@@ -173,7 +173,7 @@
       section:()=>pluginSection,
       buddyDiagnostic:()=>buddyDiagnostic(),
       composerPermissionStatus:()=>permissionStatus,
-      compactEditorStatus:()=>compactEditorStatus,
+      compactEditorStatus:()=>"native-height",
       paneId: pluginPaneId,
       overlaySelector: data.settingsOverlaySelector,
       navGroup: data.settingsNavGroup,
@@ -218,6 +218,7 @@
     navigation: { list:()=>[...hiddenNav], set:saveNavigationVisibility, spec:()=>NAV_SPECS.map(({id,label})=>({id,label})) },
     hiddenElements: { list: () => [...hiddenElements], add: addHiddenElement, restore: (selector) => saveHiddenElements(hiddenElements.filter(x => x !== selector)), clear: () => saveHiddenElements([]) },
     // Wallpaper Engine 壁纸（本机、file:// 直读）—— 供测试与脚本化调用
+    surfaceProfile:{get:()=>({...surfaceProfile}),set:setSurfaceProfile,reset:()=>setSurfaceProfile(DEFAULT_SURFACE_PROFILE)},
     we: {
       clear:()=>{if(manualThemeOverride())return clearWallpaperKeepLayout();return false;},
       baseTheme:()=>readBaseTheme(),

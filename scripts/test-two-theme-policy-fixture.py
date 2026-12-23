@@ -31,6 +31,30 @@ with sync_playwright() as p:
  page.locator("[data-wb-theme-id=codex-minimal]").click()
  assert page.evaluate("document.documentElement.dataset.anonbuddySkin")== "codex-minimal"
  cards.locator("xpath=..").first.screenshot(path=str(repo.parent/"two-theme-cards-fixture.png"))
+ page.locator("[data-wb-settings-tab=appearance]").click()
+ surface=page.locator("[data-wb-surface-profile]")
+ assert surface.is_visible()
+ assert page.locator("[data-wb-surface=chat]").is_checked() and not page.locator("[data-wb-surface=side]").is_checked()
+ page.locator("[data-wb-surface=side]").check()
+ page.locator("[data-wb-surface=top]").check()
+ page.locator("[data-wb-material=glass]").click()
+ assert page.locator("[data-wb-material=glass]").get_attribute("aria-pressed")=="true"
+ assert page.locator("[data-wb-surface=blur]").is_visible()
+ page.locator("[data-wb-surface=ink]").select_option("light")
+ page.locator("[data-wb-surface=blur]").evaluate("e=>{e.value='20';e.dispatchEvent(new Event('change',{bubbles:true}))}")
+ assert page.evaluate("window.__anonbuddySkin.surfaceProfile.get()")=={"chat":True,"side":True,"top":True,"chromeAlpha":64,"inputMaterial":"glass","inputAlpha":70,"blur":20,"ink":"light"}
+ page.set_viewport_size({"width":970,"height":1100})
+ page.locator(".settings-modal").evaluate("e=>e.style.height='1050px'")
+ page.locator(".settings-modal__content").evaluate("e=>e.style.height='1050px'")
+ page.locator("#anonbuddy-skin-menu-settings-pane .wb-p-panel-body").evaluate("e=>e.scrollTop=0")
+ surface.screenshot(path=str(repo.parent/"codex-surface-settings-fixture.png"))
+ page.locator("[data-wb-material=clear]").click()
+ assert not page.locator("[data-wb-surface=blur]").is_visible() and not page.locator("[data-wb-surface=inputAlpha]").is_visible()
+ page.locator("[data-wb-surface-reset]").click()
+ assert page.locator("[data-wb-material=solid]").get_attribute("aria-pressed")=="true"
+ assert not page.locator("[data-wb-surface=side]").is_checked()
+ page.locator("[data-wb-settings-tab=theme]").click()
+ print("PASS actual surface-profile settings controls and conditional fields")
  page.evaluate("window.__anonbuddySkin.setTheme('aisu')")
  assert page.evaluate("document.documentElement.dataset.anonbuddySkin")=="codex-minimal"
  page.locator("[data-wb-theme-id=native]").click()

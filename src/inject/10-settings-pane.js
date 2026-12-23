@@ -712,6 +712,78 @@
         });
     });
 
+    // Independent wallpaper coverage and restrained composer materials.
+    const surfaceGroup=document.createElement("section");surfaceGroup.dataset.wbSurfaceProfile="1";
+    const coverageCard=document.createElement("div");coverageCard.className="wb-p-setting-card";
+    const materialCard=document.createElement("div");materialCard.className="wb-p-setting-card";
+    const coverageFields={};
+    const makeSurfaceRow=(label,caption,control)=>{
+      const row=document.createElement("label");row.className="wb-p-setting-row";
+      const copy=document.createElement("span");copy.style.cssText="flex:1;min-width:0;";copy.textContent=label;
+      if(caption){const note=document.createElement("span");note.className="wb-p-setting-caption";note.textContent=caption;copy.append(note);}
+      row.append(copy,control);return row;
+    };
+    for(const [key,label,caption] of [
+      ["chat","对话页显示壁纸","关闭后聊天保持纯色背景。"],
+      ["side","侧栏显示壁纸","关闭后保留实色侧栏。"],
+      ["top","顶栏显示壁纸","关闭后保留实色标题栏。"]
+    ]){
+      const check=document.createElement("input");check.type="checkbox";check.className="wb-p-switch";check.setAttribute("role","switch");check.dataset.wbSurface=key;
+      check.onchange=()=>{setSurfaceProfile({[key]:check.checked});syncSurfaceProfile();};
+      coverageFields[key]=check;coverageCard.append(makeSurfaceRow(label,caption,check));
+    }
+    const makeSurfaceSlider=(key,label,caption,min,max,unit,target)=>{
+      const controls=document.createElement("span");controls.style.cssText="display:flex;align-items:center;gap:8px;width:min(165px,46%);";
+      const slide=document.createElement("input");slide.type="range";slide.className="wb-p-slider";slide.min=String(min);slide.max=String(max);slide.step="1";slide.dataset.wbSurface=key;slide.style.cssText="flex:1;min-width:0;";
+      const value=document.createElement("span");value.style.cssText="font-variant-numeric:tabular-nums;width:44px;text-align:right;color:var(--wb-pane-muted);";
+      slide.oninput=()=>value.textContent=slide.value+unit;
+      slide.onchange=()=>{setSurfaceProfile({[key]:Number(slide.value)});syncSurfaceProfile();};
+      controls.append(slide,value);
+      const row=makeSurfaceRow(label,caption,controls);target.append(row);
+      return {row,slide,value,unit,key};
+    };
+    const chromeSlider=makeSurfaceSlider("chromeAlpha","界面遮罩浓度","影响启用壁纸的聊天区、侧栏和顶栏；数值越低，壁纸越清楚。",35,95,"%",coverageCard);
+    const designs=[
+      ["solid","实色","清爽稳定"],
+      ["mask","遮罩","半透明，无模糊"],
+      ["glass","毛玻璃","低调模糊，无高光"],
+      ["clear","纯透明","仅细边框"]
+    ];
+    const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;";
+    const materialButtons=new Map();
+    for(const [id,label,caption] of designs){
+      const button=document.createElement("button");button.type="button";button.dataset.wbMaterial=id;button.style.cssText="text-align:left;min-width:0;border:1px solid var(--wb-pane-border);border-radius:11px;background:var(--wb-pane-card);color:inherit;padding:8px;cursor:pointer;font:inherit;";
+      const backdrop=document.createElement("span");backdrop.style.cssText="height:60px;display:flex;align-items:flex-end;justify-content:center;padding:7px;box-sizing:border-box;border-radius:7px;background:radial-gradient(ellipse at 16% 20%,#f0d6da 0,transparent 55%),linear-gradient(125deg,#72869c,#ccd8d6 65%,#b08ba3);overflow:hidden;";
+      const mini=document.createElement("span");mini.style.cssText="display:flex;align-items:center;gap:5px;width:88%;height:30px;padding:5px 7px;box-sizing:border-box;border-radius:8px;border:1px solid rgba(32,36,43,.25);background:"+(id==="solid"?"#fff":id==="mask"?"rgba(255,255,255,.7)":id==="glass"?"rgba(255,255,255,.42)":"transparent")+";"+(id==="glass"?"backdrop-filter:blur(8px);":"")+"color:#20242b;box-shadow:0 1px 4px #0002;";
+      const line=document.createElement("span");line.style.cssText="height:4px;width:44%;border-radius:4px;background:currentColor;opacity:.6;";
+      const plus=document.createElement("span");plus.textContent="+";plus.style.cssText="margin-left:auto;font-size:13px;line-height:1;";
+      mini.append(line,plus);backdrop.append(mini);
+      const title=document.createElement("span");title.textContent=label;title.style.cssText="display:block;margin:7px 2px 0;font-weight:600;";
+      const hint=document.createElement("span");hint.className="wb-p-setting-caption";hint.textContent=caption;hint.style.cssText="display:block;margin:2px;";
+      button.append(backdrop,title,hint);button.onclick=()=>{setSurfaceProfile({inputMaterial:id});syncSurfaceProfile();};
+      grid.append(button);materialButtons.set(id,button);
+    }
+    materialCard.append(grid);
+    const opacitySlider=makeSurfaceSlider("inputAlpha","输入框遮罩浓度","越高越接近实色。仅遮罩和毛玻璃使用。",20,95,"%",materialCard);
+    const blurSlider=makeSurfaceSlider("blur","毛玻璃模糊","只作用于输入框，不影响壁纸清晰度。",0,30,"px",materialCard);
+    const inkSelect=document.createElement("select");inkSelect.className="wb-p-compact-input";inkSelect.dataset.wbSurface="ink";
+    for(const [value,label] of [["auto","自动（依据壁纸预览）"],["light","浅色文字"],["dark","深色文字"]])inkSelect.append(new Option(label,value));
+    inkSelect.onchange=()=>{setSurfaceProfile({ink:inkSelect.value});syncSurfaceProfile();};
+    const inkRow=makeSurfaceRow("透明输入框文字","纯透明背景下可手动选择文字对比度。",inkSelect);materialCard.append(inkRow);
+    const materialNote=document.createElement("div");materialNote.className="wb-p-setting-caption";materialNote.style.cssText="padding:0 12px 10px;";materialCard.append(materialNote);
+    const resetRow=document.createElement("div");resetRow.className="wb-p-setting-actions";
+    const resetSurface=mkWeBtn("恢复默认风格",false);resetSurface.dataset.wbSurfaceReset="1";resetSurface.onclick=()=>{setSurfaceProfile(DEFAULT_SURFACE_PROFILE);syncSurfaceProfile();};resetRow.append(resetSurface);materialCard.append(resetRow);
+    const syncSurfaceProfile=()=>{
+      const p=surfaceProfile,paused=autoRestorePaused();
+      for(const [key,field] of Object.entries(coverageFields)){field.checked=p[key];field.disabled=paused;field.setAttribute("aria-checked",String(p[key]));}
+      for(const s of [chromeSlider,opacitySlider,blurSlider]){s.slide.value=String(p[s.key]);s.value.textContent=p[s.key]+s.unit;s.slide.disabled=paused;}
+      for(const [id,button] of materialButtons){const active=p.inputMaterial===id;button.disabled=paused;button.setAttribute("aria-pressed",String(active));button.style.borderColor=active?"var(--wb-pane-accent)":"var(--wb-pane-border)";button.style.background=active?"var(--wb-pane-active)":"var(--wb-pane-card)";}
+      opacitySlider.row.hidden=!["mask","glass"].includes(p.inputMaterial);
+      blurSlider.row.hidden=p.inputMaterial!=="glass";inkRow.hidden=p.inputMaterial==="solid";inkSelect.value=p.ink;inkSelect.disabled=paused;resetSurface.disabled=paused;
+      materialNote.textContent=paused?"个性化已暂停，恢复后继续使用已保存风格。":p.inputMaterial==="clear"?"纯透明仅保留边框和文字阴影；动态画面变化较大时建议使用遮罩。":p.inputMaterial==="glass"?"克制的单层模糊，不使用液态高光。":"";
+    };
+    pane.__syncSurfaceProfile=syncSurfaceProfile;surfaceGroup.append(mkSectionTitle("壁纸显示范围"),coverageCard,mkSectionTitle("输入框材质"),materialCard);syncSurfaceProfile();
+
     // ---- 分组 5：Wallpaper Engine 壁纸（本机）----
     // 面板结构对齐 dsh 皮肤中心的壁纸库：声音/音量 -> 手动目录 -> 评级筛选 -> 分页 -> 卡片。
     const weGroup = document.createElement("div");
@@ -1324,7 +1396,7 @@
     devtoolsCard.append(devtoolsRow,diagRow);devtoolsGroup.append(devtoolsTitle,devtoolsCard);
     // Small independent tab groups: no host UI classes or component state.
     const tabsByPage={
-      skin:[["theme","主题",listGroup,...(data.fixedThemePolicy?[]:[addGroup]),autoThemeGroup],["wallpaper","壁纸",weGroup],["appearance","外观性能",playbackGroup,...(data.fixedThemePolicy?[]:[tuneGroup]),restoreGroup],["update","更新工具",...(aboutGroup?[aboutGroup]:[]),devtoolsGroup]],
+      skin:[["theme","主题",listGroup,...(data.fixedThemePolicy?[]:[addGroup]),autoThemeGroup],["wallpaper","壁纸",weGroup],["appearance","外观性能",...(data.fixedThemePolicy?[surfaceGroup]:[]),playbackGroup,...(data.fixedThemePolicy?[]:[tuneGroup]),restoreGroup],["update","更新工具",...(aboutGroup?[aboutGroup]:[]),devtoolsGroup]],
       custom:[["home","主页",personalGroup],["interface","界面",navGroup,toggleGroup,hiddenGroup]],
     };
     const tabBar=document.createElement("div");tabBar.className="wb-p-tabs";tabBar.setAttribute("role","tablist");tabBar.setAttribute("aria-label","设置分类");

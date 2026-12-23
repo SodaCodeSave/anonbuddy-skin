@@ -117,6 +117,7 @@
       style.textContent = next.css;
       applySkinId(next.skinId);
       setLayoutMarker(next.skinId==="codex-minimal");
+      applySurfaceProfile();
       skinOwned = next.owned;
       applyMode(next.surface);
       paint(next.skinId);
@@ -129,6 +130,7 @@
         style.textContent = before.css;
         applySkinId(before.skinId);
         setLayoutMarker(before.codexLayout);
+        applySurfaceProfile();
         skinOwned = before.owned;
         applyMode(before.surface);
         paint(before.skinId);

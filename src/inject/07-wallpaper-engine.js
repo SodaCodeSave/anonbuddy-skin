@@ -390,7 +390,8 @@
     // ④ 主题取色渐变兜底。前三档都可能拿不到，第四档保证用户看到的绝不是黑屏。
     const heroSource = item.heroUrl || item.previewUrl || null;
     const codexLayout=data.fixedThemePolicy&&readBaseTheme()==="codex-minimal";
-    const colors = await (codexLayout?Promise.resolve(CODEX_WE_COLORS):paletteFromUrl(heroSource));
+    const sampledColors = await paletteFromUrl(heroSource);
+    const colors = codexLayout?CODEX_WE_COLORS:sampledColors;
     if(stopped||epoch!==themeRequestEpoch||autoRestorePaused()){
       if(epoch===pendingWeEpoch)pendingWeId=null;
       return false;
@@ -402,6 +403,7 @@
     document.documentElement.dataset.anonbuddySkin = id;
     setLayoutMarker(codexLayout);
     document.documentElement.dataset.anonbuddyWallpaperActive="1";
+    setSurfaceAutoInk((heroSource||!codexLayout)&&isLightSurface(sampledColors.surface)?"dark":"light");
     applyMode(colors.surface);
     applyWeGradient(colors, !heroSource);
     // ⚠️ weActiveId 必须在 setBackgroundMedia 之前落好：renderScene 靠它做"是否已被切走"
@@ -424,6 +426,7 @@
   const leaveWeTheme = (retain=false) => {
     pendingWeId=null;
     delete document.documentElement.dataset.anonbuddyWallpaperActive;
+    applySurfaceProfile();
     releaseBgVideo();
     releaseWebWallGL();
     if (weGradientEl) { try { weGradientEl.remove(); } catch (error) {} weGradientEl = null; }
@@ -441,6 +444,7 @@
   };
   const suspendWallpaperMedia=()=>{
     delete document.documentElement.dataset.anonbuddyWallpaperActive;
+    applySurfaceProfile();
     wallpaperRestoreEpoch++;releaseBgVideo();releaseWebWallGL();
     if(weGradientEl){weGradientEl.remove();weGradientEl=null;}
     weActiveId=null;syncWeList();syncWeButtons();syncWeUi();

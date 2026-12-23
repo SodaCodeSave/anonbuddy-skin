@@ -25,7 +25,8 @@ const SCRIPT_PARTS = [
   "02-aliases.js",           // 主题别名（右键重命名）
   "03-context-menu.js",      // 行右键菜单
   "04-appearance.js",        // 与 WorkBuddy 自带外观联动 + 反向护栏
-  "05-theme-memory.js",      // 记住上次主题 / 开机默认主题
+  "05-theme-memory.js",
+  "05b-surface-profile.js",      // 记住上次主题 / 开机默认主题
   "06-custom-image.js",      // 自定义图片：压缩、取色、持久化
   "07-wallpaper-engine.js",  // Wallpaper Engine 壁纸
   "08-copy-typewriter.js",   // 文案替换 + 逐字拆分

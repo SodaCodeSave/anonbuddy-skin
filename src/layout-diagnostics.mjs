@@ -94,7 +94,7 @@ export function collectHomeLayout(){
     const status=window.__anonbuddySkin?.settings?.composerPermissionStatus?.();
     if(["inactive","toolbar-unavailable","ambiguous","native-control-unavailable","no-safe-space","already-adjacent","native-transform","occluded","moved"].includes(status))permissionPlacement=status;
   }catch{}
-  let compactEditor=null;try{const status=window.__anonbuddySkin?.settings?.compactEditorStatus?.();if(["inactive","unavailable","expanded-content","compact"].includes(status))compactEditor=status;}catch{}
+  let compactEditor=null;try{const status=window.__anonbuddySkin?.settings?.compactEditorStatus?.();if(["inactive","unavailable","expanded-content","compact","native-height"].includes(status))compactEditor=status;}catch{}
   return {permissionPlacement,compactEditor,layout:document.documentElement.dataset.anonbuddyLayout==="codex-minimal"?"codex-minimal":null,wallpaperActive:document.documentElement.dataset.anonbuddyWallpaperActive==="1",viewport:{width:innerWidth,height:innerHeight,dpr:round(devicePixelRatio)},theme:document.documentElement.getAttribute("data-anonbuddy-skin")==="codex-minimal"?"codex-minimal":document.documentElement.hasAttribute("data-anonbuddy-skin")?"other":"native",anchors,nodes:reportNodes,truncated};
 }
 
