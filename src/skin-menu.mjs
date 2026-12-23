@@ -39,6 +39,7 @@ const SCRIPT_PARTS = [
   "09h-chat-polish.js", // Native chat chrome corrections
   "09i-reply-model-author.js", // Per-message model author
   "09j-buddy-station-claim.js", // Optional native free reward
+  "09k-safety-card-contrast.js", // Keep native light safety cards legible
   "10-settings-pane.js",     // 设置面板集成
   "11-settings-fallback.js", // 设置界面可读性兜底 + window.__anonbuddySkin
 ];

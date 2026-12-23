@@ -353,6 +353,7 @@
     disposeAutoTheme();
     disposeComposerPermission();
     disposeChatFade();
+    disposeSafetyContrast();
     disposeReplyModelAuthors();
     buddyStationClaim.dispose();
     disposeSurfaceProfile();

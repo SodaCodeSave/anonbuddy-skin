@@ -145,6 +145,20 @@ with tempfile.TemporaryDirectory() as d:
   main.evaluate("""()=>{const a=document.querySelector('.cr-agent');a.insertAdjacentHTML('beforeend','<div class=cr-thinking-block><button id=thinking-status style="color:#000;-webkit-text-fill-color:#000">深度思考</button></div><div style="opacity:.5" id=running-container><span id=waiting-status style="color:#000;-webkit-text-fill-color:#000">等待模型响应</span></div><div class=cr-markdown><p id=ordinary-markdown>深度思考</p><pre><code><span id=code-status style="color:orange">等待模型响应</span></code></pre></div>')}""")
   main.wait_for_function("document.querySelector('#waiting-status').dataset.anonbuddyChatStatus==='1'")
   check("native thinking and classless waiting status both light",all(main.locator(sel).evaluate("e=>getComputedStyle(e).color==='rgb(248, 250, 252)'&&getComputedStyle(e).webkitTextFillColor==='rgb(248, 250, 252)'") for sel in ["#thinking-status","#waiting-status"]))
+  # Risk approval is a native opaque light card inside a wallpaper chat.
+  # Its original controls must never be clicked, hidden, or modified by skin.
+  main.evaluate("""()=>{const shell=document.querySelector('.conversation-shell');const card=document.createElement('section');card.id='native-risk-card';card.style.cssText='position:absolute;bottom:30px;left:12%;width:76%;height:235px;background:#fff;border-radius:20px;color:#f8fafc;padding:14px;z-index:90';card.innerHTML='<div><span id=risk-prefix style="color:rgb(248,250,252)">检测到批量删除操作：累计删除数量 50 项，阈值 50</span> <strong id=risk-warning style="color:#be123c">高风险命令，可能影响系统稳定性</strong></div><div id=risk-command style="color:#888">pnpm build</div><button id=risk-allow style="color:#f8fafc">允许本次删除</button><button id=risk-session style="color:#f8fafc">本次会话内始终允许同类操作</button><button id=risk-cancel style="color:#f8fafc">取消删除</button><a id=risk-link style="color:#1266cb">开启完全访问</a>';shell.append(card);window.riskActions=0;for(const b of card.querySelectorAll('button'))b.onclick=()=>window.riskActions++}""")
+  main.wait_for_function("document.querySelector('#native-risk-card').dataset.anonbuddyNativeSafetyCard==='1'")
+  check("white native approval card gets readable neutral text",all(main.locator(sel).evaluate("e=>getComputedStyle(e).color")== "rgb(32, 36, 43)" for sel in ["#risk-prefix","#risk-command","#risk-allow","#risk-session","#risk-cancel"]))
+  check("red high-risk warning and blue link unchanged",main.locator("#risk-warning").evaluate("e=>getComputedStyle(e).color")=="rgb(190, 18, 60)" and main.locator("#risk-link").evaluate("e=>getComputedStyle(e).color")=="rgb(18, 102, 203)")
+  check("no automatic approval, native controls unchanged",main.evaluate("window.riskActions")==0 and main.locator("#risk-allow").is_enabled() and main.locator("#risk-session").is_enabled() and main.locator("#risk-cancel").is_enabled())
+  main.locator("#risk-cancel").click()
+  check("native cancellation stays clickable",main.evaluate("window.riskActions")==1)
+  main.locator("#native-risk-card").evaluate("e=>e.style.background='#222'")
+  main.wait_for_function("!document.querySelector('#native-risk-card').hasAttribute('data-anonbuddy-native-safety-card')")
+  check("dark card never forced to dark ink",main.locator("#risk-allow").evaluate("e=>getComputedStyle(e).color")=="rgb(248, 250, 252)")
+  main.locator("#native-risk-card").evaluate("e=>e.remove()")
+
   check("status rule never marks ordinary markdown or syntax",main.locator("#ordinary-markdown").get_attribute("data-anonbuddy-chat-status") is None and main.locator("#code-status").get_attribute("data-anonbuddy-chat-status") is None and main.locator("#code-status").evaluate("e=>getComputedStyle(e).color")=="rgb(255, 165, 0)")
   main.locator("#waiting-status").evaluate("e=>e.firstChild.nodeValue='已完成'")
   main.wait_for_function("!document.querySelector('#waiting-status').hasAttribute('data-anonbuddy-chat-status')")

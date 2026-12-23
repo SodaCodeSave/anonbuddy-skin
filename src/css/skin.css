@@ -1803,3 +1803,42 @@ html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbudd
   opacity:1!important;
   text-shadow:var(--anonbuddy-chat-shadow,none)!important;
 }
+
+/* Safety confirmations are always readable on their actual native light card.
+   Only colors are overridden. Keep red warnings, blue links and native
+   controls untouched, and never hide or change any approval action. */
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] [data-anonbuddy-native-safety-card="1"] {
+  --anonbuddy-chat-ink:#20242b!important;
+  --anonbuddy-chat-muted:#4c5560!important;
+  --anonbuddy-chat-link:#125ca7!important;
+  --anonbuddy-chat-shadow:none!important;
+  --cb-text-link:#125ca7!important;
+  --cb-vscode-textLink-foreground:#125ca7!important;
+  --wb-text:#20242b!important;
+  --wb-text-secondary:#4c5560!important;
+  --cb-text-primary:#20242b!important;
+  --cb-text-secondary:#4c5560!important;
+  --cb-vscode-foreground:#20242b!important;
+  --cb-vscode-descriptionForeground:#4c5560!important;
+  --cb-vscode-editor-foreground:#20242b!important;
+  color:#20242b!important;
+  text-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root [data-anonbuddy-native-safety-card="1"] [data-anonbuddy-safety-ink="text"],
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] body [data-anonbuddy-native-safety-card="1"] [data-anonbuddy-safety-ink="text"] {
+  color:#20242b!important;
+  -webkit-text-fill-color:#20242b!important;
+  text-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root [data-anonbuddy-native-safety-card="1"] [data-anonbuddy-safety-ink="muted"],
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] body [data-anonbuddy-native-safety-card="1"] [data-anonbuddy-safety-ink="muted"] {
+  color:#59636f!important;
+  -webkit-text-fill-color:#59636f!important;
+  text-shadow:none!important;
+}
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] #root [data-anonbuddy-native-safety-card="1"] [data-anonbuddy-safety-ink="warning"],
+html[data-anonbuddy-flat="1"][data-anonbuddy-wallpaper-active="1"][data-anonbuddy-wallpaper-chat="1"] body [data-anonbuddy-native-safety-card="1"] [data-anonbuddy-safety-ink="warning"] {
+  color:#b42318!important;
+  -webkit-text-fill-color:#b42318!important;
+  text-shadow:none!important;
+}
