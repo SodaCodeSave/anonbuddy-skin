@@ -83,6 +83,26 @@ with sync_playwright() as p:
  check("version right aligned and vertically centered",abs(version["x"]+version["width"]-row["x"]-row["width"])<2 and abs(version["y"]+version["height"]/2-brand["y"]-brand["height"]/2)<2)
  check("native toolbar button spacing restored",page.locator(".cr-input-toolbar__right").evaluate("e=>getComputedStyle(e).columnGap")=="12px")
 
+ # Regression: native 5.13 shells may retain minimum widths, content-box
+ # sizing and vertical margins when the Codex layout replaces their geometry.
+ page.add_style_tag(content="""
+   .wb-home-route__body {width:100%;box-sizing:content-box;padding:0 12px}
+   .wb-home-page {min-width:920px;box-sizing:content-box}
+   .wb-home-page__main-content {min-width:920px;margin-block:32px;box-sizing:content-box}
+ """)
+ def overflow():
+  return page.locator(".wb-home-route__body").evaluate("e=>({w:e.clientWidth,sw:e.scrollWidth,h:e.clientHeight,sh:e.scrollHeight,x:getComputedStyle(e).overflowX,y:getComputedStyle(e).overflowY})")
+ o=overflow();check("normal homepage has no horizontal or vertical overflow",o["sw"]<=o["w"]+1 and o["sh"]<=o["h"]+1,o)
+ m=metrics();check("scrollport stays inside actual content pane",abs(m["body"]["right"]-m["main"]["right"])<1 and abs(m["body"]["x"]-m["main"]["x"])<1,m["body"])
+ # User screenshot has a wider sidebar. The layout must follow the host split.
+ page.evaluate("""()=>{const n=document.querySelector('.layout-window-frame__nav'),s=document.querySelector('.conversation-sidebar'),l=document.querySelector('.conversation-list'),b=document.querySelector('.layout-window-frame__body');for(const e of [n,s,l])e.style.width='318px';b.style.left='318px';b.style.width='calc(100% - 318px)'}""")
+ o=overflow();check("1206x844 with 318px sidebar has no scroll overflow",o["sw"]==o["w"] and o["sh"]==o["h"],o)
+ page.locator(".cr-input-editor-wrapper").evaluate("e=>e.style.minHeight='850px'")
+ o=overflow();check("long draft can genuinely scroll vertically without horizontal overflow",o["sh"]>o["h"] and o["sw"]==o["w"] and o["y"]=="auto",o)
+ page.locator(".wb-home-route__body").evaluate("e=>e.scrollTop=e.scrollHeight")
+ check("native composer footer can be reached",page.locator("#workspace").evaluate("e=>e.getBoundingClientRect().bottom<=document.querySelector('.wb-home-route__body').getBoundingClientRect().bottom"))
+ page.locator(".cr-input-editor-wrapper").evaluate("e=>e.style.removeProperty('min-height')")
+ o=overflow();check("clearing long draft removes overflow again",o["sh"]==o["h"] and o["sw"]==o["w"],o)
  page.screenshot(path=str(repo.parent/"codex-513-compact-height-fixture.png"))
  # Host resizer keeps widths coupled. The theme must not interfere.
  page.evaluate('''()=>{const n=document.querySelector('.layout-window-frame__nav'),s=document.querySelector('.conversation-sidebar'),l=document.querySelector('.conversation-list'),b=document.querySelector('.layout-window-frame__body');for(const e of [n,s,l])e.style.width='340px';b.style.left='340px';b.style.width='calc(100% - 340px)'}''')
@@ -99,4 +119,8 @@ with sync_playwright() as p:
  page.evaluate("document.querySelector('#permission').remove();window.__anonbuddySkin.setTheme('codex-minimal')")
  page.wait_for_function("window.__anonbuddySkin.settings.composerPermissionStatus()==='native-control-unavailable'")
  check("missing native control does not invent a permission button",page.locator("[data-anonbuddy-permission-offset]").count()==0)
+ # Chat and sidebar use their own native scrollports.
+ page.evaluate("""()=>{const list=document.querySelector('.conversation-list');list.style.overflowY='auto';list.insertAdjacentHTML('beforeend','<div style="min-height:2000px">sidebar history</div>');document.querySelector('.wb-home-route').outerHTML='<section class="chat-scroll" style="height:100%;overflow:auto"><div style="height:2000px">chat history</div></section>'}""")
+ for selector in [".conversation-list",".chat-scroll"]:
+  check(selector+" still scrolls",page.locator(selector).evaluate("e=>{e.scrollTop=50;return e.scrollTop===50&&e.scrollHeight>e.clientHeight}"))
  browser.close()

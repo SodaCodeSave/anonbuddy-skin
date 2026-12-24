@@ -960,31 +960,54 @@ html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-mini
 html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) {
   min-height: 0 !important;
   height: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
 }
 html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-route__body {
   flex: 1 1 0% !important;
   min-height: 0 !important;
   height: auto !important;
-  overflow: auto !important;
+  /* Native route variants can retain padding/min-width from their old layout.
+     Constrain the scrollport to its own pane; only real vertical content may
+     scroll (e.g. a tall draft or a very short window). */
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
 }
 html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-page {
+  display: flex !important;
+  flex-direction: column !important;
   width: 100% !important;
-  max-width: none !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   height: auto !important;
   min-height: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
+  box-sizing: border-box !important;
   overflow: visible !important;
 }
 html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-page__main-content {
   display: flex !important;
-  flex: 1 1 auto !important;
+  flex: 1 0 auto !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
   width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   height: auto !important;
-  min-height: 100% !important;
+  /* The page already supplies the viewport-sized minimum. Do not apply a
+     second percentage minimum to this flex child; its content/padding then
+     forms a real intrinsic minimum without expanding empty home screens. */
+  min-height: 0 !important;
+  margin: 0 !important;
   padding: 24px 0 14px !important;
   box-sizing: border-box !important;
   overflow: visible !important;
@@ -996,6 +1019,8 @@ html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-mini
   flex: 0 0 auto !important;
   margin: auto 0 !important;
   width: min(900px,calc(100% - 32px)) !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   padding: 20px 0 92px !important;
   box-sizing: border-box !important;
 }
@@ -1003,6 +1028,8 @@ html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-mini
   position: relative !important;
   flex: 0 0 auto !important;
   width: min(740px, calc(100% - 40px)) !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
   height: auto !important;
   min-height: 0 !important;
   margin: 0 auto !important;
@@ -1015,6 +1042,9 @@ html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-mini
 }
 html:is([data-anonbuddy-skin="codex-minimal"],[data-anonbuddy-layout="codex-minimal"]):has(.wb-home-route:not([hidden]):not([aria-hidden="true"])) .wb-home-route:has(.wb-home-composer) .wb-home-composer__input-slot {
   width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
   margin: 0 !important;
   transform: none !important;
   background: transparent !important;
